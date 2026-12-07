@@ -16,9 +16,16 @@
   </head>
   <body data-active="notes" data-root="../">
     <main class="page-container">
-      <div class="notes-toolbar">
-        <button id="notes-sort-time" class="sort-tab" type="button" data-order="desc" aria-label="按创建时间排序（当前倒序）">
+      <div class="notes-toolbar" role="group" aria-label="排序方式">
+        <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
           <span>时间</span>
+          <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="3" x2="8" y2="13"></line>
+            <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+          </svg>
+        </button>
+        <button id="notes-sort-pv" class="sort-tab" type="button" data-sort="pv" data-order="desc" aria-pressed="false" aria-label="按热度排序">
+          <span>热度</span>
           <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="8" y1="3" x2="8" y2="13"></line>
             <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
@@ -29,7 +36,10 @@
         <li>
           <a href="./unified-modeling.html">
             <span class="note-row-title">Transformer统一建模<strong>超长序列</strong>和<strong>特征交互</strong></span>
-            <time class="note-row-date" datetime="2026-12-08 01:48">2026-12-08</time>
+            <span class="note-row-meta">
+              <span class="note-row-pv" aria-label="浏览量">—</span>
+              <time class="note-row-date" datetime="2026-12-08 01:48">2026-12-08</time>
+            </span>
           </a>
         </li>
       </ul>
