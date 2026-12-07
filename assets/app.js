@@ -453,6 +453,48 @@
           });
         });
       }
+
+      // Local self-hosted KaTeX auto-render ($...$, $$...$$, \(...\), \[...\])
+      var mathOpts = {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true },
+        ],
+        ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "option"],
+        throwOnError: false,
+        strict: false,
+      };
+      var runKatex = function () {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(prose, mathOpts);
+        }
+      };
+      if (typeof window.renderMathInElement === "function") {
+        runKatex();
+      } else if (/\$\$|\$[^$\n]+\$|\\\(|\\\[/.test(prose.textContent || "")) {
+        var katexBase = relRoot + "assets/katex/";
+        if (!document.querySelector('link[href*="katex.min.css"]')) {
+          var cssLink = document.createElement("link");
+          cssLink.rel = "stylesheet";
+          cssLink.href = katexBase + "katex.min.css";
+          document.head.appendChild(cssLink);
+        }
+        var loadScript = function (src, cb) {
+          var s = document.createElement("script");
+          s.src = src;
+          s.onload = cb;
+          document.head.appendChild(s);
+        };
+        if (typeof window.katex === "object") {
+          loadScript(katexBase + "auto-render.min.js", runKatex);
+        } else {
+          loadScript(katexBase + "katex.min.js", function () {
+            loadScript(katexBase + "auto-render.min.js", runKatex);
+          });
+        }
+      }
     }
   }
 })();
