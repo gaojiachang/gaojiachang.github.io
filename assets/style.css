@@ -213,6 +213,7 @@ html[data-theme="dark"] .icon-sun {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--divider);
 }
@@ -237,16 +238,27 @@ html[data-theme="dark"] .icon-sun {
     background-color 0.15s ease;
 }
 
-.sort-tab:hover {
+.sort-tab:hover,
+.sort-tab.active {
   color: var(--accent);
   border-color: var(--accent);
+}
+
+.sort-tab.active {
+  font-weight: 500;
 }
 
 .sort-arrow {
   width: 13px;
   height: 13px;
   display: block;
-  transition: transform 0.18s ease;
+  opacity: 0.45;
+  transition: transform 0.18s ease, opacity 0.15s ease;
+}
+
+.sort-tab.active .sort-arrow,
+.sort-tab:hover .sort-arrow {
+  opacity: 1;
 }
 
 .sort-tab[data-order="asc"] .sort-arrow {
@@ -296,12 +308,70 @@ html[data-theme="dark"] .note-row-title b {
   color: #ffffff;
 }
 
+.note-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.note-row-pv {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 3.4em;
+  justify-content: flex-end;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
 .note-row-date {
   flex-shrink: 0;
   font-size: 0.84rem;
   color: var(--text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.note-pv-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -18px 0 24px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.note-pv-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 560px) {
+  .notes-list a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .note-row-meta {
+    gap: 12px;
+  }
+  .note-row-pv {
+    min-width: 0;
+    justify-content: flex-start;
+  }
 }
 
 .notes-list a:hover,

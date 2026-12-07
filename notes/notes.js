@@ -2,6 +2,9 @@
 // - createdAt：创建时间，用作 /notes/ 列表的「时间」排序依据（支持 "YYYY-MM-DD" 或 "YYYY-MM-DD HH:mm"）。
 // - title：纯文本标题（用于站内搜索匹配）。
 // - titleHtml（可选）：带行内样式的标题（如 <strong>加粗加黑</strong>、<em>斜体</em>、<code>代码</code>），用于列表页展示。
+// - pvKey（可选）：自定义 PV 计数 key，默认自动取 file 文件名（去掉 .html）。
+// - 如需切换为自建 Cloudflare Worker + KV 计数服务，在此文件前/内设置：
+//   window.PV_CONFIG = { provider: "custom", baseUrl: "https://your-worker.workers.dev" };
 window.NOTES = [
   {
     title: "Transformer统一建模超长序列和特征交互",
