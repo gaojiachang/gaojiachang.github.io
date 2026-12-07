@@ -834,17 +834,6 @@
           <p>
             读出阶段复杂度仅 $O(d \cdot n_O \cdot (N + n_O))$。
           </p>
-
-          <!-- ==================== 第三部分：速记小结 ==================== -->
-          <h2 id="summary" data-toc-text="三、演进脉络小结">三、演进脉络与选型速记</h2>
-          <ul>
-            <li><strong>想最大程度复用 LLM 基础设施（FlashAttention / 跨请求增量 KV Cache）且 FLOPs 极低</strong> → <strong>OneTrans</strong>（单流因果 + 混合参数 + 金字塔）。</li>
-            <li><strong>业务有多条特征空间异构的长序列，且线上推理延迟卡得很死</strong> → <strong>HyFormer</strong>（各序列独立 Query 解码 + RankMixer Boosting；TAAC 推理延迟最低 131 μs）。</li>
-            <li><strong>已有高质量预训练多模态内容向量，且需要高频热启新增特征</strong> → <strong>EST</strong>（逐特征独立 Tokenizer + LCA + 零参数 Top-K CSA + 稀疏重置多 epoch 训练）。</li>
-            <li><strong>关注“稠密特征容量 × 序列长度”协同 Scaling 且已落地 RLB 请求级批处理</strong> → <strong>MixFormer / UI-MixFormer</strong>（Head 一一对齐 + 单向解耦掩码 $\mathcal{M}$）。</li>
-            <li><strong>探索单流同构生成式/统一范式（兼顾 NTP + BCE），遇到表示秩坍缩</strong> → <strong>TokenFormer</strong>（BFTS 丢弃深层静态列 + NLIR 门控）。</li>
-            <li><strong>超长历史、多域行为不均衡，希望在不爆显存的前提下无损直达每条历史事件</strong> → <strong>TokenFormer V2</strong>（全分辨率 S + 层次组合并 + NS Fusion / Global Sync）。</li>
-          </ul>
         </article>
       </div>
     </main>
