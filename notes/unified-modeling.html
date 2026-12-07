@@ -572,7 +572,7 @@
           </div>
 
           <!-- ==================== 第二部分：逐篇精读 ==================== -->
-          <h2 id="deep-dive" data-toc-text="二、逐篇精读">二、逐篇精读（对照原图拆解 Block）</h2>
+          <h2 id="deep-dive" data-toc-text="二、逐篇精读">二、逐篇精读</h2>
 
           <!-- 1. OneTrans -->
           <h3 id="onetrans" data-toc-text="1. OneTrans">1. OneTrans</h3>
@@ -584,18 +584,18 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">a. 动机：</strong>
-            序列建模（如 LONGER）与特征交互（如 Wukong、RankMixer）各自 Scaling 都有效，但工业系统仍采用“先编码序列、再拼接静态特征做交叉”的两段式流水线（<em>Encode-then-Interaction</em>），不仅阻碍序列与静态特征的双向交互，也导致执行图碎片化、难以作为整体统一扩展或复用 LLM 推理优化（如 KV Cache、FlashAttention）。
+            <strong class="m-tag">Insight：</strong>
+            把序列（S）放在非序列（NS）之前并套用<strong>标准因果掩码</strong>，再仅对 QKV/FFN 做<strong>“同构 S 共享、异构 NS 逐 token 独立”的混合参数化</strong>，就能用几乎未改动的 LLM Causal Transformer 同时统一四类交互；因果结构天然让信息向尾部汇聚（支撑金字塔截断）且令 S 侧对候选不可见（直接解锁跨请求增量 KV Caching）。
           </div>
 
-          <p><strong>b. 模型结构精读（对照 Figure 2 (a)(b)(c)）</strong></p>
+          <p><strong>模型结构</strong></p>
 
           <figure class="paper-fig">
             <div class="fig-canvas">
               <img src="../images/unified-modeling/onetrans_arch.svg" alt="OneTrans 官方架构图 Figure 2" loading="lazy" />
             </div>
             <figcaption>
-              <strong>OneTrans Fig. 2</strong>（arXiv:2510.26104v3）：(a) 整体金字塔架构，蓝=S-tokens、橙=NS-tokens，序列间插 <code>[SEP]</code>；(b) 单个 Pre-Norm 因果 OneTrans Block；(c) <em>Mixed</em> 参数化示意（S 共享一套权重，每个 NS 独占一套权重）。
+              <strong>OneTrans Fig. 2</strong>：(a) 整体金字塔架构，蓝=S-tokens、橙=NS-tokens，序列间插 <code>[SEP]</code>；(b) 单个 Pre-Norm 因果 OneTrans Block；(c) <em>Mixed</em> 参数化示意（S 共享一套权重，每个 NS 独占一套权重）。
             </figcaption>
           </figure>
 
@@ -696,11 +696,11 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">a. 动机：</strong>
-            一方面，传统 <code>LONGER → RankMixer</code> 串联模式让序列建模与特征交叉脱节；另一方面，像 MTGR / OneTrans 那样<strong>直接把全部非序列特征都当成 Query token </strong>会显著拖慢线上推理，而且<strong>把多条异构行为序列强行拼成一条流</strong>会损害各序列自身语义，纯 Transformer 做特征交叉在工业大规模 LRM 中也不如 MLP-Mixer 高效。
+            <strong class="m-tag">Insight：</strong>
+            <strong>长序列建模与异构特征交互的角色本质互补，应交替强化而非强行揉进同一个 Self-Attention</strong>：非序列侧用 RankMixer 式无参重排 + PerToken-FFN 提升 Query 容量（<em>Query Boosting</em>），再用<strong>数量可控的 Global Query</strong> 反哺长序列交叉解码（<em>Query Decoding</em>），既避免全量 NS 当 Query 的算力膨胀，又让<strong>多条异构序列各自独立解码</strong>而不互相污染语义。
           </div>
 
-          <p><strong>b. 模型结构精读（对照 Figure 1 与 Figure 2）</strong></p>
+          <p><strong>模型结构</strong></p>
 
           <figure class="paper-fig">
             <div class="fig-canvas">
@@ -816,11 +816,11 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">a. 动机：</strong>
-            论文先做了两个关键实证观察：① <strong>信息密度不对称</strong>——把全量 <code>[B, N]</code> 做自注意力，4 个分块中只有 <strong>⟨N, B⟩</strong>（非序列查行为）有效秩高，其余 ⟨B, B⟩、⟨B, N⟩、⟨N, N⟩ 均发生秩坍缩，遮蔽它们几乎不掉点；② <strong>模态先验</strong>——把预训练多模态向量直接当 side info 或 Semantic ID 喂入容易引发优化不稳定，远不如作为<strong>相似度关系先验</strong>有效（Table 2 显示 SimTier +1.58% GAUC vs. Side Info +0.89%）。
+            <strong class="m-tag">Insight：</strong>
+            ① <strong>信息密度不对称</strong>：全量 <code>[B, N]</code> 自注意力中仅 <strong>⟨N, B⟩</strong>（非序列查行为）有效秩高，其余 ⟨B, B⟩、⟨B, N⟩、⟨N, N⟩ 均发生秩坍缩且遮蔽几乎不掉点，算力应集中于 ⟨N, B⟩ 交叉注意（LCA）；② <strong>多模态更适合做关系先验而非直接特征</strong>：冻结内容向量直接当 side info / Semantic ID 易致优化不稳定，改作序列内 <strong>Top-K 相似度先验</strong>（CSA，零参数全层复用）才能最大化与 ID 信号的互补收益（Table 2: SimTier +1.58% vs. Side Info +0.89% GAUC）。
           </div>
 
-          <p><strong>b. 模型结构精读（对照 Figure 2 左 / 中 / 右三栏）</strong></p>
+          <p><strong>模型结构</strong></p>
 
           <figure class="paper-fig">
             <div class="fig-canvas">
@@ -918,11 +918,11 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">a. 动机：</strong>
-            现有工业模型把稠密特征交叉与序列建模拆成独立参数模块，在固定算力预算下只能互相挤压，陷入 <strong>Co-Scaling 困境</strong>；即使像 OneTrans 拼进一个主干，二次复杂度开销高且 S/NS 参数割裂，仍难协同扩展“稠密容量 × 序列长度”。
+            <strong class="m-tag">Insight：</strong>
+            异构非序列域不适合做点积 Self-Attention，但<strong>适合经 Query Mixer 产出 <i>N</i> 个语义专化的特征头，直接充当 Cross-Attention 的 <i>N</i> 个注意力头</strong>；让同一套 Per-Head FFN 同时服务非序列特征与条件化序列摘要，才能在统一参数空间实现“稠密容量 × 序列长度”的 <strong>Co-Scaling</strong>；对无参 <code>HeadMixing</code> 施加单向掩码 ℳ 即可在不丢 User→Item 交互的前提下支持请求级复用（RLB）。
           </div>
 
-          <p><strong>b. 模型结构精读（对照 Figure 1 与 Figure 2）</strong></p>
+          <p><strong>模型结构</strong></p>
 
           <figure class="paper-fig">
             <div class="fig-canvas">
@@ -1045,11 +1045,11 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">a. 动机：</strong>
-            论文实证揭示了一个容易被忽视的失效模式——<strong>序列坍缩传播（SCP, Sequential Collapse Propagation）</strong>：如果把多域稀疏/低秩静态特征 <i>F</i> 与行为序列 <i>T</i> 直接拼进标准 Transformer 全层做全局自注意，静态域的低维/噪声特性会不断“传染”给行为序列，导致序列表示的<strong>有效秩（effective rank）</strong>与互信息随层数急剧坍缩。
+            <strong class="m-tag">Insight：</strong>
+            朴素统一多域静态特征 <i>F</i> 与行为序列 <i>T</i> 会引发<strong>序列坍缩传播（SCP）</strong>——低秩/稀疏静态域通过全局注意力持续拉低行为序列的有效秩。因此<strong>浅层需全视野完成全域交互，深层反而应收缩滑窗并彻底屏蔽静态列 <i>F</i>（BFTS）</strong>，同时在注意力输出侧引入<strong>单侧非线性乘法门控（NLIR：<code>σ(G) ⊙ A</code>）</strong>打破线性低秩主导、恢复表示秩与互信息。
           </div>
 
-          <p><strong>b. 模型结构精读（对照 Figure 2 左 / 中 / 右）</strong></p>
+          <p><strong>模型结构</strong></p>
 
           <figure class="paper-fig">
             <div class="fig-canvas">
@@ -1149,11 +1149,11 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">a. 动机：</strong>
-            直指前面所有方案的共同矛盾——<strong>分辨率–复杂度困境（Resolution–Complexity Dilemma）</strong>：TokenFormer V1 的浅层全注意仍是 <span class="m">O(<i>N</i><sup>2</sup>)</span>，超长历史算不动；OneTrans 用金字塔逐层裁掉早期行为 Query；HyFormer / MixFormer 则把历史压缩进少量 Query 状态。V2 的核心信念是：<strong>将「表示分辨率」与「交互密度」解耦</strong>——全程为每条历史行为保留独立 Token，同时用分组稀疏结构严格控算力。
+            <strong class="m-tag">Insight：</strong>
+            打破超长历史<strong>分辨率–复杂度困境</strong>的关键在于<strong>将「表示分辨率」与「交互密度」显式解耦</strong>：不必为降算力而把历史池化成少数 Query 或裁掉早期行为；将全分辨率行为 <b>S</b> 切进局部组并逐层<strong>无损两两合并</strong>，再用紧致的 <strong>NS Fusion</strong> 与 <strong>Global Sync（中继 <b>G</b> + 读出 <b>O</b>）</strong> 负责跨组全局通信，即可在线性复杂度下让末端预测直连每一条历史事件。
           </div>
 
-          <p><strong>b. 模型结构精读（对照 Figure 1 (a)(b)）</strong></p>
+          <p><strong>模型结构</strong></p>
 
           <figure class="paper-fig">
             <div class="fig-canvas">
