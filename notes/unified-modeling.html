@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>统一序列建模和特征交互 | Jiachang Gao</title>
+    <title>Transformer统一建模超长序列和特征交互 | Jiachang Gao</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
     <script>
       try {
@@ -13,18 +13,1570 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/style.css" />
+    <style>
+      /* Page-scoped academic styling (adapts cleanly to both light & dark themes) */
+      .title-em {
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .lead-meta {
+        margin: -16px 0 28px;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+      }
+
+      .chip-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 18px 0 26px;
+      }
+
+      .paper-chip {
+        display: block;
+        padding: 11px 13px;
+        border: 1px solid var(--divider);
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        text-decoration: none;
+        color: var(--text);
+        transition: border-color 0.15s ease, transform 0.12s ease;
+      }
+
+      .paper-chip:hover {
+        border-color: var(--accent);
+        text-decoration: none;
+        transform: translateY(-1px);
+      }
+
+      .paper-chip .chip-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 6px;
+        margin-bottom: 3px;
+      }
+
+      .paper-chip .chip-name {
+        font-weight: 600;
+        font-size: 0.96rem;
+        color: var(--text-strong);
+      }
+
+      .paper-chip .chip-date {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .paper-chip .chip-org {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+      }
+
+      .paper-chip .chip-tag {
+        display: inline-block;
+        margin-top: 5px;
+        font-size: 0.72rem;
+        padding: 1px 7px;
+        border-radius: 999px;
+        border: 1px solid var(--divider);
+        background: var(--bg);
+        color: var(--accent);
+      }
+
+      /* Taxonomy / group cards */
+      .group-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0 22px;
+      }
+
+      .group-card {
+        padding: 14px 16px;
+        border: 1px solid var(--divider);
+        border-top: 3px solid var(--accent);
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      .group-card h4 {
+        margin: 0 0 6px !important;
+        font-size: 0.96rem !important;
+        color: var(--text-strong);
+      }
+
+      .group-card .members {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+
+      .group-card p {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--text);
+      }
+
+      /* Core innovation diff cards */
+      .diff-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 14px 0 22px;
+      }
+
+      .diff-item {
+        padding: 12px 15px;
+        border: 1px solid var(--divider);
+        border-left: 3px solid var(--accent);
+        border-radius: 0 7px 7px 0;
+        background: var(--bg-subtle);
+        font-size: 0.94rem;
+        line-height: 1.72;
+      }
+
+      .diff-item strong.p-label {
+        color: var(--text-strong);
+        font-size: 0.97rem;
+      }
+
+      .diff-item .p-key {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      /* Paper section header badge bar */
+      .paper-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: center;
+        margin: -6px 0 14px;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+      }
+
+      .meta-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--divider);
+        background: var(--bg-subtle);
+        color: var(--text);
+        font-size: 0.78rem;
+      }
+
+      .meta-pill a {
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .paper-fulltitle {
+        margin: 0 0 14px;
+        font-size: 0.9rem;
+        font-style: italic;
+        color: var(--text-muted);
+      }
+
+      /* Motivation box */
+      .motive-box {
+        padding: 12px 16px;
+        margin: 12px 0 18px;
+        border-left: 3px solid var(--accent);
+        background: var(--bg-subtle);
+        border-radius: 0 6px 6px 0;
+        font-size: 0.95rem;
+        line-height: 1.75;
+      }
+
+      .motive-box strong.m-tag {
+        color: var(--accent);
+        margin-right: 4px;
+      }
+
+      /* Paper official figure container (always white canvas so dark-mode black SVG strokes remain crisp!) */
+      .prose figure.paper-fig {
+        margin: 18px 0 22px;
+        padding: 12px 12px 10px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--bg-subtle);
+      }
+
+      .prose figure.paper-fig .fig-canvas {
+        background: #ffffff;
+        border-radius: 5px;
+        padding: 12px;
+        overflow: hidden;
+      }
+
+      .prose figure.paper-fig img {
+        margin: 0 auto;
+        border: 0;
+        border-radius: 2px;
+        width: 100%;
+        height: auto;
+        background: #ffffff;
+      }
+
+      .prose figure.paper-fig.fig-narrow img {
+        max-width: 560px;
+      }
+
+      .prose figure.paper-fig figcaption {
+        margin-top: 9px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .prose figure.paper-fig figcaption .zoom-hint {
+        float: right;
+        font-size: 0.75rem;
+        opacity: 0.8;
+      }
+
+      .zoom-overlay img {
+        padding: 14px;
+        background: #ffffff;
+      }
+
+      /* Block part breakdown cards */
+      .block-parts {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 14px 0 20px;
+      }
+
+      .part-card {
+        padding: 13px 16px;
+        border: 1px solid var(--divider);
+        border-radius: 7px;
+        background: var(--bg);
+      }
+
+      .part-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 7px;
+        flex-wrap: wrap;
+      }
+
+      .part-badge {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 4px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        background: var(--bg-subtle);
+        border: 1px solid var(--divider);
+        color: var(--accent);
+      }
+
+      .part-title {
+        font-size: 0.99rem;
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .part-sub {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .part-card p:last-child,
+      .part-card ul:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Data-flow pill strip inside each paper */
+      .flow-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 12px 0 18px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        background: var(--bg-subtle);
+        border: 1px dashed var(--divider);
+        font-size: 0.82rem;
+        line-height: 1.4;
+      }
+
+      .flow-node {
+        padding: 3px 9px;
+        border-radius: 4px;
+        background: var(--bg);
+        border: 1px solid var(--divider);
+        color: var(--text-strong);
+        font-weight: 500;
+      }
+
+      .flow-node.hi {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .flow-arrow {
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+
+      /* Offline crisp HTML/CSS math equations (zero CDN dependency!) */
+      .m {
+        font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, "Times New Roman", serif;
+        font-size: 1.02em;
+        white-space: nowrap;
+      }
+
+      .m i,
+      .eq-box i {
+        font-style: italic;
+      }
+
+      .m b,
+      .eq-box b {
+        font-weight: 700;
+        font-style: normal;
+      }
+
+      .eq-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 10px 0 12px;
+        padding: 10px 14px;
+        border-radius: 6px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--divider);
+        overflow-x: auto;
+        font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+        font-size: 0.98rem;
+        line-height: 1.65;
+        color: var(--text-strong);
+      }
+
+      .eq-body {
+        flex: 1;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .eq-num {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        flex-shrink: 0;
+      }
+
+      .frac {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        vertical-align: middle;
+        margin: 0 2px;
+        font-size: 0.9em;
+        line-height: 1.15;
+      }
+
+      .frac > span:first-child {
+        border-bottom: 1px solid currentColor;
+        padding: 0 4px 1px;
+      }
+
+      .frac > span:last-child {
+        padding: 1px 4px 0;
+      }
+
+      .cases {
+        display: inline-grid;
+        grid-template-columns: auto auto;
+        gap: 2px 14px;
+        text-align: left;
+        vertical-align: middle;
+        border-left: 2px solid currentColor;
+        border-radius: 6px 0 0 6px;
+        padding: 2px 0 2px 10px;
+        margin-left: 4px;
+        font-size: 0.92em;
+      }
+
+      /* Compact comparison table */
+      .prose table.cmp-table {
+        font-size: 0.82rem;
+        line-height: 1.5;
+      }
+
+      .prose table.cmp-table th,
+      .prose table.cmp-table td {
+        padding: 7px 9px;
+      }
+
+      .prose table.cmp-table th {
+        white-space: nowrap;
+      }
+
+      .prose table.cmp-table td:first-child {
+        font-weight: 600;
+        color: var(--text-strong);
+        white-space: nowrap;
+        background: var(--bg-subtle);
+      }
+
+      .prose table.num-table td {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .prose table.num-table td:first-child {
+        text-align: left;
+      }
+
+      .prose table.num-table th {
+        text-align: right;
+      }
+
+      .prose table.num-table th:first-child {
+        text-align: left;
+      }
+
+      .prose table.num-table tr.row-best td {
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .note-footnote {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: -8px;
+        margin-bottom: 18px;
+      }
+
+      .takeaway-box {
+        padding: 13px 16px;
+        border: 1px solid var(--divider);
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        font-size: 0.91rem;
+        margin-top: 12px;
+      }
+
+      .sub-matrix {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin: 12px 0 18px;
+      }
+
+      .sub-matrix-item {
+        padding: 11px 14px;
+        border: 1px solid var(--divider);
+        border-radius: 6px;
+        background: var(--bg);
+        font-size: 0.88rem;
+        line-height: 1.6;
+      }
+
+      .sub-matrix-item strong {
+        color: var(--text-strong);
+      }
+
+      @media (max-width: 720px) {
+        .chip-grid,
+        .group-grid,
+        .sub-matrix {
+          grid-template-columns: 1fr;
+        }
+        .prose figure.paper-fig figcaption .zoom-hint {
+          float: none;
+          display: block;
+          margin-top: 3px;
+        }
+      }
+    </style>
   </head>
   <body class="note-page" data-active="notes" data-root="../">
     <main class="note-shell page-container">
       <div>
-        <h1 class="note-title">统一序列建模和特征交互</h1>
+        <h1 class="note-title">
+          Transformer统一建模<span class="title-em">超长序列</span>和<span class="title-em">特征交互</span>
+        </h1>
+        <div class="lead-meta">
+          <span>搜广推（CTR / 工业精排）6 篇统一建模论文对比精读</span>
+          <span>·</span>
+          <span>时间跨度：2025.10 – 2026.11</span>
+          <span>·</span>
+          <span>含全部 6 篇官方高清结构图（点击可放大）</span>
+        </div>
+
         <article class="prose">
-          <!--
-            两种写法任选其一：
-            1. 复用本站顶栏/明暗切换/自动目录/图片点击放大：把 AI 生成的 HTML 正文直接贴在这里。
-               （包含 2 个及以上 <h2>/<h3> 时，左侧会自动生成跟随高亮目录；如需简称可写 <h2 data-toc-text="1. OneTrans">。）
-            2. 完全独立页面：直接用 AI 生成的完整 <!doctype html>...</html> 覆盖本文件即可。
-          -->
+          <div class="chip-grid">
+            <a class="paper-chip" href="#onetrans">
+              <div class="chip-top">
+                <span class="chip-name">1. OneTrans</span>
+                <span class="chip-date">2510.26104</span>
+              </div>
+              <div class="chip-org">ByteDance &amp; NTU · 2025.10</div>
+              <span class="chip-tag">单流因果 + 金字塔</span>
+            </a>
+            <a class="paper-chip" href="#hyformer">
+              <div class="chip-top">
+                <span class="chip-name">2. HyFormer</span>
+                <span class="chip-date">2601.12681</span>
+              </div>
+              <div class="chip-org">ByteDance AML &amp; Search · 2026.01</div>
+              <span class="chip-tag">Query 解码/增强交替</span>
+            </a>
+            <a class="paper-chip" href="#est">
+              <div class="chip-top">
+                <span class="chip-name">3. EST</span>
+                <span class="chip-date">2602.10811</span>
+              </div>
+              <div class="chip-org">Alibaba 淘天集团 · 2026.02</div>
+              <span class="chip-tag">轻量交叉 + 内容稀疏</span>
+            </a>
+            <a class="paper-chip" href="#mixformer">
+              <div class="chip-top">
+                <span class="chip-name">4. MixFormer</span>
+                <span class="chip-date">2602.14110</span>
+              </div>
+              <div class="chip-org">ByteDance · KDD '26</div>
+              <span class="chip-tag">Decoder 化 Co-Scaling</span>
+            </a>
+            <a class="paper-chip" href="#tokenformer">
+              <div class="chip-top">
+                <span class="chip-name">5. TokenFormer</span>
+                <span class="chip-date">2604.13737</span>
+              </div>
+              <div class="chip-org">Tencent · 2026.04</div>
+              <span class="chip-tag">BFTS 掩码 + NLIR 门控</span>
+            </a>
+            <a class="paper-chip" href="#tokenformer-v2">
+              <div class="chip-top">
+                <span class="chip-name">6. TokenFormer V2</span>
+                <span class="chip-date">2611.19074</span>
+              </div>
+              <div class="chip-org">Tencent &amp; PolyU · 2026.11</div>
+              <span class="chip-tag">全分辨率分组 + 层次合并</span>
+            </a>
+          </div>
+
+          <p>
+            过去工业精排/CTR 模型长期沿着两条割裂的赛道演进：一条做<strong>用户行为序列建模</strong>（DIN → SASRec → SIM → LONGER），另一条做<strong>多域非序列特征交互</strong>（DeepFM → DCNv2 → Wukong → RankMixer），二者通过 <em>Encode-then-Interaction</em> 串联（先压缩序列成定长向量，再拼静态特征做交叉）。2025 底至 2026 年，字节、阿里淘天、腾讯密集推出 6 篇代表作，试图用<strong>统一 Transformer 主干</strong>同时吃下超长序列与高阶特征交互，并把 Scaling Law 跑通到线上低延迟场景。
+          </p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/onetrans_compare.svg" alt="传统 Encode-then-Interaction 与统一建模对比" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>范式迁移示意</strong>（源自 OneTrans Fig. 1, arXiv:2510.26104）：传统两段式 Encode-then-Interaction 割裂了序列编码与特征交叉的梯度和语义流；InterFormer 等尝试双塔交叉但执行碎片化；统一建模将两者纳入同一堆叠主干。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <!-- ==================== 第一部分：横向对比 ==================== -->
+          <h2 id="comparison" data-toc-text="一、横向对比">一、横向对比</h2>
+
+          <h3 id="similarities" data-toc-text="a. 相同点">a. 相同点：共同共识与分组谱系</h3>
+
+          <p><strong>（1）六篇论文的共同相同点</strong></p>
+          <ul>
+            <li><strong>否定两段式早压缩（Late Fusion）</strong>：一致认为“先把超长行为序列压缩成一两个静态向量，再喂给 DCN/RankMixer”会制造严重的<strong>信息瓶颈</strong>，阻断高阶特征语义指导序列聚合的双向协同。全部改为<strong>逐层耦合、多层迭代</strong>的统一主干。</li>
+            <li><strong>正视「同构序列 vs. 异构静态域」差异</strong>：不同于 LLM 中所有词元共享同一语义空间，搜广推输入中<strong>行为序列（S）高度同构</strong>、<strong>非序列特征（NS：用户/物品/上下文）高度异构</strong>。六篇几乎都不再使用朴素全共享的 Vanilla Self-Attention，而是通过<em>混合参数化、独立 FFN、无参 Mixer、或位置/掩码隔离</em>显式刻画异构性。</li>
+            <li><strong>拒绝全程 O(L²) 稠密自注意，面向 Scaling Law</strong>：在千级乃至更长历史下，必须把注意力开销压到次平方/线性，并在相同 FLOPs/参数预算下追求可预测的幂律扩展收益（AUC / GAUC 随算力和序列长度稳定上升）。</li>
+            <li><strong>现代 Transformer 基础设施趋同</strong>：普遍采用 <strong>Pre-Norm（RMSNorm）</strong> 稳定异构特征尺度、<strong>SwiGLU / 门控 FFN</strong> 增强非线性表达，并在工业部署上深度绑定 <strong>Request-Level 用户侧计算复用</strong>（一次请求评估数百候选，用户历史与用户特征只算一次）。</li>
+          </ul>
+
+          <p><strong>（2）分组相同点：按架构范式划分为三大流派</strong></p>
+          <div class="group-grid">
+            <div class="group-card">
+              <h4>流派一 · 单流因果拼接</h4>
+              <div class="members">OneTrans / TokenFormer</div>
+              <p>
+                将序列 Token 与非序列 Token 用 <code>[SEP]</code> 拼接成<strong>同一条扁平序列</strong>，直接送入 Causal Decoder-only 堆叠；通过<strong>因果掩码 + 逐层收缩</strong>（金字塔截断 vs. 滑窗+丢弃静态列）统一 6 类交互并控制算力。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派二 · Query 交叉 + Mixer 交替</h4>
+              <div class="members">HyFormer / MixFormer</div>
+              <p>
+                均出自字节且深受 <strong>RankMixer</strong> 启发：认为异构非序列特征之间不适合做点积 Self-Attention，改用<strong>无参通道切片转置 + 独立 Per-Token/Per-Head FFN</strong> 做特征交叉，再以非序列派生的 Query 逐层 <strong>Cross-Attention</strong> 解码长序列。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派三 · 稀疏 / 局部-全局解耦</h4>
+              <div class="members">EST / TokenFormer V2</div>
+              <p>
+                <strong>不裁切也不压缩历史序列长度</strong>，但拒绝全量 O(L²) 序列自注意：EST 用冻结多模态相似度做 <strong>Top-K 稀疏聚合</strong>；TokenFormer V2 用<strong>局部组内全注意 + 层次合并 + 双路全局通信</strong>实现全分辨率保留。
+              </p>
+            </div>
+          </div>
+
+          <p><strong>（3）按关键机制的交叉分组</strong></p>
+          <div class="sub-matrix">
+            <div class="sub-matrix-item">
+              <strong>沿用 RankMixer 无参通道重排（Reshape→Transpose）</strong>：<br />
+              <code>HyFormer</code>（Query Boosting）、<code>MixFormer</code>（Query Mixer）、<code>TokenFormer V2</code>（NS Fusion 内置 TM）。
+            </div>
+            <div class="sub-matrix-item">
+              <strong>混合参数化（S 共享权重 + NS 独立权重）</strong>：<br />
+              <code>OneTrans</code>（Mixed QKV + Mixed FFN）、<code>EST</code>（独立 Q/O + 独立 PerToken-FFN，S 共享 K/V + Shared-FFN）；<code>HyFormer</code>/<code>MixFormer</code> 在 NS 侧也用 Per-Token/Per-Head FFN。
+            </div>
+            <div class="sub-matrix-item">
+              <strong>Attention 内部引入乘法门控（抗秩坍缩）</strong>：<br />
+              <code>TokenFormer</code>（NLIR：<code>σ(G) ⊙ A</code>）与 <code>TokenFormer V2</code>（Local / Global / Readout 均带 attention-output gating）。
+            </div>
+            <div class="sub-matrix-item">
+              <strong>显式保持 User-Candidate 解耦以支持 RLB/缓存</strong>：<br />
+              <code>OneTrans</code>（因果顺序+跨请求 KV Cache）、<code>EST</code>（B<sub>u</sub>/B<sub>c</sub> 分开做 CSA + B<sub>u</sub> 共享 KV）、<code>MixFormer</code>（UI-MixFormer 掩码矩阵 <i>M</i> 切断 Item→User）。
+            </div>
+          </div>
+
+          <h3 id="differences" data-toc-text="b. 不同点">b. 不同点：核心创新点一句话精炼</h3>
+
+          <div class="diff-list">
+            <div class="diff-item">
+              <strong class="p-label">1. OneTrans（字节 &amp; NTU）</strong> — <span class="p-key">最小改动的单流 Mixed-Param Causal Transformer + 金字塔截断</span>。它几乎保留了标准 LLM 的计算图，只把 QKV/FFN 改成“S 共享、NS 逐 token 独立”的混合参数化，利用 <code>[S; NS]</code> 的因果掩码让信息向尾部汇聚，逐层裁掉早期 S-token Query（Pyramid Stack）直至收敛到 NS 长度，从而无缝继承 FlashAttention-2 与<strong>跨请求增量 KV Caching</strong>。
+            </div>
+            <div class="diff-item">
+              <strong class="p-label">2. HyFormer（字节 AML &amp; Search）</strong> — <span class="p-key">把“多序列解码”与“RankMixer 特征交叉”做成交替优化</span>。针对 OneTrans 直接拿全部 NS token 当 Query 导致线上变慢、以及强行拼接多条异构序列导致掉点的问题，它先将全局信息（含序列 MeanPool）投影为数量可控的 <i>N</i> 个 Global Query，<strong>每条行为序列独立配 Query 做 Cross-Attention（Query Decoding）</strong>，再拼上 NS token 做无参子空间重排与 PerToken-FFN（<strong>Query Boosting</strong>），实现跨序列与特征交互的逐层互促。
+            </div>
+            <div class="diff-item">
+              <strong class="p-label">3. EST（阿里淘天）</strong> — <span class="p-key">基于注意力有效秩剖析的极致剪枝（LCA）+ 冻结多模态零参数稀疏注意（CSA）</span>。它用实验发现统一自注意里只有 ⟨N, B⟩ 块信息密度高、其余三块发生秩坍缩，于是干脆砍掉 N-N / B-N / 可学习 B-B 注意力，只保留非序列查序列的 <strong>LCA</strong>；序列内部改用<strong>冻结多模态内容向量的 Top-K（K=5）余弦相似度</strong>直接聚合（<strong>CSA</strong>，零训练参数、全层复用），并配合“稀疏参数每轮重置、稠密参数续训”的异步多 epoch 训练突破单轮过拟合。
+            </div>
+            <div class="diff-item">
+              <strong class="p-label">4. MixFormer（字节 · KDD '26）</strong> — <span class="p-key">标准 Decoder 三段式改造 + Head 级一一对齐 + 掩码版用户物品解耦</span>。它把一个 Block 精确做成 <code>Query Mixer → Cross-Attn → Output Fusion</code>，让 Query Mixer 输出的 <i>N</i> 个特征头<strong>直接充当 Cross-Attention 的 <i>N</i> 个注意力头</strong>（无需额外 Q 拆分投影），序列每层经独立 SwiGLUFFN 细化后对齐交互，使 Per-Head FFN 同时服务稠密与序列，解决 <strong>Co-Scaling</strong> 的参数分配难题；并提出 <strong>UI-MixFormer</strong>，对无参 <code>HeadMixing</code> 加单向掩码 <i>M</i>，做到既保留 User→Item 交互又能做 Request-Level Batching。
+            </div>
+            <div class="diff-item">
+              <strong class="p-label">5. TokenFormer（腾讯）</strong> — <span class="p-key">诊断并根治「序列坍缩传播（SCP）」：BFTS 掩码 + NLIR 乘法门控</span>。它指出把低秩静态域与行为序列朴素拼接会导致序列有效秩逐层坍缩（SCP），于是提出 <strong>Bottom-Full-Top-Sliding（BFTS）</strong>：浅层全因果注意完成全域交互，深层切换为<strong>逐层收缩的滑窗注意并彻底丢弃（mask 掉）静态域列 <i>F</i></strong>；同时在注意力输出后加 <strong>NLIR 单侧非线性乘法门控</strong>（<code>σ(G) ⊙ A</code>）恢复表示秩与互信息，且一套同构主干兼容 NTP 与 BCE 两种监督。
+            </div>
+            <div class="diff-item">
+              <strong class="p-label">6. TokenFormer V2（腾讯 &amp; PolyU）</strong> — <span class="p-key">解耦「表示分辨率」与「交互密度」的局部-全局全分辨率主干</span>。它直击 V1 浅层仍为 O(N²)、OneTrans 裁切历史、HyFormer/MixFormer 压成少量 Query 的共同局限：<strong>全程保留每一条行为的独立 Token</strong>，将其切分为局部组并混入 NS 与中继 Token（<strong>G</strong>）做组内双向注意，逐层<strong>两两合并相邻组</strong>扩大视野而不做任何 pooling；每层并行通过 <strong>NS Fusion</strong> 与 <strong>Global Sync（G + Readout O）</strong>跨组通信，末端用 <strong>O</strong> 对<strong>全量未压缩序列</strong>做 Full-Resolution Readout。
+            </div>
+          </div>
+
+          <h3 id="cmp-matrix" data-toc-text="全维度对比表">全维度结构对比总表</h3>
+
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>维度</th>
+                <th>OneTrans</th>
+                <th>HyFormer</th>
+                <th>EST</th>
+                <th>MixFormer</th>
+                <th>TokenFormer</th>
+                <th>TokenFormer V2</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>机构 / 时间</td>
+                <td>ByteDance &amp; NTU<br />2025.10</td>
+                <td>ByteDance<br />2026.01</td>
+                <td>Alibaba 淘天<br />2026.02</td>
+                <td>ByteDance<br />KDD '26</td>
+                <td>Tencent<br />2026.04</td>
+                <td>Tencent &amp; PolyU<br />2026.11</td>
+              </tr>
+              <tr>
+                <td>输入组织</td>
+                <td>单流 <code>[S; NS]</code><br />序列间插 <code>[SEP]</code></td>
+                <td>多序列独立 + NS<br />首层生成 N 个 Query</td>
+                <td><code>N</code> 与 <code>[B<sub>u</sub>, B<sub>c</sub>]</code><br />+ 冻结内容向量 M</td>
+                <td><code>S</code> 独立 + NS 切分为<br />N 个 Head</td>
+                <td>单流 <code>[F; SEP; T; SEP; V]</code><br />(T 可 item/action 交错)</td>
+                <td>4 类 Token：<code>S, N, G, O</code><br />按组交织排布</td>
+              </tr>
+              <tr>
+                <td>NS Token 化</td>
+                <td>Group-wise 或<br />Auto-Split MLP</td>
+                <td>语义分组（主）或<br />Auto-Split</td>
+                <td><strong>逐特征独立 MLP<sub>i</sub></strong><br />（不合并，可热启扩展）</td>
+                <td>拼接后均分 N 份<br />各乘独立 <b>W</b><sub>j</sub></td>
+                <td>每域 1 Token<br />无 type emb</td>
+                <td>跨全域通道切片拼接<br />+ 共享投影 + PFFN</td>
+              </tr>
+              <tr>
+                <td>位置编码</td>
+                <td>因果顺序 / 时间戳交错</td>
+                <td>序列侧编码</td>
+                <td>无显式位置依赖</td>
+                <td>序列侧动作含时间特征</td>
+                <td><strong>Type-aware RoPE</strong><br />(F=0, T=pos, V=S<sub>L</sub>+1)</td>
+                <td>RoPE 仅用于 S 的 Q/K<br />(域内 r<sub>j</sub>；分组用 p<sub>j</sub>)</td>
+              </tr>
+              <tr>
+                <td>S ↔ S 交互</td>
+                <td>因果 Self-Attn<br />(尾部 Query 截断)</td>
+                <td>3 选 1：Full / LONGER /<br />纯 SwiGLU(无 attn)</td>
+                <td><strong>CSA</strong>：冻结余弦 Top-K<br />(K=5，零参数全层复用)</td>
+                <td>无 S-S Attention<br />(逐层独立 SwiGLUFFN)</td>
+                <td>浅层 Full Causal<br />深层收缩滑窗 SWA</td>
+                <td>组内双向 Self-Attn<br />+ 层次组合并</td>
+              </tr>
+              <tr>
+                <td>NS ↔ NS 交互</td>
+                <td>因果 Self-Attn<br />(独立 QKV)</td>
+                <td>Query Boosting<br />(RankMixer 重排+PFFN)</td>
+                <td><strong>直接砍掉</strong><br />(靠 PerToken-FFN/MLP)</td>
+                <td>Query Mixer<br />(HeadMixing + PFFN)</td>
+                <td>浅层 Full Causal<br />深层被丢弃</td>
+                <td>组内双向 Attn +<br />NS Fusion (Linear+TM)</td>
+              </tr>
+              <tr>
+                <td>NS ↔ S 交互</td>
+                <td>NS 因果 Attend 全 S<br />(单向 S→NS)</td>
+                <td>Query Decoding<br />(CrossAttn, S→Q)</td>
+                <td><strong>LCA</strong> CrossAttn<br />(仅 ⟨N, B⟩, B→N)</td>
+                <td>Head 对齐 CrossAttn<br />(单向 S→Head<sub>i</sub>)</td>
+                <td>浅层 F→T→V<br />深层仅 T→V</td>
+                <td>组内双向 S↔N↔G +<br />末端 O→全量 Readout</td>
+              </tr>
+              <tr>
+                <td>参数共享策略</td>
+                <td><strong>Mixed</strong>：S 共享<br />NS 逐 token 独立</td>
+                <td>S 编码共享<br />Boosting 用 PerToken-FFN</td>
+                <td><strong>Mixed</strong>：B 共享 KV/FFN<br />N 独立 Q/O/FFN</td>
+                <td>S 每层独立 SwiGLU<br />NS/融合用 PerHead-FFN</td>
+                <td><strong>全同构共享</strong><br />(标准 Decoder 权重)</td>
+                <td>同层各组 Local 共享<br />Entry/Readout 有 PFFN</td>
+              </tr>
+              <tr>
+                <td>序列分辨率</td>
+                <td><strong>逐层截断压缩</strong><br />(L → L' → L<sub>NS</sub>)</td>
+                <td>压入 N 个 Query<br />(K/V 仍在每层编码)</td>
+                <td><strong>保持全长</strong><br />(末端 MeanPool)</td>
+                <td>压入 N 个 Head<br />(S 每层独立 FFN)</td>
+                <td><strong>T 保持全长</strong><br />(深层屏蔽 F 列)</td>
+                <td><strong>严格全分辨率</strong><br />(末端直连全部 n<sub>S</sub>)</td>
+              </tr>
+              <tr>
+                <td>单层主复杂度</td>
+                <td>O(L·L'·d)</td>
+                <td>O(N·L<sub>S</sub>·d) + 编码</td>
+                <td>LCA: O(L<sub>N</sub>L<sub>B</sub>d)<br />CSA: O(L<sub>B</sub>Kd)</td>
+                <td>O(T·N·D) + FFN</td>
+                <td>浅 O(S<sub>L</sub><sup>2</sup>d)<br />深 O(S<sub>L</sub>·w<sub>l</sub>·d)</td>
+                <td>O(d·m<sub>ℓ</sub>·N)<br />(= O(dN<sup>2</sup>/b<sub>ℓ</sub>))</td>
+              </tr>
+              <tr>
+                <td>User-Item 复用</td>
+                <td>两阶段 + 跨请求<br />增量 KV Cache</td>
+                <td>GPU Pooling 去重 +<br />异步 AllReduce</td>
+                <td>B<sub>u</sub>/B<sub>c</sub> 分离 CSA +<br />B<sub>u</sub> 共享 K/V</td>
+                <td>UI-MixFormer：<br />单向掩码 <i>M</i> + RLB</td>
+                <td>F/T 前缀可缓存<br />(Appendix A)</td>
+                <td>多分支深度拆分<br />(Sec. 5 部署)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3 id="taac-bench" data-toc-text="同台 Benchmark">附：TAAC 2026 六篇同台基准参考</h3>
+          <p>
+            <code>TokenFormer V2</code>（arXiv:2611.19074, Table 2）在统一数据集 <strong>TAAC 2026</strong>、约 <strong>11M 稠密参数</strong> 条件下对这 6 篇模型做了同台评测，非常直观地反映了各路架构的「精度–算力–吞吐」权衡：
+          </p>
+
+          <table class="num-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Test AUC ↑</th>
+                <th>Log Loss ↓</th>
+                <th>GFLOPs</th>
+                <th>Train (samples/s)</th>
+                <th>Infer (μs/sample)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Vanilla Transformer</td>
+                <td>0.8168</td>
+                <td>0.2288</td>
+                <td>32.59</td>
+                <td>161</td>
+                <td>2921</td>
+              </tr>
+              <tr>
+                <td>EST</td>
+                <td>0.8159</td>
+                <td>0.2290</td>
+                <td>2.75</td>
+                <td>779</td>
+                <td>271</td>
+              </tr>
+              <tr>
+                <td>OneTrans</td>
+                <td>0.8192</td>
+                <td>0.2281</td>
+                <td><strong>1.90</strong></td>
+                <td><strong>923</strong></td>
+                <td>157</td>
+              </tr>
+              <tr>
+                <td>TokenFormer</td>
+                <td>0.8198</td>
+                <td>0.2281</td>
+                <td>28.52</td>
+                <td>333</td>
+                <td>1945</td>
+              </tr>
+              <tr>
+                <td>HyFormer</td>
+                <td>0.8204</td>
+                <td>0.2270</td>
+                <td>3.13</td>
+                <td>900</td>
+                <td><strong>131</strong></td>
+              </tr>
+              <tr>
+                <td>MixFormer</td>
+                <td>0.8211</td>
+                <td>0.2270</td>
+                <td>19.75</td>
+                <td>537</td>
+                <td>727</td>
+              </tr>
+              <tr class="row-best">
+                <td>TokenFormer V2</td>
+                <td><strong>0.8221</strong></td>
+                <td><strong>0.2261</strong></td>
+                <td>3.86</td>
+                <td>651</td>
+                <td>282</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note-footnote">
+            * 数据来源：TokenFormer V2 (arXiv:2611.19074) Table 2（~11M dense params，仅供横向趋势参考；注意 EST 强依赖高质量预训练多模态内容先验，不同数据集上表现会受特征条件影响）。
+          </p>
+
+          <!-- ==================== 第二部分：逐篇精读 ==================== -->
+          <h2 id="deep-dive" data-toc-text="二、逐篇精读">二、逐篇精读（对照原图拆解 Block）</h2>
+
+          <!-- 1. OneTrans -->
+          <h3 id="onetrans" data-toc-text="1. OneTrans">1. OneTrans</h3>
+          <p class="paper-fulltitle">OneTrans: Unified Feature Interaction and Sequence Modeling with One Transformer in Industrial Recommender</p>
+          <div class="paper-meta">
+            <span class="meta-pill">ByteDance &amp; NTU</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2510.26104" target="_blank" rel="noopener">arXiv:2510.26104v3</a></span>
+            <span class="meta-pill">单流因果 + 混合参数化 + 金字塔栈</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">a. 动机：</strong>
+            序列建模（如 LONGER）与特征交互（如 Wukong、RankMixer）各自 Scaling 都有效，但工业系统仍采用“先编码序列、再拼接静态特征做交叉”的两段式流水线（<em>Encode-then-Interaction</em>），不仅阻碍序列与静态特征的双向交互，也导致执行图碎片化、难以作为整体统一扩展或复用 LLM 推理优化（如 KV Cache、FlashAttention）。
+          </div>
+
+          <p><strong>b. 模型结构精读（对照 Figure 2 (a)(b)(c)）</strong></p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/onetrans_arch.svg" alt="OneTrans 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>OneTrans Fig. 2</strong>（arXiv:2510.26104v3）：(a) 整体金字塔架构，蓝=S-tokens、橙=NS-tokens，序列间插 <code>[SEP]</code>；(b) 单个 Pre-Norm 因果 OneTrans Block；(c) <em>Mixed</em> 参数化示意（S 共享一套权重，每个 NS 独占一套权重）。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <div class="flow-strip">
+            <span class="flow-node">多行为序列 S / 静态特征 NS</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Unified Tokenizer → [S; NS]</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">Pre-RMSNorm</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">Mixed Causal MHA (+Res)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">Pre-RMSNorm + Mixed FFN (+Res)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Pyramid 尾部截断 ×N</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Task Heads</span>
+          </div>
+
+          <div class="block-parts">
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Input</span>
+                <span class="part-title">Fig. 2(a) 底部 · Unified Tokenizer（统一词元化）</span>
+              </div>
+              <p>将异构输入统一投影到维度 <span class="m"><i>d</i></span> 并拼成单序列 <span class="m"><b>X</b><sup>(0)</sup> = [S-tokens ; NS-tokens] ∈ ℝ<sup>(<i>L</i><sub>S</sub>+<i>L</i><sub>NS</sub>)×<i>d</i></sup></span>：</p>
+              <ul>
+                <li><strong>Sequential Tokenizer（蓝色 S-tokens）</strong>：每条行为序列 <span class="m"><b>S</b><sub>i</sub></span> 用专属共享 <span class="m">MLP<sub>i</sub></span> 对齐到 <span class="m"><i>d</i></span> 维（每步由 item ID + 类目/价格等 side info 拼接）。多条序列合并支持两种规则：① <strong>Timestamp-aware</strong>（按时间戳交错排列 + 序列类型标识，消融更优）；② <strong>Timestamp-agnostic</strong>（按意图强度排序，如 <em>购买 → 加购 → 点击</em>，序列间插入可学习 <code>[SEP]</code>）。</li>
+                <li><strong>Non-Sequential Tokenizer（橙色 NS-tokens）</strong>：提供两种切法控制 token 数 <span class="m"><i>L</i><sub>NS</sub></span>：① <strong>Group-wise</strong>（按语义手工分组，各组过独立 <span class="m">MLP<sub>j</sub></span>，对齐 RankMixer）；② <strong>Auto-Split</strong>（全部拼接后过单次大 MLP 再 <code>split</code> 成 <span class="m"><i>L</i><sub>NS</sub></span> 份，减少 GPU kernel launch 开销）。</li>
+              </ul>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 1</span>
+                <span class="part-title">Fig. 2(b) · Pre-RMSNorm（为何必须 Pre-Norm）</span>
+              </div>
+              <p>
+                搜广推把同构行为 S 与跨源异构 NS 拼在同一条序列里，不同特征的值域与统计方差悬殊。论文指出 <strong>Post-Norm 易引发注意力坍缩与训练不稳定</strong>，因此在 Attention 与 FFN 之前均施加 <strong>RMSNorm</strong> 对齐 token 尺度。
+              </p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 2</span>
+                <span class="part-title">Fig. 2(b)(c) · Mixed Causal Attention（混合参数因果注意力）</span>
+              </div>
+              <p>结构上是标准因果 MHA，唯一改动是 Q/K/V 投影矩阵 <span class="m"><b>W</b><sup>Ψ</sup><sub>i</sub></span>（<span class="m">Ψ ∈ {Q, K, V}</span>）的<strong>混合参数化</strong>：</p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  <b>W</b><sup>Ψ</sup><sub><i>i</i></sub> =
+                  <span class="cases">
+                    <span><b>W</b><sup>Ψ</sup><sub>S</sub> ,</span><span><i>i</i> ≤ <i>L</i><sub>S</sub> &nbsp;(S-tokens 共享一套权重)</span>
+                    <span><b>W</b><sup>Ψ</sup><sub>NS,<i>i</i></sub> ,</span><span><i>i</i> &gt; <i>L</i><sub>S</sub> &nbsp;(每个 NS-token 独立权重)</span>
+                  </span>
+                </div>
+                <span class="eq-num">(Eq. 12)</span>
+              </div>
+              <p><strong>把 NS 放在 S 后面 + 标准下三角 Causal Mask</strong>，自然产生三重效果：① <strong>S 侧</strong>：每个行为只看历史（无时间戳时高意图行为在前，可过滤/指导后续低意图点击）；② <strong>NS 侧</strong>：每个 NS token 都能看到<strong>全部 S 历史</strong>（等价于多视角 Target Attention）以及前面的 NS token（完成特征交叉）；③ <strong>金字塔友好</strong>：信息天然向序列尾部浓缩。</p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 3</span>
+                <span class="part-title">Fig. 2(b)(c) · Mixed FFN（混合参数前馈层）</span>
+              </div>
+              <div class="eq-box">
+                <div class="eq-body">
+                  MixedFFN(<b>x</b><sub><i>i</i></sub>) = <b>W</b><sup>2</sup><sub><i>i</i></sub> · <i>ϕ</i>(<b>W</b><sup>1</sup><sub><i>i</i></sub> <b>x</b><sub><i>i</i></sub>)
+                </div>
+                <span class="eq-num">(Eq. 13)</span>
+              </div>
+              <p>同样遵循“S-tokens 共享一套 FFN、每个 NS-token 独占一套 token-specific FFN”，在残差后输出 <span class="m"><b>X</b><sup>(n)</sup></span>。</p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Cross-Layer</span>
+                <span class="part-title">Fig. 2(a) 梯形轮廓 · Pyramid Stack（金字塔尾部截断）</span>
+              </div>
+              <p>
+                由于因果掩码已把历史信息向尾部聚集，每一层只保留尾部 <span class="m"><i>L</i>' ≤ <i>L</i></span> 个 token（索引 <span class="m">𝒬 = {<i>L</i>−<i>L</i>'+1, …, <i>L</i>}</span>，包含全部 NS 与最近一部分 S）去计算 <strong>Query</strong> 并保留输出，而 <strong>Key / Value 仍覆盖完整 <span class="m">{1, …, <i>L</i>}</span></strong>。逐层收缩直至最终只剩 <span class="m"><i>L</i><sub>NS</sub></span> 个 token 送入任务头。注意力复杂度降至 <span class="m">O(<i>L</i>·<i>L</i>'·<i>d</i>)</span>，FFN 降至 <span class="m">O(<i>L</i>')</span>。
+              </p>
+            </div>
+          </div>
+
+          <div class="takeaway-box">
+            <strong>工程亮点 · Cross-Request KV Caching</strong>：因 NS 在 S 之后且为因果掩码，S 侧完全不看候选物品！因此可拆成 <strong>Stage I</strong>（S 侧每请求算 1 次并缓存 KV；跨请求时行为序列 append-only，仅增量计算新行为 <span class="m">O(<i>L</i>) → O(Δ<i>L</i>)</span>）与 <strong>Stage II</strong>（每候选只算 NS-tokens 对缓存 KV 的 Cross-Attention）。候选相关序列（如 SIM）无法复用，预池化进 NS-tokens。
+          </div>
+
+          <!-- 2. HyFormer -->
+          <h3 id="hyformer" data-toc-text="2. HyFormer">2. HyFormer</h3>
+          <p class="paper-fulltitle">HyFormer: Revisiting the Roles of Sequence Modeling and Feature Interaction in CTR Prediction</p>
+          <div class="paper-meta">
+            <span class="meta-pill">ByteDance AML &amp; Search</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2601.12681" target="_blank" rel="noopener">arXiv:2601.12681v2</a></span>
+            <span class="meta-pill">Query Decoding ↔ Query Boosting 交替</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">a. 动机：</strong>
+            一方面，传统 <code>LONGER → RankMixer</code> 串联模式让序列建模与特征交叉脱节；另一方面，像 MTGR / OneTrans 那样<strong>直接把全部非序列特征都当成 Query token </strong>会显著拖慢线上推理，而且<strong>把多条异构行为序列强行拼成一条流</strong>会损害各序列自身语义，纯 Transformer 做特征交叉在工业大规模 LRM 中也不如 MLP-Mixer 高效。
+          </div>
+
+          <p><strong>b. 模型结构精读（对照 Figure 1 与 Figure 2）</strong></p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/hyformer_arch.svg" alt="HyFormer 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>HyFormer Fig. 1</strong>（arXiv:2601.12681v2）：将原始序列建模中的“candidate item”扩展为一组语义 Global Tokens（Queries），把 LRM 建模重构为 <strong>Query Decoding</strong>（长序列交叉解码）与 <strong>Query Boosting</strong>（RankMixer 风格特征混合）的逐层交替优化。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <div class="flow-strip">
+            <span class="flow-node">NS 特征 F<sub>1..M</sub> + MeanPool(Seq)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Query Generation (仅首层, N 个 Q)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">Query Decoding: CrossAttn(Q, K<sub>l</sub>, V<sub>l</sub>)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Concat(Q̃, F<sub>1..M</sub>)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">Query Boosting: 子空间转置 + PerToken-FFN</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">逐层交替 ×L → MLP</span>
+          </div>
+
+          <div class="block-parts">
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 1</span>
+                <span class="part-title">Input Tokenization &amp; Query Generation（首层生成，深层复用）</span>
+              </div>
+              <p>非序列特征按<strong>语义分组</strong>得到 <span class="m"><i>F</i><sub>1</sub>, …, <i>F</i><sub>M</sub> ∈ ℝ<sup>1×<i>D</i></sup></span>（保留结构归纳偏置）。首层将它们与<strong>序列全局均值池化</strong>拼接，经 <i>N</i> 个并行轻量 FFN 投影为 <i>N</i> 个语义 Query（控制 <i>N</i> 的规模以保证推理效率）：</p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  GlobalInfo = Concat(<i>F</i><sub>1</sub>, …, <i>F</i><sub>M</sub>, MeanPool(<i>Seq</i>)), &nbsp;&nbsp;
+                  <b>Q</b> = [ FFN<sub>1</sub>(GlobalInfo), …, FFN<sub>N</sub>(GlobalInfo) ] ∈ ℝ<sup><i>N</i>×<i>D</i></sup>
+                </div>
+                <span class="eq-num">(Eq. 3–4)</span>
+              </div>
+              <p><strong>关键细节</strong>：从第 2 层起<strong>不再用 MLP 重新生成 Query</strong>，而是直接复用上一层 Boosting 后的输出作为下一层 Cross-Attention 的 Query，语义逐层深化。</p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 2</span>
+                <span class="part-title">Query Decoding（序列表示编码 + 多 Query 交叉解码）</span>
+              </div>
+              <p>包含两个紧密衔接的子块：</p>
+              <ul>
+                <li>
+                  <strong>① Sequence Representation Encoding（3 种可插拔算力档位）</strong>：每层重新编码并线性投影出层专属的 <span class="m"><b>K</b><sub><i>l</i></sub> = <b>H</b><sub><i>l</i></sub><b>W</b><sup>K</sup><sub><i>l</i></sub></span>、<span class="m"><b>V</b><sub><i>l</i></sub> = <b>H</b><sub><i>l</i></sub><b>W</b><sup>V</sup><sub><i>l</i></sub></span>，让序列表示随深度协同演进：
+                  <ul>
+                    <li><em>Full Transformer</em>：<span class="m"><b>H</b><sub><i>l</i></sub> = TransformerEnc<sub><i>l</i></sub>(<i>S</i>)</span> — 容量最高，<span class="m">O(<i>L</i><sub>S</sub><sup>2</sup>)</span>。</li>
+                    <li><em>LONGER-style Efficient</em>：<span class="m"><b>H</b><sub><i>l</i></sub> = CrossAttn(<i>S</i><sub>short</sub>, <i>S</i>, <i>S</i>)</span> — 短序列（<span class="m"><i>L</i><sub>H</sub> ≪ <i>L</i><sub>S</sub></span>）查全历史，降至 <span class="m">O(<i>L</i><sub>H</sub><i>L</i><sub>S</sub>)</span>。</li>
+                    <li><em>Decoder-style Lightweight</em>：<span class="m"><b>H</b><sub><i>l</i></sub> = SwiGLU<sub><i>l</i></sub>(<i>S</i>)</span> — 无注意力纯前馈，适合极致低延迟场景。</li>
+                  </ul>
+                </li>
+                <li>
+                  <strong>② Multi-Query Cross-Attention</strong>：用 <i>N</i> 个全局 Query 检索长序列 KV：
+                  <div class="eq-box">
+                    <div class="eq-body">
+                      <b>Q̃</b><sub>(<i>l</i>)</sub> = CrossAttn( <b>Q</b><sub>(<i>l</i>)</sub>, <b>K</b><sub>(<i>l</i>)</sub>, <b>V</b><sub>(<i>l</i>)</sub> ) ∈ ℝ<sup><i>N</i>×<i>D</i></sup>
+                    </div>
+                    <span class="eq-num">(Eq. 9)</span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 3</span>
+                <span class="part-title">Query Boosting（RankMixer 风格无参 Token Mixing + PerToken-FFN）</span>
+              </div>
+              <p>解码出的 <span class="m"><b>Q̃</b><sub>(<i>l</i>)</sub></span> 重新与原始非序列特征拼成 <span class="m"><b>Q</b> = [<b>Q̃</b><sub>(<i>l</i>)</sub>, <i>F</i><sub>1</sub>, …, <i>F</i><sub>M</sub>] ∈ ℝ<sup><i>T</i>×<i>D</i></sup></span>（<span class="m"><i>T</i> = <i>N</i> + <i>M</i></span>），依次执行：</p>
+              <ol>
+                <li><strong>子空间切分与跨 Token 重排（零参数）</strong>：把每个 token <span class="m"><i>q</i><sub>t</sub></span> 均切成 <i>T</i> 个子空间 <span class="m"><i>q</i><sub>t</sub><sup>(h)</sup> ∈ ℝ<sup><i>D</i>/<i>T</i></sup></span>；对第 <i>h</i> 个子空间，拼起所有 <i>T</i> 个 token 的第 <i>h</i> 份：<span class="m"><i>q̃</i><sub>h</sub> = Concat(<i>q</i><sub>1</sub><sup>(h)</sup>, …, <i>q</i><sub>T</sub><sup>(h)</sup>) ∈ ℝ<sup><i>D</i></sup></span>，得 <span class="m"><b>Q̂</b> ∈ ℝ<sup><i>T</i>×<i>D</i></sup></span>。</li>
+                <li><strong>PerToken-FFN（独立前馈）</strong>：每个 token 走各自独立参数的 FFN，既保留异构性又保持线性复杂度。</li>
+                <li><strong>残差连接</strong>：<span class="m"><b>Q</b><sub>boost</sub> = <b>Q</b> + PerToken-FFN(<b>Q̂</b>)</span>，送入下一层 Query Decoding。</li>
+              </ol>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 4</span>
+                <span class="part-title">Multi-Sequence Modeling（对照 Figure 2：独立解码、后端混合）</span>
+              </div>
+              <p>
+                工业场景常同时存在视频观看、商品购买等多条特征空间完全不同的行为序列。HyFormer <strong>不拼接多序列</strong>，而是为每条序列分配<strong>专属 Query 集合</strong>分别执行 Query Decoding，保留序列内纯净语义，最后把所有解码 Query 与 NS tokens 一起送入 Query Boosting 完成跨序列混合。
+              </p>
+            </div>
+          </div>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/hyformer_multiseq.svg" alt="HyFormer 多序列建模 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>HyFormer Fig. 2</strong>（arXiv:2601.12681v2）：多条异构序列分别用独立 Query 解码，再在 Query Boosting 中通过 token mixing 融合，避免直接拼接异构序列带来的精度退化。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <div class="takeaway-box">
+            <strong>工程亮点</strong>：① <strong>GPU Pooling</strong>：利用长序列中唯一 ID 仅占约 25% 的稀疏性，先去重存压缩 Embedding 表再由定制 GPU 算子前向还原/反向聚合梯度，大幅降低 H2D 带宽与主机内存；② <strong>Asynchronous AllReduce</strong>：稠密参数梯度同步与下一步前反向重叠（引入 1 步 staleness：<span class="m"><i>W</i><sub>k</sub> = <i>W</i><sub>k−1</sub> + <i>g</i><sub>k−1</sub></span>），稀疏参数仍实时更新。
+          </div>
+
+          <!-- 3. EST -->
+          <h3 id="est" data-toc-text="3. EST">3. EST</h3>
+          <p class="paper-fulltitle">EST: Towards Efficient Scaling Laws in Click-Through Rate Prediction via Unified Modeling</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Alibaba 淘天集团</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2602.10811" target="_blank" rel="noopener">arXiv:2602.10811v2</a></span>
+            <span class="meta-pill">LCA 轻量交叉 + CSA 零参内容稀疏</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">a. 动机：</strong>
+            论文先做了两个关键实证观察：① <strong>信息密度不对称</strong>——把全量 <code>[B, N]</code> 做自注意力，4 个分块中只有 <strong>⟨N, B⟩</strong>（非序列查行为）有效秩高，其余 ⟨B, B⟩、⟨B, N⟩、⟨N, N⟩ 均发生秩坍缩，遮蔽它们几乎不掉点；② <strong>模态先验</strong>——把预训练多模态向量直接当 side info 或 Semantic ID 喂入容易引发优化不稳定，远不如作为<strong>相似度关系先验</strong>有效（Table 2 显示 SimTier +1.58% GAUC vs. Side Info +0.89%）。
+          </div>
+
+          <p><strong>b. 模型结构精读（对照 Figure 2 左 / 中 / 右三栏）</strong></p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/est_arch.png" alt="EST 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>EST Fig. 2</strong>（arXiv:2602.10811v2）：中栏为 <i>S</i> 层堆叠的 EST 主干（Pre-RMSNorm → 双并行分支 LCA/CSA → Pre-RMSNorm → FFN）；左栏放大 <strong>LCA</strong>（N 独立 Q Proj.，B 共享 K/V Proj.）；右栏放大 <strong>CSA</strong>（❄️ 冻结多模态向量分别计算用户侧/候选侧余弦相似度并取 Top-K）。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <div class="flow-strip">
+            <span class="flow-node">N (绿) / B<sub>u</sub> (黄) / B<sub>c</sub> (橙)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">独立 MLP<sub>i</sub> / 共享 MLP<sub>γ</sub></span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Pre-RMSNorm</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">并行：N 走 LCA ｜ B<sub>u</sub>, B<sub>c</sub> 各自走 CSA</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Pre-RMSNorm</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">N 走 PerToken-FFN ｜ B 走 Shared-FFN</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">[N<sup>(S)</sup>, Mean(B<sup>(S)</sup>)] → MLP</span>
+          </div>
+
+          <div class="block-parts">
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Input</span>
+                <span class="part-title">中/右栏底部 · 细粒度 Tokenizer + 冻结内容映射</span>
+              </div>
+              <ul>
+                <li><strong>Non-Behavior（绿色 N）</strong>：对<strong>每一个原始非行为特征</strong>用独立 <span class="m">MLP<sub>i</sub></span> 映成 1 个 <span class="m"><i>d</i></span> 维 token（<strong>不做任何聚合或合并</strong>），得 <span class="m"><b>N</b> ∈ ℝ<sup><i>L</i><sub>N</sub>×<i>d</i></sup></span>。工程上支持<strong>热启动即插即用新增特征</strong>，无需重初始化主干。</li>
+                <li><strong>Behavior（黄色 B<sub>u</sub> + 橙色 B<sub>c</sub>）</strong>：显式区分<strong>用户级序列 <span class="m">ℬ<sub>u</sub></span></strong>（候选无关）与<strong>候选级序列 <span class="m">ℬ<sub>c</sub></span></strong>（如按类目检索的子序列），各用序列级共享 <span class="m">MLP<sub>γ</sub></span> 映射，拼成 <span class="m"><b>B</b> = [<b>B</b><sub>u</sub>, <b>B</b><sub>c</sub>] ∈ ℝ<sup><i>L</i><sub>B</sub>×<i>d</i></sup></span>。</li>
+                <li><strong>Frozen Content（带 ❄️ 雪花图标 M<sub>u</sub>, M<sub>c</sub>）</strong>：查表取出对应 item 的预训练多模态内容向量并<strong>全程冻结</strong>，避免高维稠密内容向量与离散 ID Embedding 联合优化不稳定。</li>
+              </ul>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Left Branch</span>
+                <span class="part-title">左栏 · LCA（Lightweight Cross-Attention）更新非行为 Token</span>
+              </div>
+              <p>只计算信息密度最高的 <strong>⟨N, B⟩</strong> 块（N 作 Query，全部 B = [B<sub>u</sub>, B<sub>c</sub>] 作 Key/Value）：</p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  (<b>Q</b><sub>N</sub>, <b>K</b><sub>B</sub>, <b>V</b><sub>B</sub>) = ( <i>ϕ</i>(<b>N</b>, <b>W</b><sup>Q</sup>), <b>B</b><b>W</b><sup>K</sup>, <b>B</b><b>W</b><sup>V</sup> ), &nbsp;&nbsp;
+                  LCA(<b>N</b>, <b>B</b>) = <i>ϕ</i>( Softmax(<span class="frac"><span><b>Q</b><sub>N</sub> <b>K</b><sub>B</sub><sup>⊤</sup></span><span>√<i>d</i></span></span>) <b>V</b><sub>B</sub>, <b>W</b><sup>O</sup> )
+                </div>
+                <span class="eq-num">(Sec. 5.3)</span>
+              </div>
+              <ul>
+                <li>图中可见绿色 N 上方是 <strong>3 个分离的 Q Proj. 灰块</strong>：<span class="m"><b>W</b><sup>Q</sup>, <b>W</b><sup>O</sup> ∈ ℝ<sup><i>L</i><sub>N</sub>×<i>d</i>×<i>d</i></sup></span> 为 <strong>token-specific</strong> 独立投影（<span class="m"><i>ϕ</i></span> 表示逐 token 矩阵乘）；</li>
+                <li>黄+橙 B 上方是<strong>共享的 K Proj. 与 V Proj.</strong>：<span class="m"><b>W</b><sup>K</sup>, <b>W</b><sup>V</sup> ∈ ℝ<sup><i>d</i>×<i>d</i></sup></span> 跨所有行为共享。</li>
+                <li><strong>复杂度</strong>：投影从 <span class="m">O(3(<i>L</i><sub>N</sub>+<i>L</i><sub>B</sub>)<i>d</i><sup>2</sup>)</span> 降至 <span class="m">O((<i>L</i><sub>N</sub>+2<i>L</i><sub>B</sub>)<i>d</i><sup>2</sup>)</span>；注意力从 <span class="m">O((<i>L</i><sub>N</sub>+<i>L</i><sub>B</sub>)<sup>2</sup><i>d</i>)</span> 降至双线性 <span class="m">O(<i>L</i><sub>N</sub><i>L</i><sub>B</sub><i>d</i>)</span>。且 <span class="m"><b>B</b><sub>u</sub><b>W</b><sup>K</sup>, <b>B</b><sub>u</sub><b>W</b><sup>V</sup></span> 在单次请求内跨所有候选复用。</li>
+              </ul>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Right Branch</span>
+                <span class="part-title">右栏 · CSA（Content Sparse Attention）更新行为 Token</span>
+              </div>
+              <p><strong>零可训练参数、无反传、全 <i>S</i> 层共享</strong>！为保持用户-候选解耦，图中黄色 <span class="m"><b>B</b><sub>u</sub></span> 与橙色 <span class="m"><b>B</b><sub>c</sub></span> <strong>各自独立</strong>计算（记作 <span class="m">γ ∈ {u, c}</span>）：</p>
+              <ol>
+                <li>用冻结归一化内容向量算序列内余弦相似度矩阵：<span class="m"><b>G</b><sub>γ</sub> = <b>M</b><sub>γ</sub><b>M</b><sub>γ</sub><sup>⊤</sup> ∈ ℝ<sup><i>L</i><sub>γ</sub>×<i>L</i><sub>γ</sub></sup></span>（可与特征处理并行预计算，全层复用）。</li>
+                <li>行级 <strong>Top-K 稀疏化</strong>（论文全实验固定 <strong>K = 5</strong>），保留每个 item 最相似的 5 个历史索引 <span class="m"><b>Ω</b><sub>γ</sub></span> 与相似度权重 <span class="m"><b>E</b><sub>γ</sub> ∈ ℝ<sup><i>L</i><sub>γ</sub>×<i>K</i></sup></span>。</li>
+                <li>按索引 <code>Gather</code> 对应的 ID 行为向量 <span class="m"><b>B</b><sub>γ</sub><sup>gth</sup></span>，直接加权求和：<span class="m"><b>O</b><sub>γ</sub> = ∑<sub>k=1..K</sub> <b>B</b><sub>γ</sub><sup>gth</sup> ⊙ <b>E</b><sub>γ</sub></span>（ID 协同信号 × 多模态语义先验互补，单层稀疏聚合仅 <span class="m">O(<i>L</i><sub>γ</sub><i>K</i><i>d</i>)</span>）。</li>
+              </ol>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Top of Block</span>
+                <span class="part-title">中栏上部 · 双路残差 + RMSNorm + 分离 FFN + Readout</span>
+              </div>
+              <p>
+                LCA 与 CSA 各自加残差后过 RMSNorm，<strong>N 走 <code>PerToken-FFN</code></strong>（逐特征独立），<strong>B 走 <code>Shared-FFN</code></strong>（全局共享 SwiGLU），再加残差。堆叠 <i>S</i> 层后，末端把 <b>B</b><sup>(S)</sup> 做 <strong>Mean Pooling</strong> 并与 <b>N</b><sup>(S)</sup> 拼接进 MLP 输出 CTR。
+              </p>
+            </div>
+          </div>
+
+          <div class="takeaway-box">
+            <strong>训练亮点 · 打破 One-Epoch 过拟合的异步多 Epoch 策略</strong>：先用线上万亿样本老模型热启稀疏参数 <span class="m"><b>θ</b><sub>s</sub><sup>(0)</sup></span>、随机初始化稠密参数；从第 2 个 epoch 起，<strong>每个 epoch 把稀疏参数重置回 <span class="m"><b>θ</b><sub>s</sub><sup>(0)</sup></span>，只继承上一轮的稠密参数 <span class="m"><b>θ</b><sub>d</sub><sup>(e−1)</sup></span></strong>，额外带来 <strong>+0.44% GAUC</strong>。
+          </div>
+
+          <!-- 4. MixFormer -->
+          <h3 id="mixformer" data-toc-text="4. MixFormer">4. MixFormer</h3>
+          <p class="paper-fulltitle">MixFormer: Co-Scaling Up Dense and Sequence in Industrial Recommenders</p>
+          <div class="paper-meta">
+            <span class="meta-pill">ByteDance · KDD 2026</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2602.14110" target="_blank" rel="noopener">arXiv:2602.14110v2</a></span>
+            <span class="meta-pill">Decoder 三段式 + Co-Scaling + UI 解耦掩码</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">a. 动机：</strong>
+            现有工业模型把稠密特征交叉与序列建模拆成独立参数模块，在固定算力预算下只能互相挤压，陷入 <strong>Co-Scaling 困境</strong>；即使像 OneTrans 拼进一个主干，二次复杂度开销高且 S/NS 参数割裂，仍难协同扩展“稠密容量 × 序列长度”。
+          </div>
+
+          <p><strong>b. 模型结构精读（对照 Figure 1 与 Figure 2）</strong></p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/mixformer_arch.svg" alt="MixFormer 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>MixFormer Fig. 1</strong>（arXiv:2602.14110v2, KDD '26）：类 Transformer Decoder 的三段式 Block——<strong>Query Mixer</strong>（对应 Self-Attn）、<strong>Cross Attention</strong>（<i>N</i> 个特征头直接充当 <i>N</i> 个注意力头）、<strong>Output Fusion</strong>（对应 FFN，Per-Head SwiGLUFFN）。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <div class="flow-strip">
+            <span class="flow-node">e<sub>ns</sub> 均分 N 份 → 独立 W<sub>j</sub></span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">① Query Mixer (HeadMixing + PerHead FFN)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">② Cross-Attn (S 经层独立 SwiGLU 切 N 份)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">③ Output Fusion (PerHead SwiGLU)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">×L → 多任务 Heads</span>
+          </div>
+
+          <div class="block-parts">
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Input</span>
+                <span class="part-title">Feature Embedding &amp; Splitting（多头化接口）</span>
+              </div>
+              <p>
+                所有非序列特征 Embedding 拼接为 <span class="m"><b>e</b><sub>ns</sub> ∈ ℝ<sup><i>D</i><sub>ns</sub></sup></span>，<strong>均匀切分为 <i>N</i> 段</strong>（每段宽 <span class="m"><i>d</i> = <i>D</i><sub>ns</sub>/<i>N</i></span>），再由 <i>N</i> 个独立线性矩阵 <span class="m"><b>W</b><sub>j</sub> ∈ ℝ<sup><i>D</i>×<i>d</i></sup></span> 映成 <i>N</i> 个 <strong>feature head</strong>：<span class="m"><b>X</b> = [<b>x</b><sub>1</sub>, …, <b>x</b><sub>N</sub>] ∈ ℝ<sup><i>N</i>×<i>D</i></sup></span>。Block 内三个核心模块全部围绕这 <i>N</i> 个头展开。
+              </p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 1</span>
+                <span class="part-title">Query Mixer（替代 Decoder 的 Self-Attention）</span>
+              </div>
+              <p>认为异构 ID 域之间算内积相似度不可靠且开销大，改用硬件友好的无参跨头重排 + 独立 FFN：</p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  <b>P</b> = HeadMixing(Norm(<b>X</b>)) + <b>X</b>, &nbsp;&nbsp;&nbsp;
+                  <b>q</b><sub><i>i</i></sub> = SwiGLUFFN<sub><i>i</i></sub>(Norm(<b>p</b><sub><i>i</i></sub>)) + <b>p</b><sub><i>i</i></sub>
+                </div>
+                <span class="eq-num">(Eq. 3–4)</span>
+              </div>
+              <p><code>HeadMixing</code> 将 <span class="m">ℝ<sup><i>N</i>×<i>D</i></sup></span> reshape 为 <span class="m">ℝ<sup><i>N</i>×<i>N</i>×(<i>D</i>/<i>N</i>)</sup></span>，转置前两维后再 flatten 回 <span class="m">ℝ<sup><i>N</i>×<i>D</i></sup></span>（零参数）；随后每个 head 走<strong>独立参数的 <code>SwiGLUFFN_i</code></strong>（Per-Head FFN），输出高阶语义 Query 头 <span class="m"><b>q</b><sub>1..N</sub></span>。</p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 2</span>
+                <span class="part-title">Cross Attention（Head 级一一对齐 + 序列逐层独立细化）</span>
+              </div>
+              <p>精妙之处在于 <strong>Query Mixer 产出的 <i>N</i> 个特征头直接就是 Cross-Attention 的 <i>N</i> 个注意力头</strong>（无需额外 Q 投影矩阵，缓解 head collapse）。同时序列侧 <strong>每层用独立参数的 <code>SwiGLUFFN<sup>(l)</sup></code></strong> 更新动作向量 <span class="m"><b>s</b><sub>t</sub></span>（而非像经典 Decoder 那样全层共享同一份 Encoder 输出）：</p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  <b>h</b><sub><i>t</i></sub> = SwiGLUFFN<sup>(<i>l</i>)</sup>(Norm(<b>s</b><sub><i>t</i></sub>)) + <b>s</b><sub><i>t</i></sub> ∈ ℝ<sup><i>ND</i></sup> &nbsp;→&nbsp; 切 N 份 <b>h</b><sub><i>t</i></sub><sup><i>i</i></sup> ∈ ℝ<sup><i>D</i></sup> &nbsp;→&nbsp;
+                  <b>k</b><sub><i>t</i></sub><sup><i>i</i></sup> = <b>W</b><sub><i>k</i></sub><sup><i>i</i></sup><b>h</b><sub><i>t</i></sub><sup><i>i</i></sup>, &nbsp; <b>v</b><sub><i>t</i></sub><sup><i>i</i></sup> = <b>W</b><sub><i>v</i></sub><sup><i>i</i></sup><b>h</b><sub><i>t</i></sub><sup><i>i</i></sup>
+                </div>
+                <span class="eq-num">(Eq. 5–7)</span>
+              </div>
+              <div class="eq-box">
+                <div class="eq-body">
+                  <b>z</b><sub><i>i</i></sub> = ∑<sub><i>t</i>=1..<i>T</i></sub> softmax(<span class="frac"><span><b>q</b><sub><i>i</i></sub><sup>⊤</sup> <b>k</b><sub><i>t</i></sub><sup><i>i</i></sup></span><span>√<i>D</i></span></span>) <b>v</b><sub><i>t</i></sub><sup><i>i</i></sup> + <b>q</b><sub><i>i</i></sub> , &nbsp;&nbsp; <i>i</i> = 1, …, <i>N</i>
+                </div>
+                <span class="eq-num">(Eq. 8)</span>
+              </div>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 3</span>
+                <span class="part-title">Output Fusion（统一参数空间的深度融合）</span>
+              </div>
+              <p>
+                <span class="m"><b>o</b><sub><i>i</i></sub> = SwiGLUFFN<sub><i>i</i></sub>(Norm(<b>z</b><sub><i>i</i></sub>)) + <b>z</b><sub><i>i</i></sub></span>（再次 Per-Head 独立参数）。因为 <span class="m"><b>z</b><sub><i>i</i></sub></span> 已同时融合高阶非序列与条件化序列摘要，<strong>同一套 Per-Head FFN 既承担特征交叉又承担序列融合</strong>，彻底打破“给稠密加参数还是给序列加参数”的割裂。
+              </p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Serving</span>
+                <span class="part-title">Fig. 2 · UI-MixFormer（单向掩码实现用户-物品解耦）</span>
+              </div>
+              <p>
+                原版 <code>HeadMixing</code> 会把候选物品特征混进用户头里，无法做 <strong>Request-Level Batching（RLB）</strong>。UI-MixFormer 将非序列特征按维度比例拆成 <strong><i>N</i><sub>U</sub> 个用户头（绿）</strong> 与 <strong><i>N</i><sub>G</sub> 个物品头（红）</strong>（实践约 1:1），并对 <code>HeadMixing</code> 输出逐元素乘单向掩码 <span class="m">ℳ ∈ ℝ<sup><i>N</i>×<i>D</i></sup></span>：
+              </p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  HeadMixing<sub>decouple</sub>(·) = ℳ ⊙ HeadMixing(·), &nbsp;&nbsp;
+                  ℳ[<i>i</i>, <i>j</i>] =
+                  <span class="cases">
+                    <span>0 ,</span><span><i>i</i> &lt; <i>N</i><sub>U</sub> 且 <i>j</i> ≥ <i>N</i><sub>U</sub> · (<i>D</i>/<i>N</i>) &nbsp;(屏蔽 Item→User 通道)</span>
+                    <span>1 ,</span><span>otherwise &nbsp;(保留 User→Item 交互)</span>
+                  </span>
+                </div>
+                <span class="eq-num">(Eq. 10–11)</span>
+              </div>
+              <p>于是全部<strong>绿色模块</strong>（用户头 Query Mixer、序列 SwiGLU + KV、用户头对序列的 Cross-Attn、用户头 Output Fusion）在单次请求数百候选间<strong>只需算一次</strong>！</p>
+            </div>
+          </div>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/mixformer_decoupled.svg" alt="UI-MixFormer 用户-物品解耦架构 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>MixFormer Fig. 2</strong>（arXiv:2602.14110v2）：绿色为可请求级复用的用户侧计算（含历史序列与用户头 Cross-Attention），红色为每候选独立计算的物品侧计算；掩码 ℳ 阻断红→绿信息回流，同时保留绿→红特征交互。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <!-- 5. TokenFormer -->
+          <h3 id="tokenformer" data-toc-text="5. TokenFormer">5. TokenFormer</h3>
+          <p class="paper-fulltitle">TokenFormer: Unify the Multi-Field and Sequential Recommendation Worlds</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Tencent</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2604.13737" target="_blank" rel="noopener">arXiv:2604.13737v1</a></span>
+            <span class="meta-pill">BFTS 掩码 + 丢弃静态列 + NLIR 门控</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">a. 动机：</strong>
+            论文实证揭示了一个容易被忽视的失效模式——<strong>序列坍缩传播（SCP, Sequential Collapse Propagation）</strong>：如果把多域稀疏/低秩静态特征 <i>F</i> 与行为序列 <i>T</i> 直接拼进标准 Transformer 全层做全局自注意，静态域的低维/噪声特性会不断“传染”给行为序列，导致序列表示的<strong>有效秩（effective rank）</strong>与互信息随层数急剧坍缩。
+          </div>
+
+          <p><strong>b. 模型结构精读（对照 Figure 2 左 / 中 / 右）</strong></p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/tokenformer_arch.png" alt="TokenFormer 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>TokenFormer Fig. 2</strong>（arXiv:2604.13737v1）：左栏为 <strong>BFTS</strong> 掩码演进（底层 Full Causal → 上层 Shrink &amp; Discard，灰色列即彻底丢弃对 <i>F</i> 的注意）；中栏为同构 UIB 堆叠与双监督目标（NTP + BCE）；右栏放大单个 <strong>UIB</strong>（多出 Gate 投影 <b>G</b> 与 NLIR 非线性乘法门控 <code>⊙</code>）。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <div class="flow-strip">
+            <span class="flow-node">[F | SEP | T | SEP | V] + Type-Aware RoPE</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">RMSNorm</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">4 路投影：G, V, Q, K</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">BFTS Causal Attn (RoPE)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">NLIR: σ(G) ⊙ A (+Res)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">RMSNorm + SwiGLU (+Res)</span>
+          </div>
+
+          <div class="block-parts">
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Input</span>
+                <span class="part-title">中栏底部 · Unified Entity Stream 与 Type-Aware RoPE</span>
+              </div>
+              <p>将全实体集 <span class="m">ℰ = ℱ ∪ 𝒯 ∪ 𝒱</span>（静态域 <i>M</i> 个 + 历史行为 <i>T</i> 个 + 候选目标 <i>K</i> 个，含 action 时 <i>T</i> 拆成 <code>item, action</code> 交替共 2<i>T</i> 个）拼成一条单流，段间插 <code>&lt;sep&gt;</code>：</p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  <b>X</b><sup>(0)</sup> = [ <b>x</b><sub>1</sub><sup>ℱ</sup>, …, <b>x</b><sub>M</sub><sup>ℱ</sup>, <b>e</b><sub>sep</sub>, <b>x</b><sub>s₁</sub><sup>𝒯</sup>, <b>x</b><sub>a₁</sub><sup>𝒯</sup>, …, <b>x</b><sub>sₜ</sub><sup>𝒯</sup>, <b>x</b><sub>aₜ</sub><sup>𝒯</sup>, <b>e</b><sub>sep</sub>, <b>x</b><sub>c₁</sub><sup>𝒱</sup>, …, <b>x</b><sub>cₖ</sub><sup>𝒱</sup> ]<sup>⊤</sup>
+                </div>
+                <span class="eq-num">(Eq. 7)</span>
+              </div>
+              <p><strong>摒弃显式 Type Embedding</strong>，改用<strong>类型感知 RoPE 位置索引</strong>：<span class="m"><i>p</i><sub>i</sub> = 0</span>（所有静态域 <i>F</i> 共享前缀位置，保持置换不变性）、<span class="m"><i>p</i><sub>i</sub> = pos(<i>x</i><sub>i</sub>)</span>（行为严格按时序）、<span class="m"><i>p</i><sub>i</sub> = <i>S</i><sub>L</sub> + 1</span>（所有候选目标共享）。</p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Left · Mask</span>
+                <span class="part-title">左栏 · BFTS（Bottom-Full-Top-Sliding）+ 静态 Token 丢弃</span>
+              </div>
+              <p>将 <i>L</i> 层拆为浅层 <span class="m"><i>l</i><sub>f</sub></span> 层与深层 <span class="m"><i>l</i><sub>s</sub></span> 层：</p>
+              <ul>
+                <li><strong>浅层（<span class="m"><i>l</i> ≤ <i>l</i><sub>f</sub></span> · Full Causal Mask）</strong>：窗口 <span class="m"><i>ω</i>(<i>l</i>) = ∞</span>，让全流自由建立 6 类交互（ℱ↔ℱ, 𝒯↔𝒯, 𝒱↔𝒱, 𝒯↔𝒱, ℱ↔𝒯, ℱ↔𝒱），把静态先验充分注入行为表征。</li>
+                <li><strong>深层（<span class="m"><i>l</i> &gt; <i>l</i><sub>f</sub></span> · Shrink &amp; Discard）</strong>：
+                  <ul>
+                    <li><em>Shrinking Window</em>：切换为滑动窗口因果注意，且窗口宽度 <strong>逐层收缩</strong>（如 <i>w</i> 递减），聚焦局部短期行为演化并节省算力；</li>
+                    <li><em>Non-Sequence Token Discarding</em>：图中左侧灰色 <code>Discard</code> 区域——直接把对前 <i>M</i> 个静态特征列 ℱ 的注意力 <strong>置为 −∞</strong>（<span class="m">ℳ<sup>(l)</sup><sub>i,j</sub> = −∞, ∀ <i>i</i> ≥ <i>M</i>, <i>j</i> &lt; <i>M</i></span>），彻底切断 SCP 向深层传播！</li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Right · UIB</span>
+                <span class="part-title">右栏 · Unified Interaction Block（含 NLIR 乘法门控）</span>
+              </div>
+              <p>严格全同构 Decoder 权重（无 token-specific QKV），但做了关键的 <strong>4 路投影 + 非线性乘法调制</strong>：</p>
+              <ol>
+                <li>Pre-Norm 后并行投影出 <strong><code>G, V, Q, K</code></strong> 四路（其中 <span class="m"><b>G</b><sup>(l)</sup> = <b>X</b><sup>(l)</sup><b>W</b><sub>g</sub><sup>(l)</sup></span>）。</li>
+                <li>对 <code>Q, K</code> 施加 RoPE，加上 BFTS 掩码 <span class="m">ℳ<sup>(l)</sup></span> 做 Softmax 并乘 <code>V</code>，得注意力输出 <span class="m"><b>A</b><sup>(l)</sup></span>。</li>
+                <li><strong>NLIR（Non-Linear Interaction Representation）</strong>：对注意力输出做<strong>单侧 Sigmoid 乘法门控</strong>再接残差：
+                  <div class="eq-box">
+                    <div class="eq-body">
+                      <b>Ĩ</b><sup>(<i>l</i>)</sup> = <i>σ</i>(<b>G</b><sup>(<i>l</i>)</sup>) ⊙ <b>A</b><sup>(<i>l</i>)</sup> , &nbsp;&nbsp;&nbsp;
+                      <b>I</b><sup>(<i>l</i>)</sup> = <b>X</b><sup>(<i>l</i>)</sup> + <b>Ĩ</b><sup>(<i>l</i>)</sup>
+                    </div>
+                    <span class="eq-num">(Eq. 17–18)</span>
+                  </div>
+                  打破纯线性加性残差的低秩主导，显著抬升隐藏表示的奇异值谱（effective rank）与互信息。
+                </li>
+                <li><strong>RMSNorm → SwiGLU FFN → 残差</strong>：<span class="m"><b>H</b><sup>(l)</sup> = (Swish(<b>Ĩ</b><b>W</b><sub>1</sub>) ⊙ (<b>Ĩ</b><b>W</b><sub>2</sub>))<b>W</b><sub>3</sub></span>，延续乘法交互原则。</li>
+              </ol>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Loss</span>
+                <span class="part-title">中栏顶部 · 统一监督接口（NTP + BCE）</span>
+              </div>
+              <p>同一主干仅通过切换监督索引集合 <span class="m">ℐ<sub>loss</sub></span> 即可支持两种范式：<strong>User-Centric</strong>（对历史序列做密集 Next-Token 式预测）与 <strong>New Impression Only</strong>（历史仅作上下文不回传梯度，只对新曝光候选算 CE/BCE loss）。</p>
+            </div>
+          </div>
+
+          <!-- 6. TokenFormer V2 -->
+          <h3 id="tokenformer-v2" data-toc-text="6. TokenFormer V2">6. TokenFormer V2</h3>
+          <p class="paper-fulltitle">TokenFormer V2: Breaking the Resolution–Complexity Dilemma in Unified Recommendation</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Tencent &amp; PolyU</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2611.19074" target="_blank" rel="noopener">arXiv:2611.19074v1</a></span>
+            <span class="meta-pill">全分辨率保留 + 层次分组 + 双路全局通信</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">a. 动机：</strong>
+            直指前面所有方案的共同矛盾——<strong>分辨率–复杂度困境（Resolution–Complexity Dilemma）</strong>：TokenFormer V1 的浅层全注意仍是 <span class="m">O(<i>N</i><sup>2</sup>)</span>，超长历史算不动；OneTrans 用金字塔逐层裁掉早期行为 Query；HyFormer / MixFormer 则把历史压缩进少量 Query 状态。V2 的核心信念是：<strong>将「表示分辨率」与「交互密度」解耦</strong>——全程为每条历史行为保留独立 Token，同时用分组稀疏结构严格控算力。
+          </div>
+
+          <p><strong>b. 模型结构精读（对照 Figure 1 (a)(b)）</strong></p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/unified-modeling/tokenformer_v2_arch.svg" alt="TokenFormer V2 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>TokenFormer V2 Fig. 1</strong>（arXiv:2611.19074v1）：(a) 宏观流程——Full-Resolution Sequence 经过多层层次交互后<strong>无损直达</strong>末端候选感知 <strong>Full-Resolution Readout</strong>；(b) 单层交互与跨层合并——<strong>Local Group Attention</strong>、<strong>NS Fusion</strong>、<strong>Global Sync</strong> 与 <strong>Hierarchical Group Merging</strong>（四色区分 S / NS / G / O）。
+              <span class="zoom-hint">点击放大</span>
+            </figcaption>
+          </figure>
+
+          <div class="flow-strip">
+            <span class="flow-node">4 类定长 Token: S, N, G, O</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">切 b<sub>ℓ</sub> 组 → Local Group Attn</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">并行：S<sup>+</sup>=S̄ ｜ NS Fusion(N,N̄) ｜ Global Sync(Ḡ,O)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">相邻组合并 b<sub>ℓ+1</sub>=b<sub>ℓ</sub>/2</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node hi">Full-Resolution Readout (O→全量)</span>
+          </div>
+
+          <div class="block-parts">
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">4 Tokens</span>
+                <span class="part-title">Fig. 1(a) 底部 · 四类定长 Token（全层数量永不缩减）</span>
+              </div>
+              <ul>
+                <li><strong><b>S</b>（<span class="m"><i>n</i><sub>S</sub></span> 个 · Behavior）</strong>：每条有效行为占 1 个独立 Token，贯穿全部 <i>L</i> 层。同时携带两个独立索引：<strong>布局位置 <span class="m"><i>p</i><sub>j</sub></span></strong>（决定分组归属，去 padding 后仍保留原位）与<strong>域内位置 <span class="m"><i>r</i><sub>j</sub></span></strong>（用于多域场景的 RoPE + 可学习域 embedding）。</li>
+                <li><strong><b>N</b>（<span class="m"><i>n</i><sub>N</sub></span> 个 · Non-Sequential）</strong>：<strong>Cross-field Tokenization</strong>（Appendix A.1）——将 <i>f</i> 个域的 Embedding 各自沿通道切成 <span class="m"><i>n</i><sub>N</sub></span> 份，拼起所有域的第 <i>r</i> 份切片经共享无偏置投影 <span class="m"><b>W</b><sub>e</sub></span>，再加 token-specific <code>PFFN</code> 残差，确保<strong>每个 NS token 都包含全部 <i>f</i> 个域的信息</strong>！</li>
+                <li><strong><b>G</b>（<span class="m"><i>n</i><sub>G</sub></span> 个 · Group Relay）</strong>：可学习中继向量，专门充当“局部组 ↔ 全局历史”的信使。</li>
+                <li><strong><b>O</b>（<span class="m"><i>n</i><sub>O</sub></span> 个 · Readout）</strong>：可学习读出向量，只在全局通路逐层累积信息（TAAC 版初始化额外加候选条件残差），最终担任 Readout 的 Query。</li>
+              </ul>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 1</span>
+                <span class="part-title">Fig. 1(b) · Group-wise Layout &amp; Local Group Attention</span>
+              </div>
+              <p>第 <i>ℓ</i> 层将历史位置均分为 <span class="m"><i>b</i><sub>ℓ</sub></span> 个连续区间，同时把 <b>N</b>、<b>G</b> 也切为互不相交的 <span class="m"><i>b</i><sub>ℓ</sub></span> 份分配进去，第 <i>i</i> 组输入为 <span class="m"><b>A</b><sub><i>i</i></sub> = [<b>S</b><sub><i>i</i></sub>; <b>N</b><sub><i>i</i></sub>; <b>G</b><sub><i>i</i></sub>]</span>：</p>
+              <ul>
+                <li>组内执行 <strong>Norm + 带输出门控的双向 Self-Attention + FFN</strong>（同层各组共享权重）；<strong>RoPE 仅作用于 <b>S</b><sub><i>i</i></sub> 的 Q/K</strong>，<b>N</b><sub><i>i</i></sub> 和 <b>G</b><sub><i>i</i></sub> 不旋转。</li>
+                <li>按原序拼回得 <span class="m"><b>S̄</b>, <b>N̄</b>, <b>Ḡ</b></span>（空行为组直接透传原 <b>N</b>, <b>G</b>）。行为侧 <strong><span class="m"><b>S</b><sup>+</sup> = <b>S̄</b></span> 原样保留</strong>，每个行为既吸收了邻近行为也融入了静态域上下文。</li>
+                <li><strong>单层局部复杂度</strong>：<span class="m">O(<i>d</i>·<i>m</i><sub>ℓ</sub>·<i>N</i>)</span>（<i>m</i><sub>ℓ</sub> 为最大组长）；均衡分组时为 <span class="m">O(<i>dN</i><sup>2</sup>/<i>b</i><sub>ℓ</sub>)</span>，<span class="m"><i>b</i><sub>ℓ</sub></span> 直接成为算力旋钮。</li>
+              </ul>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 2</span>
+                <span class="part-title">Fig. 1(b) · NS Fusion（跨组非序列上下文融合）</span>
+              </div>
+              <p>把入层旧 <b>N</b> 与局部更新后的新 <b>N̄</b> 拼接，先沿 <strong>Token 轴线性压缩</strong>回 <span class="m"><i>n</i><sub>N</sub></span> 个，再接 <strong>RankMixer 风格无参通道重排 <code>TM</code></strong> 与残差（Appendix A.2，仅 <span class="m">O(<i>n</i><sub>N</sub><sup>2</sup><i>d</i>)</span>）：</p>
+              <div class="eq-box">
+                <div class="eq-body">
+                  <b>U</b> = TokenLinear<sub>2<i>n</i><sub>N</sub>→<i>n</i><sub>N</sub></sub>([<b>N</b>; <b>N̄</b>]), &nbsp;&nbsp;&nbsp;
+                  <b>N</b><sup>+</sup> = LN<sub>1</sub>( <b>U</b> + TM(LN<sub>0</sub>(<b>U</b>)) )
+                </div>
+                <span class="eq-num">(Eq. 8)</span>
+              </div>
+              <p>下一层重新分发 <b>N</b><sup>+</sup> 后，每个局部组都能拿到其他历史片段更新过的静态域上下文。</p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Part 3</span>
+                <span class="part-title">Fig. 1(b) · Global Sync（全局中继同步）</span>
+              </div>
+              <p>
+                对紧致的 <strong><span class="m">[<b>Ḡ</b>; <b>O</b>]</span></strong> 执行带输出门控的 <strong>Self-Attention + FFN + Residual</strong>，输出 <span class="m">[<b>G</b><sup>+</sup>; <b>O</b><sup>+</sup>]</span>。其中 <b>G</b><sup>+</sup> 把全局趋势带回下一层局部编码，<b>O</b><sup>+</sup> 持续提炼用于最终预测的全局 Query。每层有独立的 Local / Fusion / Global 参数。
+              </p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Cross-Layer</span>
+                <span class="part-title">Fig. 1(b) · Hierarchical Group Merging（无损扩视野）</span>
+              </div>
+              <p>
+                随层数加深，把相邻两个组直接合并（如 <span class="m"><i>b</i><sub>ℓ+1</sub> = <i>b</i><sub>ℓ</sub> / 2</span>：两个各含 4 个行为的组合并为 1 个含 8 个行为的组，其分配的 <b>N</b>、<b>G</b> 一并归入），<strong>不做 pooling、不丢 token</strong>，交互感受野指数扩大。
+              </p>
+            </div>
+
+            <div class="part-card">
+              <div class="part-head">
+                <span class="part-badge">Readout</span>
+                <span class="part-title">Fig. 1(a) 顶部 · Full-Resolution Readout（全分辨率读出）</span>
+              </div>
+              <div class="eq-box">
+                <div class="eq-body">
+                  <b>Z</b> = CrossAttn( <b>O</b><sup>(<i>L</i>)</sup> ; [<b>S</b><sup>(<i>L</i>)</sup>; <b>N</b><sup>(<i>L</i>)</sup>; <b>G</b><sup>(<i>L</i>)</sup>; <b>O</b><sup>(<i>L</i>)</sup>] ), &nbsp;&nbsp;&nbsp;
+                  <i>ŷ</i><sub><i>k</i></sub> = Head<sub><i>k</i></sub>( vec(FFN(<b>Z</b>)) )
+                </div>
+                <span class="eq-num">(Eq. 4)</span>
+              </div>
+              <p>用 <span class="m"><b>O</b><sup>(L)</sup></span> 作 Query，对<strong>全部未压缩 token</strong> 做带输出门控与残差的 Cross-Attention（仅 <b>S</b><sup>(L)</sup> 的 Key 加 RoPE），过 token-specific 残差 FFN + RMSNorm 后展平送入多任务头，复杂度仅 <span class="m">O(<i>d</i>·<i>n</i><sub>O</sub>·(<i>N</i>+<i>n</i><sub>O</sub>))</span>，对历史长度严格线性。</p>
+            </div>
+          </div>
+
+          <div class="takeaway-box">
+            <strong>工业实测</strong>：在 TAAC 2026 上仅用 MixFormer <strong>19.5% 的前向 FLOPs</strong>（3.86 vs. 19.75 GFLOPs）拿到最高 AUC（0.8221）；在微信视频号广告十亿参数生产模型中，在线 A/B 取得 <strong>+2.33% GMV</strong> 显著提升。
+          </div>
+
+          <!-- ==================== 第三部分：速记小结 ==================== -->
+          <h2 id="summary" data-toc-text="三、演进脉络小结">三、演进脉络与选型速记</h2>
+          <ul>
+            <li><strong>想最大程度复用 LLM 基础设施（FlashAttention / 跨请求增量 KV Cache）且 FLOPs 极低</strong> → <strong>OneTrans</strong>（单流因果 + 混合参数 + 金字塔）。</li>
+            <li><strong>业务有多条特征空间异构的长序列，且线上推理延迟卡得很死</strong> → <strong>HyFormer</strong>（各序列独立 Query 解码 + RankMixer Boosting；TAAC 推理延迟最低 131 μs）。</li>
+            <li><strong>已有高质量预训练多模态内容向量，且需要高频热启新增特征</strong> → <strong>EST</strong>（逐特征独立 Tokenizer + LCA + 零参数 Top-K CSA + 稀疏重置多 epoch 训练）。</li>
+            <li><strong>关注“稠密特征容量 × 序列长度”协同 Scaling 且已落地 RLB 请求级批处理</strong> → <strong>MixFormer / UI-MixFormer</strong>（Head 一一对齐 + 单向解耦掩码 ℳ）。</li>
+            <li><strong>探索单流同构生成式/统一范式（兼顾 NTP + BCE），遇到表示秩坍缩</strong> → <strong>TokenFormer</strong>（BFTS 丢弃深层静态列 + NLIR 门控）。</li>
+            <li><strong>超长历史、多域行为不均衡，希望在不爆显存的前提下无损直达每条历史事件</strong> → <strong>TokenFormer V2</strong>（全分辨率 S + 层次组合并 + NS Fusion / Global Sync）。</li>
+          </ul>
         </article>
       </div>
     </main>
