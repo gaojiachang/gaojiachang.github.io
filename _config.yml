@@ -9,9 +9,7 @@ last_name: Gao
 contact_note:
 description: > # the ">" symbol means to ignore newlines until "footer_text:"
   Jiachang Gao's personal homepage and paper reading notes.
-footer_text: >
-  Powered by <a href="https://jekyllrb.com/" target="_blank">Jekyll</a> with <a href="https://github.com/alshedivat/al-folio">al-folio</a> theme.
-  Hosted by <a href="https://pages.github.com/" target="_blank">GitHub Pages</a>.
+footer_text:
 keywords: academic, recommender-systems, ctr-prediction, unified-modeling, paper-notes
 lang: zh-CN # the language of your site (for example: en, fr, zh-CN, ru, etc.)
 icon: 📘 # the emoji used as the favicon (alternatively, provide image name in /assets/img/)
@@ -19,7 +17,7 @@ apple_touch_icon: # image name in /assets/img/ (or a rooted path / absolute URL)
 
 url: https://gaojiachang.github.io # the base hostname & protocol for your site
 baseurl: # the subpath of your site, e.g. /blog/. Leave blank for root (do NOT delete this key)
-last_updated: true # set to true if you want to display last updated in the footer
+last_updated: false # set to true if you want to display last updated in the footer
 impressum_path: # set to path to include impressum link in the footer, use the same path as permalink in a page, helps to conform with EU GDPR
 back_to_top: true # set to false to disable the back to top button
 
