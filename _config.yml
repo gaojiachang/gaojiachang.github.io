@@ -6,10 +6,9 @@ title: blank # the website title (if blank, full name will be used instead)
 first_name: Jiachang
 middle_name:
 last_name: Gao
-contact_note: >
-  欢迎通过邮件或 GitHub 与我交流研究与论文阅读笔记。
+contact_note:
 description: > # the ">" symbol means to ignore newlines until "footer_text:"
-  Jiachang Gao 的个人学术主页与论文阅读笔记（Recommender Systems / CTR Prediction）。
+  Jiachang Gao's personal homepage and paper reading notes.
 footer_text: >
   Powered by <a href="https://jekyllrb.com/" target="_blank">Jekyll</a> with <a href="https://github.com/alshedivat/al-folio">al-folio</a> theme.
   Hosted by <a href="https://pages.github.com/" target="_blank">GitHub Pages</a>.
@@ -71,7 +70,7 @@ al_folio:
     allow_remote_loader: false
   features:
     cv:
-      enabled: true
+      enabled: false
     distill:
       enabled: true
   compat:
@@ -97,9 +96,9 @@ al_folio:
 navbar_fixed: true
 footer_fixed: false
 search_enabled: true
-socials_in_search: true
+socials_in_search: false
 posts_in_search: true
-bib_search: true
+bib_search: false
 
 # Dimensions
 max_width: 930px
