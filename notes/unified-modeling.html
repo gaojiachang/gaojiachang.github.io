@@ -520,68 +520,10 @@
         <h1 class="note-title">
           Transformer统一建模<span class="title-em">超长序列</span>和<span class="title-em">特征交互</span>
         </h1>
-        <div class="lead-meta">
-          <span>搜广推（CTR / 工业精排）6 篇统一建模论文对比精读</span>
-          <span>·</span>
-          <span>时间跨度：2025.10 – 2026.11</span>
-          <span>·</span>
-          <span>含全部 6 篇官方高清结构图（点击可放大）</span>
-        </div>
 
         <article class="prose">
-          <div class="chip-grid">
-            <a class="paper-chip" href="#onetrans">
-              <div class="chip-top">
-                <span class="chip-name">1. OneTrans</span>
-                <span class="chip-date">2510.26104</span>
-              </div>
-              <div class="chip-org">ByteDance &amp; NTU · 2025.10</div>
-              <span class="chip-tag">单流因果 + 金字塔</span>
-            </a>
-            <a class="paper-chip" href="#hyformer">
-              <div class="chip-top">
-                <span class="chip-name">2. HyFormer</span>
-                <span class="chip-date">2601.12681</span>
-              </div>
-              <div class="chip-org">ByteDance AML &amp; Search · 2026.01</div>
-              <span class="chip-tag">Query 解码/增强交替</span>
-            </a>
-            <a class="paper-chip" href="#est">
-              <div class="chip-top">
-                <span class="chip-name">3. EST</span>
-                <span class="chip-date">2602.10811</span>
-              </div>
-              <div class="chip-org">Alibaba 淘天集团 · 2026.02</div>
-              <span class="chip-tag">轻量交叉 + 内容稀疏</span>
-            </a>
-            <a class="paper-chip" href="#mixformer">
-              <div class="chip-top">
-                <span class="chip-name">4. MixFormer</span>
-                <span class="chip-date">2602.14110</span>
-              </div>
-              <div class="chip-org">ByteDance · KDD '26</div>
-              <span class="chip-tag">Decoder 化 Co-Scaling</span>
-            </a>
-            <a class="paper-chip" href="#tokenformer">
-              <div class="chip-top">
-                <span class="chip-name">5. TokenFormer</span>
-                <span class="chip-date">2604.13737</span>
-              </div>
-              <div class="chip-org">Tencent · 2026.04</div>
-              <span class="chip-tag">BFTS 掩码 + NLIR 门控</span>
-            </a>
-            <a class="paper-chip" href="#tokenformer-v2">
-              <div class="chip-top">
-                <span class="chip-name">6. TokenFormer V2</span>
-                <span class="chip-date">2611.19074</span>
-              </div>
-              <div class="chip-org">Tencent &amp; PolyU · 2026.11</div>
-              <span class="chip-tag">全分辨率分组 + 层次合并</span>
-            </a>
-          </div>
-
           <p>
-            过去工业精排/CTR 模型长期沿着两条割裂的赛道演进：一条做<strong>用户行为序列建模</strong>（DIN → SASRec → SIM → LONGER），另一条做<strong>多域非序列特征交互</strong>（DeepFM → DCNv2 → Wukong → RankMixer），二者通过 <em>Encode-then-Interaction</em> 串联（先压缩序列成定长向量，再拼静态特征做交叉）。2025 底至 2026 年，字节、阿里淘天、腾讯密集推出 6 篇代表作，试图用<strong>统一 Transformer 主干</strong>同时吃下超长序列与高阶特征交互，并把 Scaling Law 跑通到线上低延迟场景。
+            过去工业精排/CTR 模型长期沿着两条割裂的赛道演进：一条做<strong>用户行为序列建模</strong>（DIN → SASRec → SIM → LONGER），另一条做<strong>多域非序列特征交互</strong>（DeepFM → DCNv2 → Wukong → RankMixer），二者通过 <em>Encode-then-Interaction</em> 串联（先压缩序列成定长向量，再拼静态特征做交叉）。2025 底至 2026 年，字节、阿里淘天、腾讯密集推出 6 篇代表作，试图用<strong>统一 Transformer 主干</strong>同时吃下超长序列与高阶特征交互。
           </p>
 
           <figure class="paper-fig">
@@ -589,7 +531,7 @@
               <img src="../images/unified-modeling/onetrans_compare.svg" alt="传统 Encode-then-Interaction 与统一建模对比" loading="lazy" />
             </div>
             <figcaption>
-              <strong>范式迁移示意</strong>（源自 OneTrans Fig. 1, arXiv:2510.26104）：传统两段式 Encode-then-Interaction 割裂了序列编码与特征交叉的梯度和语义流；InterFormer 等尝试双塔交叉但执行碎片化；统一建模将两者纳入同一堆叠主干。
+              <strong>范式迁移示意</strong>（源自 OneTrans Fig. 1, arXiv:2510.26104）：传统两段式 Encode-then-Interaction 割裂了序列编码与特征交叉的梯度和语义流。
               <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
