@@ -21,6 +21,24 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html 404.html .nojekyll assets notes images _site/
+          SHORT_SHA="${GITHUB_SHA::7}"
+          python3 - "$SHORT_SHA" <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          ver = sys.argv[1]
+          html_re = re.compile(r'((?:href|src)="[^"]*(?:assets/style\.css|assets/app\.js|notes\.js))(")')
+          for p in Path("_site").rglob("*.html"):
+              text = p.read_text(encoding="utf-8")
+              updated = html_re.sub(rf'\1?v={ver}\2', text)
+              if updated != text:
+                  p.write_text(updated, encoding="utf-8")
+
+          app_js = Path("_site/assets/app.js")
+          if app_js.is_file():
+              text = app_js.read_text(encoding="utf-8")
+              app_js.write_text(text.replace('"assets/export-shots.js"', f'"assets/export-shots.js?v={ver}"'), encoding="utf-8")
+          PY
       - name: Deploy to gh-pages
         uses: JamesIves/github-pages-deploy-action@v4
         with:
