@@ -64,19 +64,86 @@
     });
   }
 
-  // Render notes list on /notes/
+  // Render notes list on /notes/ with createdAt sorting ("desc" newest first / "asc" oldest first)
   var notesListEl = document.getElementById("notes-list");
+  var sortTimeBtn = document.getElementById("notes-sort-time");
   var notes = Array.isArray(window.NOTES) ? window.NOTES : [];
-  if (notesListEl) {
+
+  function parseCreatedAt(val) {
+    if (!val) return 0;
+    var iso = String(val).trim().replace(" ", "T");
+    var ts = Date.parse(iso);
+    return isNaN(ts) ? 0 : ts;
+  }
+
+  function formatDate(val) {
+    if (!val) return "";
+    var m = String(val).trim().match(/^\d{4}-\d{2}-\d{2}/);
+    return m ? m[0] : String(val).trim();
+  }
+
+  function renderNotesList(order) {
+    if (!notesListEl) return;
+    var sorted = notes
+      .map(function (note, idx) {
+        return { note: note, idx: idx, ts: parseCreatedAt(note.createdAt || note.date) };
+      })
+      .sort(function (a, b) {
+        if (a.ts === b.ts) return order === "asc" ? b.idx - a.idx : a.idx - b.idx;
+        return order === "asc" ? a.ts - b.ts : b.ts - a.ts;
+      });
+
     notesListEl.innerHTML = "";
-    notes.forEach(function (note) {
+    sorted.forEach(function (entry) {
+      var note = entry.note;
       var li = document.createElement("li");
       var a = document.createElement("a");
       a.href = note.href || pageUrl(note.file);
-      a.textContent = note.title;
+
+      var titleSpan = document.createElement("span");
+      titleSpan.className = "note-row-title";
+      if (note.titleHtml) {
+        titleSpan.innerHTML = note.titleHtml;
+      } else {
+        titleSpan.textContent = note.title;
+      }
+      a.appendChild(titleSpan);
+
+      var rawDate = note.createdAt || note.date || "";
+      if (rawDate) {
+        var timeEl = document.createElement("time");
+        timeEl.className = "note-row-date";
+        timeEl.dateTime = rawDate;
+        timeEl.title = "创建时间：" + rawDate;
+        timeEl.textContent = formatDate(rawDate);
+        a.appendChild(timeEl);
+      }
+
       li.appendChild(a);
       notesListEl.appendChild(li);
     });
+  }
+
+  if (notesListEl) {
+    var sortOrder = "desc";
+    var updateSortUi = function () {
+      if (!sortTimeBtn) return;
+      sortTimeBtn.dataset.order = sortOrder;
+      var label = sortOrder === "desc" ? "当前按创建时间倒序，点击切换顺序" : "当前按创建时间顺序，点击切换倒序";
+      sortTimeBtn.title = label;
+      sortTimeBtn.setAttribute("aria-label", label);
+    };
+
+    renderNotesList(sortOrder);
+    updateSortUi();
+
+    if (sortTimeBtn) {
+      sortTimeBtn.addEventListener("click", function () {
+        sortOrder = sortOrder === "desc" ? "asc" : "desc";
+        updateSortUi();
+        renderNotesList(sortOrder);
+      });
+    }
   }
 
   // Search modal (works on both http:// and file://; full-text fetches HTML over http://)
