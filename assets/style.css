@@ -697,6 +697,141 @@ html[data-theme="dark"] .note-row-title b {
   font-size: 1.02em;
 }
 
+/* Note 3:4 screenshot export staging & status toast */
+.icon-btn.is-busy {
+  opacity: 0.48;
+  cursor: progress;
+  animation: shot-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes shot-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.shot-stage {
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  width: 640px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.shot-card {
+  box-sizing: border-box;
+  width: 640px;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.shot-card .note-title {
+  margin: 0 0 18px;
+  font-size: 1.68rem;
+  line-height: 1.32;
+}
+
+.shot-card .prose {
+  font-size: 0.96rem;
+  line-height: 1.74;
+}
+
+.shot-card .prose > :first-child {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.shot-card .prose > :last-child {
+  margin-bottom: 0 !important;
+}
+
+.shot-card .prose h2,
+.shot-card .prose h3,
+.shot-card .prose h4 {
+  line-height: 1.35;
+}
+
+.shot-card .group-grid {
+  grid-template-columns: 1fr !important;
+}
+
+.shot-card .meta-pill,
+.shot-card .chip-tag,
+.shot-card .part-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.shot-card .prose pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: hidden;
+}
+
+.shot-card .prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+.shot-card .prose > svg,
+.shot-card .prose figure svg,
+.shot-card .prose .mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.shot-card .prose figure.paper-fig.fig-narrow img {
+  max-width: 100%;
+}
+
+.shot-card .copy-code-btn {
+  display: none !important;
+}
+
+.shot-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 9999;
+  max-width: 340px;
+  padding: 10px 15px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--bg);
+  color: var(--text-strong);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.shot-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.shot-toast.is-error {
+  border-color: #d9534f;
+  color: #c9302c;
+}
+
+[data-theme="dark"] .shot-toast {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .shot-toast.is-error {
+  border-color: #e06c75;
+  color: #f28b92;
+}
+
 @media (max-width: 980px) {
   .note-shell.has-toc {
     display: block;
