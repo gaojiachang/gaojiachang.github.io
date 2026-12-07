@@ -12,6 +12,7 @@
         }
       } catch (e) {}
     </script>
+    <link rel="stylesheet" href="../assets/katex/katex.min.css" />
     <link rel="stylesheet" href="../assets/style.css" />
     <style>
       /* Page-scoped academic styling (adapts cleanly to both light & dark themes) */
@@ -357,101 +358,6 @@
         font-weight: 600;
       }
 
-      /* Offline crisp HTML/CSS math equations (zero CDN dependency!) */
-      .m {
-        font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, "Times New Roman", serif;
-        font-size: 1.02em;
-        white-space: nowrap;
-      }
-
-      .m i,
-      .eq-box i {
-        font-style: italic;
-      }
-
-      .m b,
-      .eq-box b {
-        font-weight: 700;
-        font-style: normal;
-      }
-
-      .eq-box {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin: 8px 0 14px;
-        padding: 4px 6px;
-        overflow-x: auto;
-        font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
-        font-size: 0.98rem;
-        line-height: 1.65;
-        color: var(--text-strong);
-      }
-
-      .eq-body {
-        flex: 1;
-        text-align: center;
-        white-space: nowrap;
-      }
-
-      .eq-lines {
-        display: inline-grid;
-        grid-template-columns: auto auto auto;
-        gap: 3px 8px;
-        text-align: left;
-        align-items: baseline;
-      }
-
-      .eq-lines .eq-lhs {
-        text-align: right;
-      }
-
-      .eq-lines .eq-note {
-        color: var(--text-muted);
-        font-size: 0.82em;
-        padding-left: 12px;
-      }
-
-      .eq-num {
-        font-size: 0.78rem;
-        color: var(--text-muted);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        flex-shrink: 0;
-      }
-
-      .frac {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        vertical-align: middle;
-        margin: 0 2px;
-        font-size: 0.9em;
-        line-height: 1.15;
-      }
-
-      .frac > span:first-child {
-        border-bottom: 1px solid currentColor;
-        padding: 0 4px 1px;
-      }
-
-      .frac > span:last-child {
-        padding: 1px 4px 0;
-      }
-
-      .cases {
-        display: inline-grid;
-        grid-template-columns: auto auto;
-        gap: 2px 14px;
-        text-align: left;
-        vertical-align: middle;
-        border-left: 2px solid currentColor;
-        border-radius: 6px 0 0 6px;
-        padding: 2px 0 2px 10px;
-        margin-left: 4px;
-        font-size: 0.92em;
-      }
-
       /* Compact comparison table */
       .prose table.cmp-table {
         font-size: 0.82rem;
@@ -575,7 +481,7 @@
           <ul>
             <li><strong>否定两段式早压缩（Late Fusion）</strong>：一致认为“先把超长行为序列压缩成一两个静态向量，再喂给 DCN/RankMixer”会制造严重的<strong>信息瓶颈</strong>，阻断高阶特征语义指导序列聚合的双向协同。全部改为<strong>逐层耦合、多层迭代</strong>的统一主干。</li>
             <li><strong>正视「同构序列 vs. 异构静态域」差异</strong>：不同于 LLM 中所有词元共享同一语义空间，搜广推输入中<strong>行为序列（S）高度同构</strong>、<strong>非序列特征（NS：用户/物品/上下文）高度异构</strong>。六篇几乎都不再使用朴素全共享的 Vanilla Self-Attention，而是通过<em>混合参数化、独立 FFN、无参 Mixer、或位置/掩码隔离</em>显式刻画异构性。</li>
-            <li><strong>拒绝全程 O(L²) 稠密自注意，面向 Scaling Law</strong>：在千级乃至更长历史下，必须把注意力开销压到次平方/线性，并在相同 FLOPs/参数预算下追求可预测的幂律扩展收益（AUC / GAUC 随算力和序列长度稳定上升）。</li>
+            <li><strong>拒绝全程 $O(L^2)$ 稠密自注意，面向 Scaling Law</strong>：在千级乃至更长历史下，必须把注意力开销压到次平方/线性，并在相同 FLOPs/参数预算下追求可预测的幂律扩展收益（AUC / GAUC 随算力和序列长度稳定上升）。</li>
             <li><strong>现代 Transformer 基础设施趋同</strong>：普遍采用 <strong>Pre-Norm（RMSNorm）</strong> 稳定异构特征尺度、<strong>SwiGLU / 门控 FFN</strong> 增强非线性表达，并在工业部署上深度绑定 <strong>Request-Level 用户侧计算复用</strong>（一次请求评估数百候选，用户历史与用户特征只算一次）。</li>
           </ul>
 
@@ -599,7 +505,7 @@
               <h4>流派三 · 稀疏 / 局部-全局解耦</h4>
               <div class="members">EST / TokenFormer V2</div>
               <p>
-                <strong>不裁切也不压缩历史序列长度</strong>，但拒绝全量 O(L²) 序列自注意：EST 用冻结多模态相似度做 <strong>Top-K 稀疏聚合</strong>；TokenFormer V2 用<strong>局部组内全注意 + 层次合并 + 双路全局通信</strong>实现全分辨率保留。
+                <strong>不裁切也不压缩历史序列长度</strong>，但拒绝全量 $O(L^2)$ 序列自注意：EST 用冻结多模态相似度做 <strong>Top-$K$ 稀疏聚合</strong>；TokenFormer V2 用<strong>局部组内全注意 + 层次合并 + 双路全局通信</strong>实现全分辨率保留。
               </p>
             </div>
           </div>
@@ -639,29 +545,20 @@
           </figure>
 
           <p>
-            从图 2(a) 底部看起，OneTrans 先把两类输入分别映到统一维度 <span class="m"><i>d</i></span>，再按<strong>先序列、后非序列</strong>拼成一条单流 <span class="m"><b>X</b><sup>(0)</sup> = [S-tokens ; NS-tokens] ∈ ℝ<sup>(<i>L</i><sub>S</sub>+<i>L</i><sub>NS</sub>)×<i>d</i></sup></span>。蓝色 <strong>S-tokens</strong> 由各行为序列经各自共享的 <span class="m">MLP<sub>i</sub></span> 投影得到，合并多条序列时既可按时间戳交错（效果更好），也可在无时间戳时按意图强弱拼接（如购买→加购→点击）并在段间插入可学习 <code>[SEP]</code>；橙色 <strong>NS-tokens</strong> 支持按语义手工分组各自过 MLP（Group-wise），或全部拼接过一次大 MLP 再均匀 <code>split</code> 成 <span class="m"><i>L</i><sub>NS</sub></span> 份（Auto-Split，减少 kernel launch）。
+            从图 2(a) 底部看起，OneTrans 先把两类输入分别映到统一维度 $d$，再按<strong>先序列、后非序列</strong>拼成一条单流 $\mathbf{X}^{(0)} = [\text{S-tokens};\, \text{NS-tokens}] \in \mathbb{R}^{(L_{\mathrm{S}} + L_{\mathrm{NS}}) \times d}$。蓝色 <strong>S-tokens</strong> 由各行为序列经各自共享的 $\mathrm{MLP}_i$ 投影得到，合并多条序列时既可按时间戳交错（效果更好），也可在无时间戳时按意图强弱拼接（如购买→加购→点击）并在段间插入可学习 <code>[SEP]</code>；橙色 <strong>NS-tokens</strong> 支持按语义手工分组各自过 MLP（Group-wise），或全部拼接过一次大 MLP 再均匀 <code>split</code> 成 $L_{\mathrm{NS}}$ 份（Auto-Split，减少 kernel launch）。
           </p>
           <p>
-            拼好的序列进入堆叠的 <strong>OneTrans Block</strong>（图 2(b)），整体就是标准的 Pre-Norm 因果 Transformer：由于 S 与 NS 数值分布差异大，Post-Norm 容易引发注意力坍缩，因此 <code>Mixed Causal Attention</code> 和 <code>Mixed FFN</code> 前均先过 <strong>RMSNorm</strong> 并接残差。整个 Block 相对标准 Transformer <strong>唯一的改动是图 2(c) 所示的混合参数化</strong>——同构的 S-tokens（<span class="m"><i>i</i> ≤ <i>L</i><sub>S</sub></span>）共享同一套 Q/K/V 和 FFN 权重 <span class="m"><b>W</b><sub>S</sub></span>，而异构的 NS-tokens（<span class="m"><i>i</i> &gt; <i>L</i><sub>S</sub></span>）每个 token 独占独立权重 <span class="m"><b>W</b><sub>NS,<i>i</i></sub></span>：
+            拼好的序列进入堆叠的 <strong>OneTrans Block</strong>（图 2(b)），整体就是标准的 Pre-Norm 因果 Transformer：由于 S 与 NS 数值分布差异大，Post-Norm 容易引发注意力坍缩，因此 <code>Mixed Causal Attention</code> 和 <code>Mixed FFN</code> 前均先过 <strong>RMSNorm</strong> 并接残差。整个 Block 相对标准 Transformer <strong>唯一的改动是图 2(c) 所示的混合参数化</strong>——同构的 S-tokens（$i \le L_{\mathrm{S}}$）共享同一套 Q/K/V 和 FFN 权重 $\mathbf{W}_{\mathrm{S}}$，而异构的 NS-tokens（$i \gt L_{\mathrm{S}}$）每个 token 独占独立权重 $\mathbf{W}_{\mathrm{NS}, i}$：
           </p>
-          <div class="eq-box">
-            <div class="eq-body">
-              <b>W</b><sup>Ψ</sup><sub><i>i</i></sub> =
-              <span class="cases">
-                <span><b>W</b><sup>Ψ</sup><sub>S</sub> ,</span><span><i>i</i> ≤ <i>L</i><sub>S</sub></span>
-                <span><b>W</b><sup>Ψ</sup><sub>NS,<i>i</i></sub> ,</span><span><i>i</i> &gt; <i>L</i><sub>S</sub></span>
-              </span>
-              &nbsp;&nbsp;&nbsp;(Ψ ∈ {Q, K, V, FFN})
-            </div>
-          </div>
+          $$\mathbf{W}_i^{\Psi} = \begin{cases} \mathbf{W}_{\mathrm{S}}^{\Psi}, & i \le L_{\mathrm{S}} \\ \mathbf{W}_{\mathrm{NS}, i}^{\Psi}, & i \gt L_{\mathrm{S}} \end{cases} \qquad (\Psi \in \{\mathrm{Q}, \mathrm{K}, \mathrm{V}, \mathrm{FFN}\})$$
           <p>
             配合下三角<strong>因果掩码</strong>，S 侧每个行为只能看到更早的历史（或更高意图的序列），而排在后面的每个 NS token 可以看到<strong>全部 S 历史</strong>（等价于多视角 Target Attention）以及前面的 NS token（完成静态特征交叉）。
           </p>
           <p>
-            顺着因果掩码把信息不断向尾部浓缩的特性，跨层采用 <strong>Pyramid Stack</strong>（图 2(a) 梯形轮廓）：每层 K/V 仍覆盖全长 <span class="m"><i>L</i></span>，但只取尾部 <span class="m"><i>L</i>' ≤ <i>L</i></span> 个 token（全部 NS + 最近一部分 S）算 Query 并保留输出，逐层收缩到最终只剩 <span class="m"><i>L</i><sub>NS</sub></span> 个 token 送入任务头，单层注意力复杂度降为 <span class="m">O(<i>L</i>·<i>L</i>'·<i>d</i>)</span>。
+            顺着因果掩码把信息不断向尾部浓缩的特性，跨层采用 <strong>Pyramid Stack</strong>（图 2(a) 梯形轮廓）：每层 K/V 仍覆盖全长 $L$，但只取尾部 $L' \le L$ 个 token（全部 NS + 最近一部分 S）算 Query 并保留输出，逐层收缩到最终只剩 $L_{\mathrm{NS}}$ 个 token 送入任务头，单层注意力复杂度降为 $O(L \cdot L' \cdot d)$。
           </p>
           <p>
-            也因为 S 侧完全看不到候选物品，线上部署可直接做<strong>两阶段 + 跨请求增量 KV Caching</strong>：请求内 S 侧只算一次并缓存，跨请求只对新增行为增量计算 <span class="m">O(Δ<i>L</i>)</span>，每候选仅跑 NS 侧交叉注意；无法复用的候选相关序列（如 SIM）则预先池化进 NS-tokens。
+            也因为 S 侧完全看不到候选物品，线上部署可直接做<strong>两阶段 + 跨请求增量 KV Caching</strong>：请求内 S 侧只算一次并缓存，跨请求只对新增行为增量计算 $O(\Delta L)$，每候选仅跑 NS 侧交叉注意；无法复用的候选相关序列（如 SIM）则预先池化进 NS-tokens。
           </p>
 
           <!-- 2. HyFormer -->
@@ -701,13 +598,13 @@
           </figure>
 
           <p>
-            HyFormer 将非序列特征按语义分组得到 <span class="m"><i>F</i><sub>1..M</sub> ∈ ℝ<sup>1×<i>D</i></sup></span>，在<strong>首层</strong>把它们与序列全局均值池化 <span class="m">MeanPool(<i>Seq</i>)</span> 拼接，经 <i>N</i> 个并行轻量 FFN 投影出 <i>N</i> 个全局 Query <span class="m"><b>Q</b> ∈ ℝ<sup><i>N</i>×<i>D</i></sup></span>（借此把 Query 数量 <i>N</i> 控在可控范围）。从第 2 层开始不再用 MLP 重建 Query，而是直接沿用上一层增强后的输出，让语义随深度递进。
+            HyFormer 将非序列特征按语义分组得到 $F_{1..M} \in \mathbb{R}^{1 \times D}$，在<strong>首层</strong>把它们与序列全局均值池化 $\operatorname{MeanPool}(\mathit{Seq})$ 拼接，经 $N$ 个并行轻量 FFN 投影出 $N$ 个全局 Query $\mathbf{Q} \in \mathbb{R}^{N \times D}$（借此把 Query 数量 $N$ 控在可控范围）。从第 2 层开始不再用 MLP 重建 Query，而是直接沿用上一层增强后的输出，让语义随深度递进。
           </p>
           <p>
-            每一层 HyFormer Block 都由 <strong>Query Decoding</strong> 与 <strong>Query Boosting</strong> 交替组成。在 <strong>Query Decoding</strong> 中，序列侧先经编码器更新得到层专属的 <span class="m"><b>K</b><sub><i>l</i></sub>, <b>V</b><sub><i>l</i></sub></span>——论文提供三种可按延迟预算切换的编码方式：高容量的 Full Transformer（<span class="m">O(<i>L</i><sub>S</sub><sup>2</sup>)</span>）、LONGER 风格短序列查全历史 CrossAttn（<span class="m">O(<i>L</i><sub>H</sub><i>L</i><sub>S</sub>)</span>）、以及极致轻量的纯 <code>SwiGLU(S)</code>——随后用 <i>N</i> 个 Query 做多头交叉注意 <span class="m"><b>Q̃</b><sub>(<i>l</i>)</sub> = CrossAttn(<b>Q</b><sub>(<i>l</i>)</sub>, <b>K</b><sub>(<i>l</i>)</sub>, <b>V</b><sub>(<i>l</i>)</sub>)</span>，把长序列信息抽取进紧凑 Query。
+            每一层 HyFormer Block 都由 <strong>Query Decoding</strong> 与 <strong>Query Boosting</strong> 交替组成。在 <strong>Query Decoding</strong> 中，序列侧先经编码器更新得到层专属的 $\mathbf{K}_l, \mathbf{V}_l$——论文提供三种可按延迟预算切换的编码方式：高容量的 Full Transformer（$O(L_{\mathrm{S}}^2)$）、LONGER 风格短序列查全历史 CrossAttn（$O(L_{\mathrm{H}} L_{\mathrm{S}})$）、以及极致轻量的纯 <code>SwiGLU(S)</code>——随后用 $N$ 个 Query 做多头交叉注意 $\tilde{\mathbf{Q}}_{(l)} = \operatorname{CrossAttn}(\mathbf{Q}_{(l)}, \mathbf{K}_{(l)}, \mathbf{V}_{(l)})$，把长序列信息抽取进紧凑 Query。
           </p>
           <p>
-            紧接着进入 <strong>Query Boosting</strong>：把刚解码的 <span class="m"><b>Q̃</b><sub>(<i>l</i>)</sub></span> 与原始非序列特征拼成 <span class="m"><b>Q</b> = [<b>Q̃</b><sub>(<i>l</i>)</sub>, <i>F</i><sub>1..M</sub>] ∈ ℝ<sup><i>T</i>×<i>D</i></sup></span>（<span class="m"><i>T</i>=<i>N</i>+<i>M</i></span>），先做 <strong>RankMixer 风格的零参数子空间重排</strong>（每个 token 均切 <i>T</i> 份 <span class="m"><i>D</i>/<i>T</i></span>，跨 token 拼起同号切片得 <span class="m"><b>Q̂</b></span>），再过逐 token 独立的 <strong><code>PerToken-FFN</code></strong> 并加残差，送往下一层继续解码。
+            紧接着进入 <strong>Query Boosting</strong>：把刚解码的 $\tilde{\mathbf{Q}}_{(l)}$ 与原始非序列特征拼成 $\mathbf{Q} = [\tilde{\mathbf{Q}}_{(l)}, F_{1..M}] \in \mathbb{R}^{T \times D}$（$T = N + M$），先做 <strong>RankMixer 风格的零参数子空间重排</strong>（每个 token 均切 $T$ 份 $D/T$，跨 token 拼起同号切片得 $\hat{\mathbf{Q}}$），再过逐 token 独立的 <strong><code>PerToken-FFN</code></strong> 并加残差，送往下一层继续解码。
           </p>
           <p>
             面对视频观看、商品购买等多条特征空间不同的序列（图 2），HyFormer <strong>不把它们拼成一条流</strong>，而是给每条序列配专属 Query 各自独立做 Query Decoding，再把所有解码结果与 NS tokens 一并送入 Query Boosting 统一混合。
@@ -746,8 +643,8 @@
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
             <ol>
-              <li><strong>信息密度不对称</strong>：全量 <code>[B, N]</code> 自注意力中仅 <strong>⟨N, B⟩</strong>（非序列查行为）有效秩高，其余 ⟨B, B⟩、⟨B, N⟩、⟨N, N⟩ 均发生秩坍缩且遮蔽几乎不掉点，算力应集中于 ⟨N, B⟩ 交叉注意（LCA）。</li>
-              <li><strong>多模态更适合做关系先验而非直接特征</strong>：冻结内容向量直接当 side info / Semantic ID 易致优化不稳定，改作序列内 <strong>Top-K 相似度先验</strong>（CSA，零参数全层复用）才能最大化与 ID 信号的互补收益（Table 2: SimTier +1.58% vs. Side Info +0.89% GAUC）。</li>
+              <li><strong>信息密度不对称</strong>：全量 $[\mathbf{B}, \mathbf{N}]$ 自注意力中仅 $\langle \mathbf{N}, \mathbf{B} \rangle$（非序列查行为）有效秩高，其余 $\langle \mathbf{B}, \mathbf{B} \rangle$、$\langle \mathbf{B}, \mathbf{N} \rangle$、$\langle \mathbf{N}, \mathbf{N} \rangle$ 均发生秩坍缩且遮蔽几乎不掉点，算力应集中于 $\langle \mathbf{N}, \mathbf{B} \rangle$ 交叉注意（LCA）。</li>
+              <li><strong>多模态更适合做关系先验而非直接特征</strong>：冻结内容向量直接当 side info / Semantic ID 易致优化不稳定，改作序列内 <strong>Top-$K$ 相似度先验</strong>（CSA，零参数全层复用）才能最大化与 ID 信号的互补收益（Table 2: SimTier +1.58% vs. Side Info +0.89% GAUC）。</li>
             </ol>
           </div>
 
@@ -756,44 +653,22 @@
               <img src="../images/unified-modeling/est_arch.png" alt="EST 官方架构图 Figure 2" loading="lazy" />
             </div>
             <figcaption>
-              <strong>EST Fig. 2</strong>：中栏为 <i>S</i> 层堆叠的 EST 主干（Pre-RMSNorm → 双并行分支 LCA/CSA → Pre-RMSNorm → FFN）；左栏放大 <strong>LCA</strong>（N 独立 Q Proj.，B 共享 K/V Proj.）；右栏放大 <strong>CSA</strong>（❄️ 冻结多模态向量分别计算用户侧/候选侧余弦相似度并取 Top-K）。
+              <strong>EST Fig. 2</strong>：中栏为 $S$ 层堆叠的 EST 主干（Pre-RMSNorm → 双并行分支 LCA/CSA → Pre-RMSNorm → FFN）；左栏放大 <strong>LCA</strong>（$\mathbf{N}$ 独立 Q Proj.，$\mathbf{B}$ 共享 K/V Proj.）；右栏放大 <strong>CSA</strong>（❄️ 冻结多模态向量分别计算用户侧/候选侧余弦相似度并取 Top-$K$）。
             </figcaption>
           </figure>
 
           <p>
-            图 2 底部将原始输入分为三路映射且<strong>不做提前聚合</strong>：绿色非行为特征 <b>N</b> 对<strong>每个原始特征</strong>单独用 <span class="m">MLP<sub>i</sub></span> 映成一个 <span class="m"><i>d</i></span> 维 token（支持后续热启动直接增删特征）；行为序列显式拆成<strong>用户级 <span class="m"><b>B</b><sub>u</sub></span></strong>（黄，候选无关）与<strong>候选级 <span class="m"><b>B</b><sub>c</sub></span></strong>（橙），各用序列共享 MLP 映射后拼成 <span class="m"><b>B</b> = [<b>B</b><sub>u</sub>, <b>B</b><sub>c</sub>]</span>；同时查表得到对应的<strong>冻结预训练多模态向量</strong> <span class="m"><b>M</b><sub>u</sub>, <b>M</b><sub>c</sub></span>（图中 ❄️ 图标），全程不参与反传。
+            图 2 底部将原始输入分为三路映射且<strong>不做提前聚合</strong>：绿色非行为特征 $\mathbf{N}$ 对<strong>每个原始特征</strong>单独用 $\mathrm{MLP}_i$ 映成一个 $d$ 维 token（支持后续热启动直接增删特征）；行为序列显式拆成<strong>用户级 $\mathbf{B}_u$</strong>（黄，候选无关）与<strong>候选级 $\mathbf{B}_c$</strong>（橙），各用序列共享 MLP 映射后拼成 $\mathbf{B} = [\mathbf{B}_u, \mathbf{B}_c]$；同时查表得到对应的<strong>冻结预训练多模态向量</strong> $\mathbf{M}_u, \mathbf{M}_c$（图中 ❄️ 图标），全程不参与反传。
           </p>
           <p>
-            进入第 <i>s</i> 层 EST Block（中栏），先统一做 <strong>RMSNorm</strong>，然后 <b>N</b> 与 <b>B</b> 走<strong>两条并行分支</strong>各自更新。左侧 <strong>LCA（Lightweight Cross-Attention）</strong> 直接舍弃 N-N、B-N 与可学习 B-B 注意力，只保留非行为查行为的 ⟨N, B⟩：绿色 <b>N</b> 经<strong>逐 token 独立</strong>的 <span class="m"><b>W</b><sup>Q</sup>, <b>W</b><sup>O</sup> ∈ ℝ<sup><i>L</i><sub>N</sub>×<i>d</i>×<i>d</i></sup></span> 投影（左图 3 个分离灰块），而全部行为 <b>B</b> 共享 <span class="m"><b>W</b><sup>K</sup>, <b>W</b><sup>V</sup> ∈ ℝ<sup><i>d</i>×<i>d</i></sup></span>，注意力复杂度从二次降至双线性 <span class="m">O(<i>L</i><sub>N</sub><i>L</i><sub>B</sub><i>d</i>)</span>，且 <span class="m"><b>B</b><sub>u</sub></span> 的 K/V 在单次请求内跨候选共享：
+            进入第 $s$ 层 EST Block（中栏），先统一做 <strong>RMSNorm</strong>，然后 $\mathbf{N}$ 与 $\mathbf{B}$ 走<strong>两条并行分支</strong>各自更新。左侧 <strong>LCA（Lightweight Cross-Attention）</strong> 直接舍弃 N-N、B-N 与可学习 B-B 注意力，只保留非行为查行为的 $\langle \mathbf{N}, \mathbf{B} \rangle$：绿色 $\mathbf{N}$ 经<strong>逐 token 独立</strong>的 $\mathbf{W}^Q, \mathbf{W}^O \in \mathbb{R}^{L_N \times d \times d}$ 投影（左图 3 个分离灰块），而全部行为 $\mathbf{B}$ 共享 $\mathbf{W}^K, \mathbf{W}^V \in \mathbb{R}^{d \times d}$，注意力复杂度从二次降至双线性 $O(L_N L_B d)$，且 $\mathbf{B}_u$ 的 K/V 在单次请求内跨候选共享：
           </p>
-          <div class="eq-box">
-            <div class="eq-body">
-              LCA(<b>N</b>, <b>B</b>) = <i>ϕ</i>( Softmax(<span class="frac"><span><i>ϕ</i>(<b>N</b>, <b>W</b><sup>Q</sup>) (<b>B</b><b>W</b><sup>K</sup>)<sup>⊤</sup></span><span>√<i>d</i></span></span>) <b>B</b><b>W</b><sup>V</sup>, <b>W</b><sup>O</sup> )
-            </div>
-          </div>
+          $$\operatorname{LCA}(\mathbf{N}, \mathbf{B}) = \phi\!\left(\operatorname{Softmax}\!\left(\frac{\phi(\mathbf{N}, \mathbf{W}^{Q})(\mathbf{B}\mathbf{W}^{K})^{\top}}{\sqrt{d}}\right)\mathbf{B}\mathbf{W}^{V},\; \mathbf{W}^{O}\right)$$
           <p>
-            右侧 <strong>CSA（Content Sparse Attention）</strong> 是<strong>零可训练参数、全层复用</strong>的稀疏聚合模块。为维持用户-候选解耦，<span class="m"><b>B</b><sub>u</sub></span> 与 <span class="m"><b>B</b><sub>c</sub></span>（记 <span class="m"><i>γ</i> ∈ {u, c}</span>）各自独立计算归一化冻结内容向量的余弦相似度矩阵 <span class="m"><b>G</b><sub><i>γ</i></sub> = <b>M</b><sub><i>γ</i></sub><b>M</b><sub><i>γ</i></sub><sup>⊤</sup> ∈ ℝ<sup><i>L</i><sub><i>γ</i></sub>×<i>L</i><sub><i>γ</i></sub></sup></span>，行级取 <strong>Top-K（固定 K=5）</strong> 最相似历史索引及权重，直接 <code>Gather</code> 对应的 ID 行为向量做加权求和（<span class="m">O(<i>L</i><sub><i>γ</i></sub><i>Kd</i>)</span>），用多模态语义先验引导 ID 表征交互：
+            右侧 <strong>CSA（Content Sparse Attention）</strong> 是<strong>零可训练参数、全层复用</strong>的稀疏聚合模块。为维持用户-候选解耦，$\mathbf{B}_u$ 与 $\mathbf{B}_c$ 各自独立计算冻结内容向量的余弦相似度矩阵 $\mathbf{G}_\gamma = \mathbf{M}_\gamma \mathbf{M}_\gamma^\top$，行级取 <strong>Top-$K$（固定 $K=5$）</strong> 最相似历史索引及权重，直接 <code>Gather</code> 对应的 ID 行为向量做加权求和（$O(L_\gamma K d)$），用多模态语义先验引导 ID 表征交互。
           </p>
-          <div class="eq-box">
-            <div class="eq-body">
-              <span class="eq-lines">
-                <span class="eq-lhs"><b>Ω</b><sub><i>γ</i></sub>, <b>E</b><sub><i>γ</i></sub></span>
-                <span>= TopK(<b>G</b><sub><i>γ</i></sub>, <i>K</i>)</span>
-                <span class="eq-note"><i>L</i><sub><i>γ</i></sub>×<i>K</i>（行级 Top-<i>K</i> 索引与相似度权重）</span>
-                <span class="eq-lhs"><b>B</b><sub><i>γ</i></sub><sup>gth</sup></span>
-                <span>= Gather(<b>B</b><sub><i>γ</i></sub>, <b>Ω</b><sub><i>γ</i></sub>)</span>
-                <span class="eq-note"><i>L</i><sub><i>γ</i></sub>×<i>K</i>×<i>d</i>（即 <b>B</b><sub><i>γ</i></sub><sup>gth</sup>[<i>i</i>, <i>k</i>] = <b>B</b><sub><i>γ</i></sub>[<b>Ω</b><sub><i>γ</i></sub>[<i>i</i>, <i>k</i>]]）</span>
-                <span class="eq-lhs"><b>O</b><sub><b>B</b><sub><i>γ</i></sub></sub></span>
-                <span>= Sum(<b>B</b><sub><i>γ</i></sub><sup>gth</sup> ⊙ Unsqueeze(<b>E</b><sub><i>γ</i></sub>, −1), axis=1)</span>
-                <span class="eq-note"><i>L</i><sub><i>γ</i></sub>×<i>d</i>（沿 <i>K</i> 维加权求和）</span>
-                <span class="eq-lhs"><b>O</b><sub><b>B</b><sub><i>γ</i></sub></sub>[<i>i</i>]</span>
-                <span>= ∑<sub><i>k</i>=1..<i>K</i></sub> <b>E</b><sub><i>γ</i></sub>[<i>i</i>, <i>k</i>] · <b>B</b><sub><i>γ</i></sub>[<b>Ω</b><sub><i>γ</i></sub>[<i>i</i>, <i>k</i>]]</span>
-                <span class="eq-note">（等价的逐位置写法）</span>
-              </span>
-            </div>
-          </div>
           <p>
-            两条分支各自加残差、过 RMSNorm 后，<b>N</b> 走独立的 <code>PerToken-FFN</code>，<b>B</b> 走共享的 <code>Shared-FFN</code>（SwiGLU）再加残差。堆叠 <i>S</i> 层后将 <span class="m">[<b>N</b><sup>(S)</sup>, Mean(<b>B</b><sup>(S)</sup>)]</span> 拼入 MLP 输出 CTR。
+            两条分支各自加残差、过 RMSNorm 后，$\mathbf{N}$ 走独立的 <code>PerToken-FFN</code>，$\mathbf{B}$ 走共享的 <code>Shared-FFN</code>（SwiGLU）再加残差。堆叠 $S$ 层后将 $[\mathbf{N}^{(S)}, \operatorname{Mean}(\mathbf{B}^{(S)})]$ 拼入 MLP 输出 CTR。
           </p>
 
           <!-- 4. MixFormer -->
@@ -816,9 +691,9 @@
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
             <ol>
-              <li><strong>特征头即注意力头</strong>：异构非序列域不适合做点积 Self-Attention，改由 Query Mixer 产出 <i>N</i> 个语义专化的特征头，直接充当 Cross-Attention 的 <i>N</i> 个注意力头。</li>
+              <li><strong>特征头即注意力头</strong>：异构非序列域不适合做点积 Self-Attention，改由 Query Mixer 产出 $N$ 个语义专化的特征头，直接充当 Cross-Attention 的 $N$ 个注意力头。</li>
               <li><strong>共享参数实现 Co-Scaling</strong>：让同一套 Per-Head FFN 同时服务非序列特征与条件化序列摘要，在统一参数空间协同扩展“稠密容量 × 序列长度”。</li>
-              <li><strong>单向掩码支持请求级复用（RLB）</strong>：对无参 <code>HeadMixing</code> 施加单向掩码 ℳ，在不丢 User→Item 交互的前提下阻断 Item→User 回流。</li>
+              <li><strong>单向掩码支持请求级复用（RLB）</strong>：对无参 <code>HeadMixing</code> 施加单向掩码 $\mathcal{M}$，在不丢 User→Item 交互的前提下阻断 Item→User 回流。</li>
             </ol>
           </div>
 
@@ -827,27 +702,25 @@
               <img src="../images/unified-modeling/mixformer_arch.svg" alt="MixFormer 官方架构图 Figure 1" loading="lazy" />
             </div>
             <figcaption>
-              <strong>MixFormer Fig. 1</strong>：类 Transformer Decoder 的三段式 Block——<strong>Query Mixer</strong>（对应 Self-Attn）、<strong>Cross Attention</strong>（<i>N</i> 个特征头直接充当 <i>N</i> 个注意力头）、<strong>Output Fusion</strong>（对应 FFN，Per-Head SwiGLUFFN）。
+              <strong>MixFormer Fig. 1</strong>：类 Transformer Decoder 的三段式 Block——<strong>Query Mixer</strong>（对应 Self-Attn）、<strong>Cross Attention</strong>（$N$ 个特征头直接充当 $N$ 个注意力头）、<strong>Output Fusion</strong>（对应 FFN，Per-Head SwiGLUFFN）。
             </figcaption>
           </figure>
 
           <p>
-            图 1 将所有非序列特征 Embedding 拼成 <span class="m"><b>e</b><sub>ns</sub></span>，均匀切成 <i>N</i> 段后各乘独立矩阵 <span class="m"><b>W</b><sub>j</sub></span>，形成 <i>N</i> 个 <strong>feature head</strong> <span class="m"><b>X</b> ∈ ℝ<sup><i>N</i>×<i>D</i></sup></span>，后续所有模块均以这 <i>N</i> 个头为接口。单个 <strong>MixFormer Block</strong> 精确对应标准 Transformer Decoder 的三段式结构：第一段 <strong>Query Mixer</strong> 替代 Self-Attention，先经零参数 <code>HeadMixing</code>（reshape 为 <span class="m"><i>N</i>×<i>N</i>×(<i>D</i>/<i>N</i>)</span>、转置前两维再展平）加残差完成跨头交换，再过逐头独立的 <code>SwiGLUFFN<sub>i</sub></code> 加残差，产出 <i>N</i> 个语义专化 Query 头 <span class="m"><b>q</b><sub>1..N</sub></span>。
+            图 1 将所有非序列特征 Embedding 拼成 $\mathbf{e}_{\mathrm{ns}}$，均匀切成 $N$ 段后各乘独立矩阵 $\mathbf{W}_j$，形成 $N$ 个 <strong>feature head</strong> $\mathbf{X} \in \mathbb{R}^{N \times D}$，后续所有模块均以这 $N$ 个头为接口。单个 <strong>MixFormer Block</strong> 精确对应标准 Transformer Decoder 的三段式结构：第一段 <strong>Query Mixer</strong> 替代 Self-Attention，先经零参数 <code>HeadMixing</code>（reshape 为 $N \times N \times (D/N)$、转置前两维再展平）加残差完成跨头交换，再过逐头独立的 $\operatorname{SwiGLUFFN}_i$ 加残差，产出 $N$ 个语义专化 Query 头 $\mathbf{q}_{1..N}$。
           </p>
           <p>
-            第二段 <strong>Cross Attention</strong> 直接把这 <i>N</i> 个特征头当作 <i>N</i> 个注意力头（省去额外 Q 拆分投影并缓解 head collapse）。同时行为序列 <span class="m"><b>s</b><sub>t</sub></span> 在<strong>每一层都经过独立的 <code>SwiGLUFFN<sup>(l)</sup></code></strong> 残差细化为 <span class="m"><b>h</b><sub>t</sub> ∈ ℝ<sup><i>ND</i></sup></span>，均切 <i>N</i> 份后投影成各自头的 <span class="m"><b>k</b><sub>t</sub><sup>i</sup>, <b>v</b><sub>t</sub><sup>i</sup></span>，第 <i>i</i> 个 Query 头只与序列第 <i>i</i> 份子空间做点积注意力并加残差得到 <span class="m"><b>z</b><sub>i</sub></span>：
+            第二段 <strong>Cross Attention</strong> 直接把这 $N$ 个特征头当作 $N$ 个注意力头（省去额外 Q 拆分投影并缓解 head collapse）。同时行为序列 $\mathbf{s}_t$ 在<strong>每一层都经过独立的 $\operatorname{SwiGLUFFN}^{(l)}$</strong> 残差细化为 $\mathbf{h}_t \in \mathbb{R}^{ND}$，均切 $N$ 份后投影成各自头的 $\mathbf{k}_t^i, \mathbf{v}_t^i$，第 $i$ 个 Query 头只与序列第 $i$ 份子空间做点积注意力并加残差得到 $\mathbf{z}_i$：
           </p>
-          <div class="eq-box">
-            <div class="eq-body">
-              <b>z</b><sub><i>i</i></sub> = ∑<sub><i>t</i>=1..<i>T</i></sub> softmax(<span class="frac"><span><b>q</b><sub><i>i</i></sub><sup>⊤</sup> <b>k</b><sub><i>t</i></sub><sup><i>i</i></sup></span><span>√<i>D</i></span></span>) <b>v</b><sub><i>t</i></sub><sup><i>i</i></sup> + <b>q</b><sub><i>i</i></sub> , &nbsp;&nbsp;
-              <b>o</b><sub><i>i</i></sub> = SwiGLUFFN<sub><i>i</i></sub>(Norm(<b>z</b><sub><i>i</i></sub>)) + <b>z</b><sub><i>i</i></sub>
-            </div>
-          </div>
+          $$\begin{aligned}
+          \mathbf{z}_i &= \sum_{t=1}^{T} \operatorname{softmax}\!\left(\frac{\mathbf{q}_i^{\top} \mathbf{k}_t^{i}}{\sqrt{D}}\right)\mathbf{v}_t^{i} + \mathbf{q}_i \\[6pt]
+          \mathbf{o}_i &= \operatorname{SwiGLUFFN}_i\!\left(\operatorname{Norm}(\mathbf{z}_i)\right) + \mathbf{z}_i
+          \end{aligned}$$
           <p>
-            第三段 <strong>Output Fusion</strong>（上式右半）再次用逐头独立的 <code>SwiGLUFFN<sub>i</sub></code> 对融合了静态特征与条件化序列摘要的 <span class="m"><b>z</b><sub>i</sub></span> 做非线性精炼，输出直接喂给下一层。这样同一组 Per-Head FFN 同时服务稠密与序列，自然解决了 Co-Scaling 的参数分配问题。
+            第三段 <strong>Output Fusion</strong>（上式第二行）再次用逐头独立的 $\operatorname{SwiGLUFFN}_i$ 对融合了静态特征与条件化序列摘要的 $\mathbf{z}_i$ 做非线性精炼，输出直接喂给下一层。这样同一组 Per-Head FFN 同时服务稠密与序列，自然解决了 Co-Scaling 的参数分配问题。
           </p>
           <p>
-            为了在工业部署时启用 <strong>Request-Level Batching（RLB）</strong>，论文进一步提出 <strong>UI-MixFormer</strong>（图 2）：把非序列头按维度拆成 <i>N</i><sub>U</sub> 个用户头（绿）与 <i>N</i><sub>G</sub> 个物品头（红，约 1:1），对 <code>HeadMixing</code> 输出逐元素乘单向掩码 <span class="m">ℳ</span>（当 <span class="m"><i>i</i> &lt; <i>N</i><sub>U</sub></span> 且 <span class="m"><i>j</i> ≥ <i>N</i><sub>U</sub>·<i>D</i>/<i>N</i></span> 时置 0），切断 Item→User 泄漏而保留 User→Item 交互，从而让全部绿色用户侧模块（含序列编码与用户头 Cross-Attention）在单次请求内只算一次。
+            为了在工业部署时启用 <strong>Request-Level Batching（RLB）</strong>，论文进一步提出 <strong>UI-MixFormer</strong>（图 2）：把非序列头按维度拆成 $N_U$ 个用户头（绿）与 $N_G$ 个物品头（红，约 1:1），对 <code>HeadMixing</code> 输出逐元素乘单向掩码 $\mathcal{M}$（当 $i \lt N_U$ 且 $j \ge N_U \cdot D / N$ 时置 0），切断 Item→User 泄漏而保留 User→Item 交互，从而让全部绿色用户侧模块（含序列编码与用户头 Cross-Attention）在单次请求内只算一次。
           </p>
 
           <figure class="paper-fig fig-narrow">
@@ -855,7 +728,7 @@
               <img src="../images/unified-modeling/mixformer_decoupled.svg" alt="UI-MixFormer 用户-物品解耦架构 Figure 2" loading="lazy" />
             </div>
             <figcaption>
-              <strong>MixFormer Fig. 2</strong>：绿色为可请求级复用的用户侧计算（含历史序列与用户头 Cross-Attention），红色为每候选独立计算的物品侧计算；掩码 ℳ 阻断红→绿信息回流，同时保留绿→红特征交互。
+              <strong>MixFormer Fig. 2</strong>：绿色为可请求级复用的用户侧计算（含历史序列与用户头 Cross-Attention），红色为每候选独立计算的物品侧计算；掩码 $\mathcal{M}$ 阻断红→绿信息回流，同时保留绿→红特征交互。
             </figcaption>
           </figure>
 
@@ -870,15 +743,15 @@
 
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
-            将多域稀疏/低秩静态特征 <i>F</i> 与行为序列 <i>T</i> 朴素拼接进标准 Transformer 全层做全局自注意，静态域的低维与噪声特性会持续传染给行为序列，引发<strong>序列坍缩传播（SCP）</strong>，使序列表示的有效秩与互信息随层数急剧退化。
+            将多域稀疏/低秩静态特征 $F$ 与行为序列 $T$ 朴素拼接进标准 Transformer 全层做全局自注意，静态域的低维与噪声特性会持续传染给行为序列，引发<strong>序列坍缩传播（SCP）</strong>，使序列表示的有效秩与互信息随层数急剧退化。
           </div>
 
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
             为抑制 SCP：
             <ol>
-              <li><strong>BFTS 掩码调度</strong>：浅层需全视野完成全域交互，深层反而应收缩滑窗并彻底屏蔽静态列 <i>F</i>。</li>
-              <li><strong>NLIR 非线性门控</strong>：在注意力输出侧引入单侧乘法门控（<code>σ(G) ⊙ A</code>），打破线性低秩主导、恢复表示秩与互信息。</li>
+              <li><strong>BFTS 掩码调度</strong>：浅层需全视野完成全域交互，深层反而应收缩滑窗并彻底屏蔽静态列 $F$。</li>
+              <li><strong>NLIR 非线性门控</strong>：在注意力输出侧引入单侧乘法门控（$\sigma(\mathbf{G}) \odot \mathbf{A}$），打破线性低秩主导、恢复表示秩与互信息。</li>
             </ol>
           </div>
 
@@ -887,23 +760,19 @@
               <img src="../images/unified-modeling/tokenformer_arch.png" alt="TokenFormer 官方架构图 Figure 2" loading="lazy" />
             </div>
             <figcaption>
-              <strong>TokenFormer Fig. 2</strong>：左栏为 <strong>BFTS</strong> 掩码演进（底层 Full Causal → 上层 Shrink &amp; Discard，灰色列即彻底丢弃对 <i>F</i> 的注意）；中栏为同构 UIB 堆叠与双监督目标（NTP + BCE）；右栏放大单个 <strong>UIB</strong>（多出 Gate 投影 <b>G</b> 与 NLIR 非线性乘法门控 <code>⊙</code>）。
+              <strong>TokenFormer Fig. 2</strong>：左栏为 <strong>BFTS</strong> 掩码演进（底层 Full Causal → 上层 Shrink &amp; Discard，灰色列即彻底丢弃对 $F$ 的注意）；中栏为同构 UIB 堆叠与双监督目标（NTP + BCE）；右栏放大单个 <strong>UIB</strong>（多出 Gate 投影 $\mathbf{G}$ 与 NLIR 非线性乘法门控 $\odot$）。
             </figcaption>
           </figure>
 
           <p>
-            图 2 中栏底部把多域静态特征 <span class="m">ℱ</span>（<i>M</i> 个）、历史行为 <span class="m">𝒯</span>（含 action 时按 <code>item, action</code> 交错共 2<i>T</i> 个）和候选目标 <span class="m">𝒱</span>（<i>K</i> 个）用 <code>&lt;sep&gt;</code> 拼成一条全同构单流 <span class="m">[ℱ, sep, 𝒯, sep, 𝒱]</span>。它去掉了显式 Type Embedding，改用<strong>类型感知 RoPE 位置索引</strong>：所有静态域共享 <span class="m"><i>p</i><sub>i</sub>=0</span>（保持置换不变），行为按时序赋 <span class="m">pos(<i>x</i><sub>i</sub>)</span>，候选目标共享 <span class="m"><i>S</i><sub>L</sub>+1</span>。
+            图 2 中栏底部把多域静态特征 $\mathcal{F}$（$M$ 个）、历史行为 $\mathcal{T}$（含 action 时按 <code>item, action</code> 交错共 $2T$ 个）和候选目标 $\mathcal{V}$（$K$ 个）用 <code>&lt;sep&gt;</code> 拼成一条全同构单流 $[\mathcal{F}, \text{sep}, \mathcal{T}, \text{sep}, \mathcal{V}]$。它去掉了显式 Type Embedding，改用<strong>类型感知 RoPE 位置索引</strong>：所有静态域共享 $p_i = 0$（保持置换不变），行为按时序赋 $\operatorname{pos}(x_i)$，候选目标共享 $S_L + 1$。
           </p>
           <p>
-            整条流经过 <i>L</i> 层<strong>全共享权重</strong>的 <strong>UIB（Unified Interaction Block，右栏）</strong>：输入先过 Norm，然后比标准 Transformer 多投影一路门控向量，并行产出 <strong><code>G, V, Q, K</code></strong>；对 <code>Q, K</code> 施加 RoPE 并叠加上层专属掩码 <span class="m">ℳ<sup>(l)</sup><sub>BFTS</sub></span> 算出注意力输出 <span class="m"><b>A</b><sup>(l)</sup></span> 后，通过 <strong>NLIR 单侧 Sigmoid 乘法门控</strong>做非线性调制并加残差，再接 <strong>RMSNorm + SwiGLU FFN + 残差</strong> 输出 <span class="m"><b>X</b><sup>(l+1)</sup></span>：
+            整条流经过 $L$ 层<strong>全共享权重</strong>的 <strong>UIB（Unified Interaction Block，右栏）</strong>：输入先过 Norm，然后比标准 Transformer 多投影一路门控向量，并行产出 $\mathbf{G}, \mathbf{V}, \mathbf{Q}, \mathbf{K}$；对 $\mathbf{Q}, \mathbf{K}$ 施加 RoPE 并叠加上层专属掩码 $\mathcal{M}_{\mathrm{BFTS}}^{(l)}$ 算出注意力输出 $\mathbf{A}^{(l)}$ 后，通过 <strong>NLIR 单侧 Sigmoid 乘法门控</strong>做非线性调制并加残差，再接 <strong>RMSNorm + SwiGLU FFN + 残差</strong> 输出 $\mathbf{X}^{(l+1)}$：
           </p>
-          <div class="eq-box">
-            <div class="eq-body">
-              <b>I</b><sup>(<i>l</i>)</sup> = <b>X</b><sup>(<i>l</i>)</sup> + <i>σ</i>(<b>X</b><sup>(<i>l</i>)</sup><b>W</b><sub><i>g</i></sub><sup>(<i>l</i>)</sup>) ⊙ <b>A</b><sup>(<i>l</i>)</sup>
-            </div>
-          </div>
+          $$\mathbf{I}^{(l)} = \mathbf{X}^{(l)} + \sigma\!\left(\mathbf{X}^{(l)}\mathbf{W}_g^{(l)}\right) \odot \mathbf{A}^{(l)}$$
           <p>
-            跨层的核心在于左栏的 <strong>BFTS（Bottom-Full-Top-Sliding）掩码调度</strong>：前 <span class="m"><i>l</i><sub>f</sub></span> 个浅层使用 <strong>Full Causal Mask</strong>，一次性完成 <span class="m">ℱ, 𝒯, 𝒱</span> 之间全部 6 类交互；进入深层（<span class="m"><i>l</i> &gt; <i>l</i><sub>f</sub></span>）后切换为 <strong>Shrink &amp; Discard</strong>——一方面把因果滑动窗口宽度 <span class="m"><i>w</i><sub>l</sub></span> 逐层收缩以聚焦局部短期行为，另一方面直接把前 <i>M</i> 个静态特征列 <span class="m">ℱ</span> 的注意力 mask 为 <span class="m">−∞</span>（图中左侧灰色 <code>Discard</code> 列），阻断 SCP 向深层传播。
+            跨层的核心在于左栏的 <strong>BFTS（Bottom-Full-Top-Sliding）掩码调度</strong>：前 $l_f$ 个浅层使用 <strong>Full Causal Mask</strong>，一次性完成 $\mathcal{F}, \mathcal{T}, \mathcal{V}$ 之间全部 6 类交互；进入深层（$l \gt l_f$）后切换为 <strong>Shrink &amp; Discard</strong>——一方面把因果滑动窗口宽度 $w_l$ 逐层收缩以聚焦局部短期行为，另一方面直接把前 $M$ 个静态特征列 $\mathcal{F}$ 的注意力 mask 为 $-\infty$（图中左侧灰色 <code>Discard</code> 列），阻断 SCP 向深层传播。
           </p>
           <p>
             顶部只需切换监督位置集合，就能在同一主干下同时兼容 <strong>User-Centric（NTP loss）</strong> 与 <strong>New Impression Only（BCE/CE loss）</strong> 两种训练范式。
@@ -922,14 +791,14 @@
             <strong class="m-tag">Motivation：</strong>
             工业长历史面临<strong>分辨率–复杂度困境</strong>：
             <ol>
-              <li>全量自注意（含 V1 浅层）仍为 <span class="m">O(<i>N</i><sup>2</sup>)</span>，超长历史难以扩展。</li>
+              <li>全量自注意（含 V1 浅层）仍为 $O(N^2)$，超长历史难以扩展。</li>
               <li>OneTrans 逐层裁切早期行为 Query、HyFormer / MixFormer 将历史压缩进少量 Query 状态，都会在深层或读出阶段损失单条历史事件的细粒度信息。</li>
             </ol>
           </div>
 
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
-            打破超长历史<strong>分辨率–复杂度困境</strong>的关键在于<strong>将「表示分辨率」与「交互密度」显式解耦</strong>：不必为降算力而把历史池化成少数 Query 或裁掉早期行为；将全分辨率行为 <b>S</b> 切进局部组并逐层<strong>无损两两合并</strong>，再用紧致的 <strong>NS Fusion</strong> 与 <strong>Global Sync（中继 <b>G</b> + 读出 <b>O</b>）</strong> 负责跨组全局通信，即可在线性复杂度下让末端预测直连每一条历史事件。
+            打破超长历史<strong>分辨率–复杂度困境</strong>的关键在于<strong>将「表示分辨率」与「交互密度」显式解耦</strong>：不必为降算力而把历史池化成少数 Query 或裁掉早期行为；将全分辨率行为 $\mathbf{S}$ 切进局部组并逐层<strong>无损两两合并</strong>，再用紧致的 <strong>NS Fusion</strong> 与 <strong>Global Sync（中继 $\mathbf{G}$ + 读出 $\mathbf{O}$）</strong> 负责跨组全局通信，即可在线性复杂度下让末端预测直连每一条历史事件。
           </div>
 
           <figure class="paper-fig">
@@ -942,30 +811,28 @@
           </figure>
 
           <p>
-            图 1 全程维护<strong>数量恒定、永不池化丢弃</strong>的四类 <span class="m"><i>d</i></span> 维 token：<strong>行为序列 <b>S</b></strong>（每条有效事件 1 个独立 token，同时带用于分组的布局索引 <span class="m"><i>p</i><sub>j</sub></span> 和用于 RoPE 的域内时序索引 <span class="m"><i>r</i><sub>j</sub></span>）、<strong>非序列 <b>N</b></strong>（将 <i>f</i> 个域各自沿通道切 <span class="m"><i>n</i><sub>N</sub></span> 份并跨全域拼接同号切片，经共享投影加独立 <code>PFFN</code> 残差，确保每个 <b>N</b> token 都含全域信息），以及两组可学习向量——负责局部↔全局传话的<strong>中继 <b>G</b></strong> 与负责累积预测表征的<strong>读出 <b>O</b></strong>。
+            图 1 全程维护<strong>数量恒定、永不池化丢弃</strong>的四类 $d$ 维 token：<strong>行为序列 $\mathbf{S}$</strong>（每条有效事件 1 个独立 token，同时带用于分组的布局索引 $p_j$ 和用于 RoPE 的域内时序索引 $r_j$）、<strong>非序列 $\mathbf{N}$</strong>（将 $f$ 个域各自沿通道切 $n_N$ 份并跨全域拼接同号切片，经共享投影加独立 <code>PFFN</code> 残差，确保每个 $\mathbf{N}$ token 都含全域信息），以及两组可学习向量——负责局部↔全局传话的<strong>中继 $\mathbf{G}$</strong> 与负责累积预测表征的<strong>读出 $\mathbf{O}$</strong>。
           </p>
           <p>
-            进入第 <i>ℓ</i> 层（图 1(b)），先按 <span class="m"><i>p</i><sub>j</sub></span> 把历史均分为 <span class="m"><i>b</i><sub>ℓ</sub></span> 个连续区间，并把 <b>N</b>、<b>G</b> 也均分塞进各组形成 <span class="m"><b>A</b><sub><i>i</i></sub> = [<b>S</b><sub><i>i</i></sub>; <b>N</b><sub><i>i</i></sub>; <b>G</b><sub><i>i</i></sub>]</span>。组内执行<strong>双向、带输出门控的 Local Group Attention + FFN</strong>（同层各组共享权重；RoPE 仅施加于 <b>S</b><sub><i>i</i></sub> 的 Q/K），单层局部开销受限于最大组长 <span class="m"><i>m</i><sub>ℓ</sub></span>，为线性 <span class="m">O(<i>d</i>·<i>m</i><sub>ℓ</sub>·<i>N</i>)</span>（均衡时 <span class="m">O(<i>dN</i><sup>2</sup>/<i>b</i><sub>ℓ</sub>)</span>）。
+            进入第 $\ell$ 层（图 1(b)），先按 $p_j$ 把历史均分为 $b_\ell$ 个连续区间，并把 $\mathbf{N}$、$\mathbf{G}$ 也均分塞进各组形成 $\mathbf{A}_i = [\mathbf{S}_i;\, \mathbf{N}_i;\, \mathbf{G}_i]$。组内执行<strong>双向、带输出门控的 Local Group Attention + FFN</strong>（同层各组共享权重；RoPE 仅施加于 $\mathbf{S}_i$ 的 Q/K），单层局部开销受限于最大组长 $m_\ell$，为线性 $O(d \cdot m_\ell \cdot N)$（均衡时 $O(dN^2 / b_\ell)$）。
           </p>
           <p>
-            拼回 <span class="m"><b>S̄</b>, <b>N̄</b>, <b>Ḡ</b></span> 后，三类 token 并行分流：
+            拼回 $\bar{\mathbf{S}}, \bar{\mathbf{N}}, \bar{\mathbf{G}}$ 后，三类 token 并行分流：
           </p>
           <ul>
-            <li><strong>行为侧</strong>：<span class="m"><b>S</b><sup>+</sup> = <b>S̄</b></span> 原样保留，不做压缩。</li>
-            <li><strong>非序列侧（NS Fusion）</strong>：先沿 token 轴把旧新拼接 <span class="m">[<b>N</b>; <b>N̄</b>]</span> 线性压回 <span class="m"><i>n</i><sub>N</sub></span> 个，再做一次 RankMixer 式无参通道重排 <code>TM</code> 加残差得 <b>N</b><sup>+</sup>，供下一层重新分发。</li>
-            <li><strong>全局侧（Global Sync）</strong>：对紧致的 <span class="m">[<b>Ḡ</b>; <b>O</b>]</span> 做带门控 Self-Attention + FFN，让 <b>G</b><sup>+</sup> 把全局趋势带回局部组、<b>O</b><sup>+</sup> 持续汇总全局语义。</li>
+            <li><strong>行为侧</strong>：$\mathbf{S}^+ = \bar{\mathbf{S}}$ 原样保留，不做压缩。</li>
+            <li><strong>非序列侧（NS Fusion）</strong>：先沿 token 轴把旧新拼接 $[\mathbf{N};\, \bar{\mathbf{N}}]$ 线性压回 $n_N$ 个，再做一次 RankMixer 式无参通道重排 <code>TM</code> 加残差得 $\mathbf{N}^+$，供下一层重新分发。</li>
+            <li><strong>全局侧（Global Sync）</strong>：对紧致的 $[\bar{\mathbf{G}};\, \mathbf{O}]$ 做带门控 Self-Attention + FFN，让 $\mathbf{G}^+$ 把全局趋势带回局部组、$\mathbf{O}^+$ 持续汇总全局语义。</li>
           </ul>
           <p>
-            随深度增加，<strong>Hierarchical Group Merging</strong> 将相邻两组两两合并（如 <span class="m"><i>b</i><sub>ℓ+1</sub> = <i>b</i><sub>ℓ</sub>/2</span>），直接扩大组内直接交互视野而不压缩任何单个行为。走完 <i>L</i> 层后（图 1(a) 顶部），<strong>Full-Resolution Readout</strong> 用 <span class="m"><b>O</b><sup>(L)</sup></span> 作 Query，对<strong>完整未压缩的全量 token</strong> 做带门控 Cross-Attention（仅 <b>S</b><sup>(L)</sup> 的 Key 加 RoPE），再过 token-specific 残差 FFN 与 RMSNorm 输出多任务预测：
+            随深度增加，<strong>Hierarchical Group Merging</strong> 将相邻两组两两合并（如 $b_{\ell+1} = b_\ell / 2$），直接扩大组内直接交互视野而不压缩任何单个行为。走完 $L$ 层后（图 1(a) 顶部），<strong>Full-Resolution Readout</strong> 用 $\mathbf{O}^{(L)}$ 作 Query，对<strong>完整未压缩的全量 token</strong> 做带门控 Cross-Attention（仅 $\mathbf{S}^{(L)}$ 的 Key 加 RoPE），再过 token-specific 残差 FFN 与 RMSNorm 输出多任务预测：
           </p>
-          <div class="eq-box">
-            <div class="eq-body">
-              <b>Z</b> = CrossAttn( <b>O</b><sup>(<i>L</i>)</sup> ; [<b>S</b><sup>(<i>L</i>)</sup>; <b>N</b><sup>(<i>L</i>)</sup>; <b>G</b><sup>(<i>L</i>)</sup>; <b>O</b><sup>(<i>L</i>)</sup>] ) , &nbsp;&nbsp;
-              <i>ŷ</i><sub><i>k</i></sub> = Head<sub><i>k</i></sub>( vec(FFN(<b>Z</b>)) )
-            </div>
-          </div>
+          $$\begin{aligned}
+          \mathbf{Z} &= \operatorname{CrossAttn}\!\left(\mathbf{O}^{(L)} \,;\, [\mathbf{S}^{(L)};\, \mathbf{N}^{(L)};\, \mathbf{G}^{(L)};\, \mathbf{O}^{(L)}]\right) \\[6pt]
+          \hat{y}_k &= \operatorname{Head}_k\!\left(\operatorname{vec}(\operatorname{FFN}(\mathbf{Z}))\right)
+          \end{aligned}$$
           <p>
-            读出阶段复杂度仅 <span class="m">O(<i>d</i>·<i>n</i><sub>O</sub>·(<i>N</i>+<i>n</i><sub>O</sub>))</span>。在 TAAC 2026 上它仅用 MixFormer 19.5% 的前向 FLOPs（3.86 vs. 19.75）拿到最高 AUC（0.8221），在微信视频号广告十亿参数线上 A/B 中取得 <strong>+2.33% GMV</strong>。
+            读出阶段复杂度仅 $O(d \cdot n_O \cdot (N + n_O))$。在 TAAC 2026 上它仅用 MixFormer 19.5% 的前向 FLOPs（3.86 vs. 19.75）拿到最高 AUC（0.8221），在微信视频号广告十亿参数线上 A/B 中取得 <strong>+2.33% GMV</strong>。
           </p>
 
           <!-- ==================== 第三部分：速记小结 ==================== -->
@@ -974,7 +841,7 @@
             <li><strong>想最大程度复用 LLM 基础设施（FlashAttention / 跨请求增量 KV Cache）且 FLOPs 极低</strong> → <strong>OneTrans</strong>（单流因果 + 混合参数 + 金字塔）。</li>
             <li><strong>业务有多条特征空间异构的长序列，且线上推理延迟卡得很死</strong> → <strong>HyFormer</strong>（各序列独立 Query 解码 + RankMixer Boosting；TAAC 推理延迟最低 131 μs）。</li>
             <li><strong>已有高质量预训练多模态内容向量，且需要高频热启新增特征</strong> → <strong>EST</strong>（逐特征独立 Tokenizer + LCA + 零参数 Top-K CSA + 稀疏重置多 epoch 训练）。</li>
-            <li><strong>关注“稠密特征容量 × 序列长度”协同 Scaling 且已落地 RLB 请求级批处理</strong> → <strong>MixFormer / UI-MixFormer</strong>（Head 一一对齐 + 单向解耦掩码 ℳ）。</li>
+            <li><strong>关注“稠密特征容量 × 序列长度”协同 Scaling 且已落地 RLB 请求级批处理</strong> → <strong>MixFormer / UI-MixFormer</strong>（Head 一一对齐 + 单向解耦掩码 $\mathcal{M}$）。</li>
             <li><strong>探索单流同构生成式/统一范式（兼顾 NTP + BCE），遇到表示秩坍缩</strong> → <strong>TokenFormer</strong>（BFTS 丢弃深层静态列 + NLIR 门控）。</li>
             <li><strong>超长历史、多域行为不均衡，希望在不爆显存的前提下无损直达每条历史事件</strong> → <strong>TokenFormer V2</strong>（全分辨率 S + 层次组合并 + NS Fusion / Global Sync）。</li>
           </ul>
@@ -982,6 +849,8 @@
       </div>
     </main>
 
+    <script src="../assets/katex/katex.min.js"></script>
+    <script src="../assets/katex/auto-render.min.js"></script>
     <script src="./notes.js"></script>
     <script src="../assets/app.js"></script>
   </body>

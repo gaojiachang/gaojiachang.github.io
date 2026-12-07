@@ -672,6 +672,31 @@ html[data-theme="dark"] .note-row-title b {
   color: var(--text-muted);
 }
 
+/* KaTeX math typography */
+.prose .katex {
+  font-size: 1.03em;
+}
+
+.prose .katex-display {
+  margin: 14px 0 18px;
+  padding: 4px 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  color: var(--text-strong);
+}
+
+.prose .katex-display > .katex {
+  font-size: 1.06em;
+}
+
+.prose .motive-box .katex {
+  font-size: 1.01em;
+}
+
+.prose figcaption .katex {
+  font-size: 1.02em;
+}
+
 @media (max-width: 980px) {
   .note-shell.has-toc {
     display: block;
