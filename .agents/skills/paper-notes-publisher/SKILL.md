@@ -1,0 +1,122 @@
+---
+name: paper-notes-publisher
+description: >-
+  Generate comparative academic paper reading notes as zero-build static HTML
+  for this site (notes/<slug>.html), download official paper figures, register
+  entries in notes/notes.js, verify KaTeX math and HTML integrity, publish to
+  origin/main, and output a standalone Xiaohongshu post body. Use whenever the
+  user provides a note title and a set of papers (arXiv links/IDs, titles,
+  PDFs, or screenshots) to produce a new paper reading note and Xiaohongshu copy.
+---
+
+# Paper Notes Publisher
+
+Turn a user-supplied **title** (optional `**emphasized**` spans) and **paper list** (arXiv IDs/URLs, titles, local PDFs, or Zotero screenshots) into:
+1. Official diagrams saved under `images/<slug>/`
+2. A minimal static HTML note at `notes/<slug>.html` (following [html-template.md](./references/html-template.md))
+3. A registry entry prepended to `notes/notes.js`
+4. A validated Git commit pushed to `origin/main` (auto-deployed to `gh-pages`)
+5. **Only the Xiaohongshu post body** (no candidate title list, no extra tips)
+
+## Workflow
+
+### 1. Gather Ground-Truth Sources (No Fabrication)
+- Resolve every paper's exact title, arXiv ID/version, affiliation/venue, and date.
+- Download full text from `https://arxiv.org/html/<id>` (fallback: PDF/LaTeX source) into the conversation's scratch directory (never commit raw scratch text to the repo).
+- Never invent mechanisms, equations, symbols, ablation numbers, or online metrics.
+
+### 2. Fetch & Verify Official Architecture Diagrams
+- Save official architecture diagrams into `images/<slug>/` with clean filenames (e.g., `<paper>_arch.svg`).
+- Prefer **self-contained vector `.svg`** (verify valid `viewBox`, zero external `<image>` links, zero `<foreignObject>`); otherwise use high-resolution `.png`.
+- Wrap every `<img>` in `<figure class="paper-fig"><div class="fig-canvas"><img ... loading="lazy" /></div><figcaption>...</figcaption></figure>` so dark mode preserves crisp white diagram backgrounds. Use `.fig-narrow` for secondary/narrow diagrams.
+- **Caption rule**: Format strictly as `<strong>Paper Fig. X</strong>：简明说明`.
+  - **NEVER** include `点击放大` (zoom works silently on click).
+  - **NEVER** include `(arXiv:xxxx)` or `, arXiv:xxxx` in captions (arXiv link belongs only once in `.paper-meta`).
+
+### 3. Author `notes/<slug>.html`
+Copy the clean skeleton from [html-template.md](./references/html-template.md) and follow this **exact section order**:
+
+1. **Title (`<h1 class="note-title">`)**: Convert user's `**keyword**` spans to `<span class="title-em">keyword</span>`.
+2. **Lead paragraph**: One short, direct paragraph (legacy paradigm evolution → what this batch of papers addresses).
+   - **NO** empty hype clauses (e.g., “把 Scaling Law 跑通到线上低延迟场景”).
+   - **NO** `.lead-meta` line and **NO** overview `.paper-chip` card grids.
+   - Optional: 1 overview paradigm comparison figure immediately after the lead paragraph.
+3. **`一、横向对比`** (`<h2 id="comparison" data-toc-text="一、横向对比">`):
+   - Keep **ONLY** two subsections:
+     - `（1）N 篇论文的共同相同点` (`<ul>` bullets)
+     - `（2）分组相同点：按架构范式划分为 X 大流派` (`.group-grid` of `.group-card`s)
+   - **DO NOT ADD**: `a. 相同点` wrapper headings, `b. 不同点` / core innovation cards, cross-cutting mechanism groups, giant comparison tables, or benchmark tables.
+4. **`二、逐篇精读`** (`<h2 id="deep-dive" data-toc-text="二、逐篇精读">`):
+   - For each paper, use this exact sequence:
+     1. `<h3 id="<paper>" data-toc-text="k. PaperName">k. PaperName</h3>`
+     2. `<p class="paper-fulltitle">Full English Paper Title</p>`
+     3. `<div class="paper-meta">` with **3 short `.meta-pill`s** (org/venue, clickable arXiv link, short core-idea tag — keep each brief enough to stay single-line in 640px screenshot export).
+     4. **`Motivation：` strip** (`.motive-box`, `<strong class="m-tag">Motivation：</strong>` — always English `Motivation：`, never `动机：` or `a. 动机：`).
+     5. **`Insight：` strip** (`.motive-box`, `<strong class="m-tag">Insight：</strong>`, directly below `Motivation：` with `-8px` top margin; must complement `Motivation：` without repeating its opening sentence).
+     6. Official architecture `<figure class="paper-fig">` — **NO** `模型结构` / `b. 模型结构精读（对照 Figure ...）` subheading before the figure, and **NO** dashed `.flow-strip` pill flowchart underneath.
+     7. **Architecture prose** (main focus): Trace straight across the official figure (input tokenization → inside the Block / each part → cross-layer flow & serving reuse).
+5. **STOP after the last paper.**
+   - **DO NOT ADD** a `三、演进脉络与选型速记` / summary / cheatsheet section at the end.
+
+### 4. Writing Style & Pitfalls Checklist
+- **Flowing concise prose, zero AI card boxes**: Never split model architecture with `.part-card`, `.block-parts`, `.takeaway-box`, bordered boxes, or divider lines. Use tight, cohesive 3–4 line paragraphs (`<p>`).
+- **Focus on architecture, drop noise**: Omit peripheral training tricks (e.g., multi-epoch parameter resets) and trailing benchmark/A/B score dumps (FLOPs/AUC/GMV lines) unless a single compact number directly proves a point inside `Insight`.
+- **Break lines wherever items are parallel**:
+  - Inside `Motivation：` / `Insight：`, if there are **2+ parallel points**, use a compact `<ol><li>...</li></ol>`. **Never** cram inline `① ...；② ...；③ ...` into one paragraph. Keep single-sentence boxes inline.
+  - Split long architecture paragraphs at logical transitions (e.g., mask / pyramid / KV cache; or 3-way parallel split using a clean borderless `<ul>`).
+- **Avoid opaque jargon**: Briefly explain domain shorthand inline when first referenced (e.g., candidate-specific subsequences retrieved by SIM rather than bare `如 SIM`).
+- **No template filler**: Never write `（对照原图拆解 Block）` or numbered tutorial prefixes like `a.` / `b.`.
+- **Keep screenshot export compatible**: Leave `<body class="note-page" data-active="notes" data-root="../">` and place direct blocks inside `<article class="prose">` so [export-shots.js](../../../assets/export-shots.js) paginates whole paragraphs, whole figures, and whole formulas cleanly into ~3:4 PNGs. Do not hand-write a navbar or footer (`assets/app.js` injects navbar, TOC, reading progress, search, 2-state theme toggle, image zoom, and the `导出截图` camera button automatically).
+
+### 5. KaTeX Math Rules (Local Self-Hosted)
+- Load `../assets/katex/katex.min.css` before `../assets/style.css`, and load `katex.min.js` + `auto-render.min.js` right before `../assets/app.js`.
+- Write **all math in standard LaTeX** (`$...$` inline, `$$...$$` display). Never hand-roll `<i>`, `<b>`, `<sub>`, `<sup>`, `.frac`, or `.cases` for math.
+- In HTML text nodes, write `\lt` and `\gt` instead of raw `<` / `>` inside LaTeX to avoid HTML tag misparsing.
+- **Multi-step sequential equations MUST use multi-line alignment**:
+  ```latex
+  $$\begin{aligned}
+  \mathbf{z}_i &= \dots \\[6pt]
+  \mathbf{o}_i &= \dots
+  \end{aligned}$$
+  ```
+  Never place step 1 and step 2 on the same line separated by `, \qquad`. Reference them as “上式第一行 / 第二行” (not “上式右半”).
+- Use display `$$...$$` selectively for core Block equations; keep trivial indexing/pooling descriptions inline.
+
+### 6. Register in `notes/notes.js`
+Prepend a new object to `window.NOTES`:
+- `title`: plain text without markup (for search indexing)
+- `titleHtml`: optional HTML wrapping emphasized phrases in `<strong>...</strong>` (for bold black highlight on `/notes/`)
+- `file`: `"<slug>.html"`
+- `createdAt`: local timestamp `"YYYY-MM-DD HH:mm"` (used by the `/notes/` time sort tab)
+- `keywords`: space-separated paper names and Chinese/English domain terms
+
+### 7. Validate & Publish
+Note for Windows PowerShell 5.1: use `;` + `$LASTEXITCODE` (never `&&`/`||`), here-strings `@' ... '@ | python -` (never `<< 'EOF'`), and `npm.cmd`.
+
+Run all checks before committing:
+1. `node --check notes/notes.js`
+2. **Strict KaTeX check** via local `./assets/katex/katex.min.js`: parse every `$$...$$` and `$...$` inside `<article class="prose">` (excluding `<code>`/`<pre>`) with `katex.renderToString(tex, { displayMode, throwOnError: true, strict: "error" })` — require **0 errors, 0 unclosed delimiters**.
+3. **HTML & style hygiene check** via Python `HTMLParser` + regex:
+   - Balanced tags (0 errors, 0 unclosed non-void tags).
+   - Zero legacy math tags (`class="m"`, `class="eq-box"`, `<i>`, `<b>`, `<sub>`, `<sup>`) inside `<article class="prose">`.
+   - Zero forbidden elements/strings (`part-card`, `block-parts`, `flow-strip`, `takeaway-box`, `zoom-hint`, `点击放大`, `对照原图`, `<p><strong>模型结构</strong></p>`, inline `①②③④⑤`, `arXiv` inside `<figcaption>`).
+   - `Motivation：` and `Insight：` strips strictly alternate in pairs (`["Motivation：", "Insight："] * N`).
+   - Every `<img src="../images/...">` resolves to an existing file on disk.
+   - Optionally start `python -m http.server` briefly to visually spot-check rendered formulas, diagrams, and dark mode if any layout is unusual.
+4. **Safe Git commit & push**:
+   - Explicitly stage **only** the note's files: `git add notes/<slug>.html notes/notes.js images/<slug>`.
+   - **NEVER** run `git add -A` or `git add .` (avoid sweeping up unstaged user edits such as `index.html`).
+   - Commit and `git push origin main`.
+
+### 8. Output Xiaohongshu Post Body (Body ONLY)
+In the final reply (after a brief factual confirmation of the committed note & live URL `https://gaojiachang.github.io/notes/<slug>.html`):
+- Output **ONLY the Xiaohongshu body text** — do **not** output a list of candidate titles, subtitle options, or posting tips unless explicitly requested.
+- Tone: authentic, crisp, high information density for ML/RecSys engineers & grad students (strong opening hook grounded in real technical shift, zero exaggerated hype or fabricated metrics).
+- Structure:
+  1. 1–2 line pain-point / industry-trend hook
+  2. Brief framing (how many papers, what is included: Motivation / 核心 Insight / 原图 / 公式)
+  3. Numbered emoji lines (`1️⃣` `2️⃣` `3️⃣`…) listing the grouped paradigms & exact papers
+  4. 1–2 line keyword roundup + bookmark cue (`📌`)
+  5. 1 short open discussion question for comments (`👉`)
+  6. 8–10 targeted `#hashtags`
+- Do **not** put bare external URLs inside the Xiaohongshu body text (avoids platform reach throttling).
