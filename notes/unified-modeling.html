@@ -395,6 +395,24 @@
         white-space: nowrap;
       }
 
+      .eq-lines {
+        display: inline-grid;
+        grid-template-columns: auto auto auto;
+        gap: 3px 8px;
+        text-align: left;
+        align-items: baseline;
+      }
+
+      .eq-lines .eq-lhs {
+        text-align: right;
+      }
+
+      .eq-lines .eq-note {
+        color: var(--text-muted);
+        font-size: 0.82em;
+        padding-left: 12px;
+      }
+
       .eq-num {
         font-size: 0.78rem;
         color: var(--text-muted);
@@ -754,13 +772,28 @@
             </div>
           </div>
           <p>
-            右侧 <strong>CSA（Content Sparse Attention）</strong> 是<strong>零可训练参数、全层复用</strong>的稀疏聚合模块。为维持用户-候选解耦，<span class="m"><b>B</b><sub>u</sub></span> 与 <span class="m"><b>B</b><sub>c</sub></span> 各自独立计算冻结内容向量的余弦相似度矩阵 <span class="m"><b>G</b><sub>γ</sub> = <b>M</b><sub>γ</sub><b>M</b><sub>γ</sub><sup>⊤</sup></span>，行级取 <strong>Top-K（固定 K=5）</strong> 最相似历史索引及权重，直接 <code>Gather</code> 对应的 ID 行为向量做加权求和（<span class="m">O(<i>L</i><sub>γ</sub><i>Kd</i>)</span>），用多模态语义先验引导 ID 表征交互。
+            右侧 <strong>CSA（Content Sparse Attention）</strong> 是<strong>零可训练参数、全层复用</strong>的稀疏聚合模块。为维持用户-候选解耦，<span class="m"><b>B</b><sub>u</sub></span> 与 <span class="m"><b>B</b><sub>c</sub></span>（记 <span class="m"><i>γ</i> ∈ {u, c}</span>）各自独立计算归一化冻结内容向量的余弦相似度矩阵 <span class="m"><b>G</b><sub><i>γ</i></sub> = <b>M</b><sub><i>γ</i></sub><b>M</b><sub><i>γ</i></sub><sup>⊤</sup> ∈ ℝ<sup><i>L</i><sub><i>γ</i></sub>×<i>L</i><sub><i>γ</i></sub></sup></span>，行级取 <strong>Top-K（固定 K=5）</strong> 最相似历史索引及权重，直接 <code>Gather</code> 对应的 ID 行为向量做加权求和（<span class="m">O(<i>L</i><sub><i>γ</i></sub><i>Kd</i>)</span>），用多模态语义先验引导 ID 表征交互：
           </p>
+          <div class="eq-box">
+            <div class="eq-body">
+              <span class="eq-lines">
+                <span class="eq-lhs"><b>Ω</b><sub><i>γ</i></sub>, <b>E</b><sub><i>γ</i></sub></span>
+                <span>= TopK(<b>G</b><sub><i>γ</i></sub>, <i>K</i>)</span>
+                <span class="eq-note"><i>L</i><sub><i>γ</i></sub>×<i>K</i>（行级 Top-<i>K</i> 索引与相似度权重）</span>
+                <span class="eq-lhs"><b>B</b><sub><i>γ</i></sub><sup>gth</sup></span>
+                <span>= Gather(<b>B</b><sub><i>γ</i></sub>, <b>Ω</b><sub><i>γ</i></sub>)</span>
+                <span class="eq-note"><i>L</i><sub><i>γ</i></sub>×<i>K</i>×<i>d</i>（即 <b>B</b><sub><i>γ</i></sub><sup>gth</sup>[<i>i</i>, <i>k</i>] = <b>B</b><sub><i>γ</i></sub>[<b>Ω</b><sub><i>γ</i></sub>[<i>i</i>, <i>k</i>]]）</span>
+                <span class="eq-lhs"><b>O</b><sub><b>B</b><sub><i>γ</i></sub></sub></span>
+                <span>= Sum(<b>B</b><sub><i>γ</i></sub><sup>gth</sup> ⊙ Unsqueeze(<b>E</b><sub><i>γ</i></sub>, −1), axis=1)</span>
+                <span class="eq-note"><i>L</i><sub><i>γ</i></sub>×<i>d</i>（沿 <i>K</i> 维加权求和）</span>
+                <span class="eq-lhs"><b>O</b><sub><b>B</b><sub><i>γ</i></sub></sub>[<i>i</i>]</span>
+                <span>= ∑<sub><i>k</i>=1..<i>K</i></sub> <b>E</b><sub><i>γ</i></sub>[<i>i</i>, <i>k</i>] · <b>B</b><sub><i>γ</i></sub>[<b>Ω</b><sub><i>γ</i></sub>[<i>i</i>, <i>k</i>]]</span>
+                <span class="eq-note">（等价的逐位置写法）</span>
+              </span>
+            </div>
+          </div>
           <p>
             两条分支各自加残差、过 RMSNorm 后，<b>N</b> 走独立的 <code>PerToken-FFN</code>，<b>B</b> 走共享的 <code>Shared-FFN</code>（SwiGLU）再加残差。堆叠 <i>S</i> 层后将 <span class="m">[<b>N</b><sup>(S)</sup>, Mean(<b>B</b><sup>(S)</sup>)]</span> 拼入 MLP 输出 CTR。
-          </p>
-          <p>
-            训练时为缓解单轮过拟合，先用线上老模型热启稀疏参数 <span class="m"><b>θ</b><sub>s</sub><sup>(0)</sup></span>，此后每个 epoch <strong>重置稀疏参数回 <span class="m"><b>θ</b><sub>s</sub><sup>(0)</sup></span>、仅延续稠密参数</strong>（额外 +0.44% GAUC）。
           </p>
 
           <!-- 4. MixFormer -->
