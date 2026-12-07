@@ -585,7 +585,7 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">动机：</strong>
+            <strong class="m-tag">Motivation：</strong>
             序列建模（如 LONGER）与特征交互（如 Wukong、RankMixer）各自 Scaling 都有效，但工业系统仍采用两段式 <em>Encode-then-Interaction</em> 流水线，阻碍双向信息交换，且执行图碎片化、难以统一扩展或复用 LLM 推理优化（如 KV Cache、FlashAttention）。
           </div>
 
@@ -633,7 +633,7 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">动机：</strong>
+            <strong class="m-tag">Motivation：</strong>
             传统 <code>LONGER → RankMixer</code> 串联让序列建模与特征交叉脱节；而像 MTGR / OneTrans 那样直接把全部非序列特征当 Query 会拖慢线上推理，强行拼接多条异构行为序列也会损害各自语义，纯 Transformer 做特征交叉在大规模 LRM 中也不如 MLP-Mixer 高效。
           </div>
 
@@ -680,7 +680,7 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">动机：</strong>
+            <strong class="m-tag">Motivation：</strong>
             传统 CTR 模型为控算力过早聚合用户行为，造成信息瓶颈阻碍 token 级 Scaling；而直接套用全量稠密自注意力存在大量低秩冗余计算，直接拼接预训练多模态向量又容易与离散 ID Embedding 联合优化不稳定。
           </div>
 
@@ -723,7 +723,7 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">动机：</strong>
+            <strong class="m-tag">Motivation：</strong>
             现有工业模型把稠密特征交叉与序列建模拆成独立参数模块，在固定算力预算下只能互相挤压，陷入 <strong>Co-Scaling 困境</strong>；即使拼入单个 Transformer（如 OneTrans），二次复杂度开销高且 S/NS 参数割裂，仍难协同扩展“稠密容量 × 序列长度”。
           </div>
 
@@ -776,7 +776,7 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">动机：</strong>
+            <strong class="m-tag">Motivation：</strong>
             将多域稀疏/低秩静态特征 <i>F</i> 与行为序列 <i>T</i> 朴素拼接进标准 Transformer 全层做全局自注意，静态域的低维与噪声特性会持续传染给行为序列，引发<strong>序列坍缩传播（SCP）</strong>，使序列表示的有效秩与互信息随层数急剧退化。
           </div>
 
@@ -819,7 +819,7 @@
           </div>
 
           <div class="motive-box">
-            <strong class="m-tag">动机：</strong>
+            <strong class="m-tag">Motivation：</strong>
             工业长历史面临<strong>分辨率–复杂度困境</strong>：全量自注意（含 V1 浅层）仍为 <span class="m">O(<i>N</i><sup>2</sup>)</span> 难以扩展，而 OneTrans 逐层裁切早期行为 Query、HyFormer / MixFormer 将历史压缩进少量 Query 状态，都会在深层或读出阶段损失单条历史事件的细粒度信息。
           </div>
 
