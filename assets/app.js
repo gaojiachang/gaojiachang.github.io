@@ -44,6 +44,14 @@
     '<line x1="20" y1="20" x2="16.65" y2="16.65"></line>' +
     "</svg>" +
     "</button>" +
+    (isNotePage
+      ? '<button id="export-shots" class="icon-btn" type="button" title="导出截图" aria-label="导出截图">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>' +
+        '<circle cx="12" cy="13" r="4"></circle>' +
+        "</svg>" +
+        "</button>"
+      : "") +
     '<button id="theme-toggle" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle light/dark theme">' +
     '<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="4"></circle>' +
@@ -61,6 +69,32 @@
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
       setTheme(rootEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+  }
+
+  var exportBtn = document.getElementById("export-shots");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function () {
+      if (typeof window.exportNoteScreenshots === "function") {
+        window.exportNoteScreenshots(exportBtn);
+        return;
+      }
+      exportBtn.disabled = true;
+      exportBtn.classList.add("is-busy");
+      var s = document.createElement("script");
+      s.src = relRoot + "assets/export-shots.js";
+      s.onload = function () {
+        exportBtn.disabled = false;
+        exportBtn.classList.remove("is-busy");
+        if (typeof window.exportNoteScreenshots === "function") {
+          window.exportNoteScreenshots(exportBtn);
+        }
+      };
+      s.onerror = function () {
+        exportBtn.disabled = false;
+        exportBtn.classList.remove("is-busy");
+      };
+      document.head.appendChild(s);
     });
   }
 
@@ -473,6 +507,7 @@
       };
       if (typeof window.renderMathInElement === "function") {
         runKatex();
+        window.__katexReady = Promise.resolve();
       } else if (/\$\$|\$[^$\n]+\$|\\\(|\\\[/.test(prose.textContent || "")) {
         var katexBase = relRoot + "assets/katex/";
         if (!document.querySelector('link[href*="katex.min.css"]')) {
@@ -481,19 +516,26 @@
           cssLink.href = katexBase + "katex.min.css";
           document.head.appendChild(cssLink);
         }
-        var loadScript = function (src, cb) {
-          var s = document.createElement("script");
-          s.src = src;
-          s.onload = cb;
-          document.head.appendChild(s);
-        };
-        if (typeof window.katex === "object") {
-          loadScript(katexBase + "auto-render.min.js", runKatex);
-        } else {
-          loadScript(katexBase + "katex.min.js", function () {
-            loadScript(katexBase + "auto-render.min.js", runKatex);
+        var loadScript = function (src) {
+          return new Promise(function (resolve, reject) {
+            var s = document.createElement("script");
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
           });
-        }
+        };
+        window.__katexReady = (
+          typeof window.katex === "object"
+            ? loadScript(katexBase + "auto-render.min.js")
+            : loadScript(katexBase + "katex.min.js").then(function () {
+                return loadScript(katexBase + "auto-render.min.js");
+              })
+        )
+          .then(runKatex)
+          .catch(function () {});
+      } else {
+        window.__katexReady = Promise.resolve();
       }
     }
   }
