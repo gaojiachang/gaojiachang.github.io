@@ -1,4 +1,0 @@
-User-agent: *
-Disallow:
-
-Sitemap: https://gaojiachang.github.io/sitemap.xml

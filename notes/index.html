@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>notes | Jiachang Gao</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <script>
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body data-active="notes" data-root="../">
+    <main class="page-container">
+      <ul id="notes-list" class="notes-list">
+        <li><a href="./unified-modeling.html">统一序列建模和特征交互</a></li>
+      </ul>
+    </main>
+
+    <script src="./notes.js"></script>
+    <script src="../assets/app.js"></script>
+  </body>
+</html>
