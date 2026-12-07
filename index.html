@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jiachang Gao</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <script>
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="./assets/style.css" />
+  </head>
+  <body data-active="about" data-root="./">
+    <main class="page-container">
+      <h1 class="about-name">
+        <strong>Jiachang</strong> Gao<span class="about-name-zh">高家昌</span>
+      </h1>
+
+      <section aria-labelledby="education">
+        <h2 id="education" class="section-heading">Education</h2>
+        <ul class="edu-list">
+          <li>
+            <strong>2025 – 2028</strong> · <strong>Beijing University of Posts and Telecommunications (BUPT)</strong><br />
+            M.S. in Computer Technology
+          </li>
+          <li>
+            <strong>2021 – 2025</strong> · <strong>Beijing University of Posts and Telecommunications (BUPT)</strong><br />
+            B.S. in Computer Science and Technology
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <script src="./notes/notes.js"></script>
+    <script src="./assets/app.js"></script>
+  </body>
+</html>

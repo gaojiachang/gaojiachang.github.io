@@ -4,18 +4,8 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "assets/**"
-      - "**.bib"
-      - "**.html"
-      - "**.js"
-      - "**.liquid"
-      - "**/*.md"
-      - "**.yml"
-      - ".github/workflows/deploy.yml"
-      - "Gemfile"
-      - "Gemfile.lock"
-      - "!README.md"
+    paths-ignore:
+      - "README.md"
   workflow_dispatch:
 
 permissions:
@@ -23,35 +13,14 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3"
-          bundler-cache: true
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "20"
-      - name: Update _config.yml
-        uses: fjogeleit/yaml-update-action@dffe9a5223d84653c13374032382f6bb5de8e5ef # v0.17.0
-        with:
-          commitChange: false
-          valueFile: "_config.yml"
-          propertyPath: "giscus.repo"
-          value: ${{ github.repository }}
-      - name: Build site
+        uses: actions/checkout@v4
+      - name: Prepare static output
         run: |
-          sudo apt-get update && sudo apt-get install -y imagemagick
-          export JEKYLL_ENV=production
-          bundle exec jekyll build
-      - name: Purge unused CSS
-        run: |
-          npm install -g purgecss
-          purgecss -c purgecss.config.js
+          mkdir -p _site
+          cp -r index.html 404.html .nojekyll assets notes images _site/
       - name: Deploy to gh-pages
         uses: JamesIves/github-pages-deploy-action@v4
         with:

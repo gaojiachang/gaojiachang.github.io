@@ -1,38 +1,39 @@
 # gaojiachang.github.io
 
-基于极简版 [al-folio](https://github.com/alshedivat/al-folio)（v1.x）搭建的个人主页与论文阅读笔记，推送到 `main` 后由 GitHub Actions 自动构建并发布到 `gh-pages` 分支。
+零依赖、纯静态 HTML 个人主页与论文阅读笔记（无构建步骤、无 `node_modules`、无 Ruby/Docker）。
+
+## 本地快速预览
+
+- **最简单**：直接**双击 `index.html`**（或任意 `notes/*.html`）即可在浏览器中查看。
+- **推荐（支持站内全文搜索）**：在项目根目录启动任意静态服务：
+  ```powershell
+  python -m http.server 8000
+  ```
+  浏览器打开 `http://localhost:8000`（或用 VS Code 的 **Live Server** 插件右键预览）。
 
 ## 目录结构
 
 | 路径 | 作用 |
 | :--- | :--- |
-| `_pages/about.md` | 首页（`about`，纯英文教育经历） |
-| `_pages/blog.md` | 笔记列表页（`notes`，对应 `/blog/`） |
-| `_pages/404.md` | 404 跳转页 |
-| `_posts/*.md` | 论文阅读笔记（命名 `YYYY-MM-DD-slug.md`） |
-| `assets/img/notes/` | 笔记配图（正文用 `/assets/img/notes/xxx.png` 引用） |
-| `assets/js/theme.js` | 2 态明暗切换（仅 `light` / `dark`） |
-| `_includes/header.liquid` | 精简导航栏（仅放大镜搜索图标，无 `ctrl k`） |
-| `_includes/footer.liquid` | 禁用全站页脚 |
-| `_config.yml` | 站点配置 |
-| `.github/workflows/deploy.yml` | GitHub Actions 自动构建部署 |
-| `Gemfile` / `Gemfile.lock` / `purgecss.config.js` | 构建依赖锁定与 CSS 清理（无本地 Ruby 时勿手改 `Gemfile`） |
+| `index.html` | 首页（`about`） |
+| `notes/index.html` | 笔记列表页（自动从 `notes/notes.js` 渲染） |
+| `notes/notes.js` | **笔记清单**（新增一篇只需加一行） |
+| `notes/*.html` | AI 生成的 HTML 论文笔记 |
+| `images/` | 本地配图（正文用 `../images/xxx.png` 引用） |
+| `assets/style.css` | 极简样式与白天/夜晚 2 态主题变量 |
+| `assets/app.js` | 共享顶栏、明暗切换、搜索弹窗、自动目录、图片点击放大 |
+| `.github/workflows/deploy.yml` | 推送 `main` 后约 10 秒同步到 `gh-pages` 分支 |
 
-## 写作提示
+## 发布一篇 AI 生成的 HTML 笔记
 
-- **新增笔记**：在 `_posts/` 下新建 `YYYY-MM-DD-topic.md`：
-  ```markdown
-  ---
-  layout: post
-  title: "专题标题"
-  date: 2026-12-08 00:00:00 +0800
-  related_posts: false
-  ---
-  ```
-- **LaTeX 公式（MathJax 3 + Kramdown）**：行内和块级公式统一使用 `$$ ... $$`。
-- **左侧目录（可选）**：在文章 front matter 中添加：
-  ```yaml
-  toc:
-    sidebar: left
-  ```
-- **配图**：直接放到 `assets/img/notes/<专题名>/`，构建时会自动生成多尺寸 WebP。
+1. 把 HTML 文件放到 `notes/` 下（例如 `notes/scaling-laws.html`），支持两种形式：
+   - **融入全站风格**：复制 `notes/unified-modeling.html`，把 AI 生成的正文 HTML 放进 `<article class="prose">...</article>`，自动拥有统一顶栏、白天/夜晚切换、代码复制、图片点击放大，以及 ≥ 2 个 `<h2>`/`<h3>` 时的左侧跟随目录。
+   - **完全独立页面**：直接保存 AI 生成的完整 `<!doctype html>...</html>`，自定义 CSS/SVG/交互图表零冲突。
+2. 在 `notes/notes.js` 中加一条：
+   ```js
+   window.NOTES = [
+     { title: "新专题标题", file: "scaling-laws.html" },
+     { title: "统一序列建模和特征交互", file: "unified-modeling.html" },
+   ];
+   ```
+3. 本地刷新确认无误后 `git add .` → `git commit` → `git push`，约 10 秒上线。
