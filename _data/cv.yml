@@ -1,0 +1,72 @@
+cv:
+  name: Jiachang Gao
+  label: Researcher / Student (Placeholder)
+  email: your-email@example.com
+  location: Beijing, China
+  image: ""
+  summary: 关注推荐系统、CTR 预估、序列建模与特征交叉统一架构（请替换为你的个人简介）。
+
+  social_networks:
+    - network: GitHub
+      username: gaojiachang
+
+  sections:
+    Education:
+      - institution: "[Your Graduate University / 硕士院校]"
+        location: "Beijing, China"
+        area: "Computer Science / 计算机科学与技术（请修改）"
+        studyType: "M.S. / 硕士"
+        start_date: 2024-09
+        end_date: present
+        highlights:
+          - "研究方向：推荐系统 / CTR 预估 / 统一建模（TODO: 修改）"
+          - "导师 / 实验室：[Advisor / Lab Name]（可选）"
+
+      - institution: "[Your Undergraduate University / 本科院校]"
+        location: "Beijing, China"
+        area: "Computer Science / 软件工程（请修改）"
+        studyType: "B.Eng. / 本科"
+        start_date: 2020-09
+        end_date: 2024-06
+        highlights:
+          - "GPA / 荣誉：[可选填写]"
+
+    Experience:
+      - company: "[Company Name / 公司名称]"
+        position: "算法实习生（推荐系统 / 广告排序）"
+        location: "Beijing, China"
+        start_date: 2026-01
+        end_date: present
+        summary: "[部门 / 团队名称]，负责核心排序模型或特征/序列统一建模探索（TODO: 替换）。"
+        highlights:
+          - "核心工作 1：描述你做的模型/系统改进及量化收益（如 AUC / GAUC / 延迟 / 线上指标）。"
+          - "核心工作 2：描述实验验证或工程落地情况。"
+
+      - company: "[Previous Company Name / 另一段实习（可选）]"
+        position: "Research / Algorithm Intern"
+        location: "City, China"
+        start_date: 2025-06
+        end_date: 2025-11
+        highlights:
+          - "TODO: 补充实习内容，若暂不需要可删除此条目。"
+
+    Publications:
+      - title: "[Example Placeholder] Your Paper Title Here"
+        authors:
+          - Jiachang Gao
+          - Co-Author Name
+        publisher: "Proceedings of XXX (Under Review / Placeholder)"
+        releaseDate: 2026-01-01
+        summary: "请将此处替换为你的真实论文，并同步维护 _bibliography/papers.bib。"
+
+    Awards:
+      - title: "[Scholarship / Competition Award / 奖学金或竞赛奖项]"
+        date: 2025-10
+        awarder: "[Issuer / 颁发机构]"
+        summary: "TODO: 按需填写或删除整个 Awards 分组。"
+
+    Skills:
+      - name: "Research & ML"
+        keywords: "PyTorch, Recommender Systems, CTR Prediction, Transformer, Distributed Training"
+      - name: "Engineering"
+        keywords: "Python, C++, Java, SQL, Linux, Git"
