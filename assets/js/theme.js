@@ -274,7 +274,11 @@ let initTheme = () => {
 
   setThemeSetting(themeSetting);
 
-  // Prevent "ctrl k" / "⌘ k" text next to the search icon from flashing before DOMContentLoaded.
+  // Hide page footer globally and prevent "ctrl k" / "⌘ k" text next to the search icon from flashing.
+  const uiStyle = document.createElement("style");
+  uiStyle.textContent = "footer[role='contentinfo'],footer.sticky-bottom,footer.fixed-bottom{display:none!important}";
+  document.head.appendChild(uiStyle);
+
   const searchStyle = document.createElement("style");
   searchStyle.textContent = "#search-toggle .nav-link{font-size:0}#search-toggle .nav-link i{font-size:1rem}";
   document.head.appendChild(searchStyle);
