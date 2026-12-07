@@ -532,7 +532,6 @@
             </div>
             <figcaption>
               <strong>范式迁移示意</strong>（源自 OneTrans Fig. 1）：传统两段式 Encode-then-Interaction 割裂了序列编码与特征交叉的梯度和语义流。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -838,7 +837,6 @@
             </div>
             <figcaption>
               <strong>OneTrans Fig. 2</strong>（arXiv:2510.26104v3）：(a) 整体金字塔架构，蓝=S-tokens、橙=NS-tokens，序列间插 <code>[SEP]</code>；(b) 单个 Pre-Norm 因果 OneTrans Block；(c) <em>Mixed</em> 参数化示意（S 共享一套权重，每个 NS 独占一套权重）。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -951,7 +949,6 @@
             </div>
             <figcaption>
               <strong>HyFormer Fig. 1</strong>（arXiv:2601.12681v2）：将原始序列建模中的“candidate item”扩展为一组语义 Global Tokens（Queries），把 LRM 建模重构为 <strong>Query Decoding</strong>（长序列交叉解码）与 <strong>Query Boosting</strong>（RankMixer 风格特征混合）的逐层交替优化。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -1043,7 +1040,6 @@
             </div>
             <figcaption>
               <strong>HyFormer Fig. 2</strong>（arXiv:2601.12681v2）：多条异构序列分别用独立 Query 解码，再在 Query Boosting 中通过 token mixing 融合，避免直接拼接异构序列带来的精度退化。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -1073,7 +1069,6 @@
             </div>
             <figcaption>
               <strong>EST Fig. 2</strong>（arXiv:2602.10811v2）：中栏为 <i>S</i> 层堆叠的 EST 主干（Pre-RMSNorm → 双并行分支 LCA/CSA → Pre-RMSNorm → FFN）；左栏放大 <strong>LCA</strong>（N 独立 Q Proj.，B 共享 K/V Proj.）；右栏放大 <strong>CSA</strong>（❄️ 冻结多模态向量分别计算用户侧/候选侧余弦相似度并取 Top-K）。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -1176,7 +1171,6 @@
             </div>
             <figcaption>
               <strong>MixFormer Fig. 1</strong>（arXiv:2602.14110v2, KDD '26）：类 Transformer Decoder 的三段式 Block——<strong>Query Mixer</strong>（对应 Self-Attn）、<strong>Cross Attention</strong>（<i>N</i> 个特征头直接充当 <i>N</i> 个注意力头）、<strong>Output Fusion</strong>（对应 FFN，Per-Head SwiGLUFFN）。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -1279,7 +1273,6 @@
             </div>
             <figcaption>
               <strong>MixFormer Fig. 2</strong>（arXiv:2602.14110v2）：绿色为可请求级复用的用户侧计算（含历史序列与用户头 Cross-Attention），红色为每候选独立计算的物品侧计算；掩码 ℳ 阻断红→绿信息回流，同时保留绿→红特征交互。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -1305,7 +1298,6 @@
             </div>
             <figcaption>
               <strong>TokenFormer Fig. 2</strong>（arXiv:2604.13737v1）：左栏为 <strong>BFTS</strong> 掩码演进（底层 Full Causal → 上层 Shrink &amp; Discard，灰色列即彻底丢弃对 <i>F</i> 的注意）；中栏为同构 UIB 堆叠与双监督目标（NTP + BCE）；右栏放大单个 <strong>UIB</strong>（多出 Gate 投影 <b>G</b> 与 NLIR 非线性乘法门控 <code>⊙</code>）。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
@@ -1410,7 +1402,6 @@
             </div>
             <figcaption>
               <strong>TokenFormer V2 Fig. 1</strong>（arXiv:2611.19074v1）：(a) 宏观流程——Full-Resolution Sequence 经过多层层次交互后<strong>无损直达</strong>末端候选感知 <strong>Full-Resolution Readout</strong>；(b) 单层交互与跨层合并——<strong>Local Group Attention</strong>、<strong>NS Fusion</strong>、<strong>Global Sync</strong> 与 <strong>Hierarchical Group Merging</strong>（四色区分 S / NS / G / O）。
-              <span class="zoom-hint">点击放大</span>
             </figcaption>
           </figure>
 
