@@ -274,7 +274,12 @@ let initTheme = () => {
 
   setThemeSetting(themeSetting);
 
-  // Add event listener to the theme toggle button and remove the 3rd "system" item from search modal.
+  // Prevent "ctrl k" / "⌘ k" text next to the search icon from flashing before DOMContentLoaded.
+  const searchStyle = document.createElement("style");
+  searchStyle.textContent = "#search-toggle .nav-link{font-size:0}#search-toggle .nav-link i{font-size:1rem}";
+  document.head.appendChild(searchStyle);
+
+  // Add event listener to the theme toggle button, keep only the search icon, and hide "system" theme in search.
   document.addEventListener("DOMContentLoaded", function () {
     const mode_toggle = document.getElementById("light-toggle");
     if (mode_toggle) {
@@ -282,6 +287,12 @@ let initTheme = () => {
         toggleThemeSetting();
       });
     }
+
+    const searchLabel = document.querySelector("#search-toggle .nav-link");
+    if (searchLabel) {
+      searchLabel.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
+    }
+    searchStyle.remove();
 
     const ninja = document.querySelector("ninja-keys");
     if (ninja && Array.isArray(ninja.data)) {
