@@ -599,21 +599,6 @@
             </figcaption>
           </figure>
 
-          <div class="flow-strip">
-            <span class="flow-node">多行为序列 S / 静态特征 NS</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Unified Tokenizer → [S; NS]</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">Pre-RMSNorm</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">Mixed Causal MHA (+Res)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">Pre-RMSNorm + Mixed FFN (+Res)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Pyramid 尾部截断 ×N</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Task Heads</span>
-          </div>
 
           <div class="block-parts">
             <div class="part-card">
@@ -711,19 +696,6 @@
             </figcaption>
           </figure>
 
-          <div class="flow-strip">
-            <span class="flow-node">NS 特征 F<sub>1..M</sub> + MeanPool(Seq)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Query Generation (仅首层, N 个 Q)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">Query Decoding: CrossAttn(Q, K<sub>l</sub>, V<sub>l</sub>)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Concat(Q̃, F<sub>1..M</sub>)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">Query Boosting: 子空间转置 + PerToken-FFN</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">逐层交替 ×L → MLP</span>
-          </div>
 
           <div class="block-parts">
             <div class="part-card">
@@ -831,21 +803,6 @@
             </figcaption>
           </figure>
 
-          <div class="flow-strip">
-            <span class="flow-node">N (绿) / B<sub>u</sub> (黄) / B<sub>c</sub> (橙)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">独立 MLP<sub>i</sub> / 共享 MLP<sub>γ</sub></span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Pre-RMSNorm</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">并行：N 走 LCA ｜ B<sub>u</sub>, B<sub>c</sub> 各自走 CSA</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Pre-RMSNorm</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">N 走 PerToken-FFN ｜ B 走 Shared-FFN</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">[N<sup>(S)</sup>, Mean(B<sup>(S)</sup>)] → MLP</span>
-          </div>
 
           <div class="block-parts">
             <div class="part-card">
@@ -933,17 +890,6 @@
             </figcaption>
           </figure>
 
-          <div class="flow-strip">
-            <span class="flow-node">e<sub>ns</sub> 均分 N 份 → 独立 W<sub>j</sub></span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">① Query Mixer (HeadMixing + PerHead FFN)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">② Cross-Attn (S 经层独立 SwiGLU 切 N 份)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">③ Output Fusion (PerHead SwiGLU)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">×L → 多任务 Heads</span>
-          </div>
 
           <div class="block-parts">
             <div class="part-card">
@@ -1060,19 +1006,6 @@
             </figcaption>
           </figure>
 
-          <div class="flow-strip">
-            <span class="flow-node">[F | SEP | T | SEP | V] + Type-Aware RoPE</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">RMSNorm</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">4 路投影：G, V, Q, K</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">BFTS Causal Attn (RoPE)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">NLIR: σ(G) ⊙ A (+Res)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">RMSNorm + SwiGLU (+Res)</span>
-          </div>
 
           <div class="block-parts">
             <div class="part-card">
@@ -1164,17 +1097,6 @@
             </figcaption>
           </figure>
 
-          <div class="flow-strip">
-            <span class="flow-node">4 类定长 Token: S, N, G, O</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">切 b<sub>ℓ</sub> 组 → Local Group Attn</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">并行：S<sup>+</sup>=S̄ ｜ NS Fusion(N,N̄) ｜ Global Sync(Ḡ,O)</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">相邻组合并 b<sub>ℓ+1</sub>=b<sub>ℓ</sub>/2</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node hi">Full-Resolution Readout (O→全量)</span>
-          </div>
 
           <div class="block-parts">
             <div class="part-card">
