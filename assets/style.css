@@ -209,6 +209,50 @@ html[data-theme="dark"] .icon-sun {
 }
 
 /* Notes list page */
+.notes-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.sort-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.sort-tab:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.sort-arrow {
+  width: 13px;
+  height: 13px;
+  display: block;
+  transition: transform 0.18s ease;
+}
+
+.sort-tab[data-order="asc"] .sort-arrow {
+  transform: rotate(180deg);
+}
+
 .notes-list {
   list-style: none;
   margin: 0;
@@ -220,15 +264,49 @@ html[data-theme="dark"] .icon-sun {
 }
 
 .notes-list a {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
   padding: 15px 0;
   font-size: 1.05rem;
-  color: var(--text);
+  font-weight: 400;
+  color: #3f3f46;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
-.notes-list a:hover {
+html[data-theme="dark"] .notes-list a {
+  color: #d4d4d8;
+}
+
+.note-row-title {
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.note-row-title strong,
+.note-row-title b {
+  font-weight: 700;
+  color: #000000;
+}
+
+html[data-theme="dark"] .note-row-title strong,
+html[data-theme="dark"] .note-row-title b {
+  color: #ffffff;
+}
+
+.note-row-date {
+  flex-shrink: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.notes-list a:hover,
+.notes-list a:hover .note-row-title strong,
+.notes-list a:hover .note-row-title b {
   color: var(--accent);
   text-decoration: none;
 }

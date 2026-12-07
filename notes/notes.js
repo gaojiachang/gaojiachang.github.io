@@ -1,8 +1,13 @@
-// 新增笔记时，把 AI 生成的 HTML 文件放进 notes/ 目录，然后在这里加一项（按列表展示顺序排列）。
+// 新增笔记时，把 AI 生成的 HTML 文件放进 notes/ 目录，然后在这里加一项。
+// - createdAt：创建时间，用作 /notes/ 列表的「时间」排序依据（支持 "YYYY-MM-DD" 或 "YYYY-MM-DD HH:mm"）。
+// - title：纯文本标题（用于站内搜索匹配）。
+// - titleHtml（可选）：带行内样式的标题（如 <strong>加粗加黑</strong>、<em>斜体</em>、<code>代码</code>），用于列表页展示。
 window.NOTES = [
   {
     title: "Transformer统一建模超长序列和特征交互",
+    titleHtml: "Transformer统一建模<strong>超长序列</strong>和<strong>特征交互</strong>",
     file: "unified-modeling.html",
+    createdAt: "2026-12-08 01:48",
     keywords: "OneTrans HyFormer EST MixFormer TokenFormer TokenFormer V2 CTR 推荐系统 统一建模 超长序列 特征交互 Scaling Law",
   },
 ];
