@@ -12,7 +12,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="./assets/style.css?v=1e45809" />
+    <link rel="stylesheet" href="./assets/style.css?v=411a54f" />
   </head>
   <body data-active="about" data-root="./">
     <main class="page-container">
@@ -33,9 +33,32 @@
           </li>
         </ul>
       </section>
+
+      <section class="about-notes" aria-labelledby="notes">
+        <div class="notes-section-head">
+          <h2 id="notes" class="section-heading">Notes</h2>
+          <div class="notes-toolbar" role="group" aria-label="排序方式">
+            <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
+              <span>时间</span>
+              <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="3" x2="8" y2="13"></line>
+                <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+              </svg>
+            </button>
+            <button id="notes-sort-pv" class="sort-tab" type="button" data-sort="pv" data-order="desc" aria-pressed="false" aria-label="按热度排序">
+              <span>热度</span>
+              <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="3" x2="8" y2="13"></line>
+                <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <ul id="notes-list" class="notes-list"></ul>
+      </section>
     </main>
 
-    <script src="./notes/notes.js?v=1e45809"></script>
-    <script src="./assets/app.js?v=1e45809"></script>
+    <script src="./notes/notes.js?v=411a54f"></script>
+    <script src="./assets/app.js?v=411a54f"></script>
   </body>
 </html>
