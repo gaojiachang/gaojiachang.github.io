@@ -209,6 +209,248 @@ html[data-theme="dark"] .icon-sun {
 }
 
 /* Notes list page */
+.notes-stats {
+  margin-bottom: 18px;
+  padding: 14px 18px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.notes-stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.notes-stats-metrics {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.notes-stat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.notes-stat-total .pv-icon {
+  opacity: 0.85;
+}
+
+.notes-stat-label {
+  color: var(--text-muted);
+}
+
+.notes-stat-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.96rem;
+  color: var(--text-strong);
+}
+
+.notes-stat-total .notes-stat-value {
+  font-size: 1.08rem;
+}
+
+.notes-stat-value.is-accent {
+  color: var(--accent);
+}
+
+.notes-stat-sep {
+  color: var(--divider);
+  user-select: none;
+}
+
+.notes-range-tabs {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.range-tab {
+  padding: 2px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.range-tab:hover {
+  color: var(--accent);
+}
+
+.range-tab.active {
+  background: var(--bg-subtle);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+
+.notes-chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 146px;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.notes-chart-wrap:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 4px;
+}
+
+.notes-chart-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.notes-chart-grid {
+  stroke: var(--divider);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.notes-chart-axis {
+  stroke: var(--divider);
+  stroke-width: 1;
+}
+
+.notes-chart-tick {
+  fill: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  user-select: none;
+}
+
+.notes-chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.notes-chart-gap {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+  opacity: 0.55;
+}
+
+.notes-chart-dot {
+  fill: var(--bg-subtle);
+  stroke: var(--accent);
+  stroke-width: 1.75;
+  transition: r 0.1s ease;
+}
+
+.notes-chart-dot.is-today {
+  fill: var(--accent);
+}
+
+.notes-chart-halo {
+  fill: var(--accent);
+  opacity: 0.18;
+}
+
+.notes-chart-guide {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.65;
+}
+
+.notes-chart-active-dot {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2.2;
+}
+
+.notes-chart-status {
+  position: absolute;
+  left: 36px;
+  right: 10px;
+  top: 44%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.notes-chart-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  padding: 5px 9px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  background: var(--bg-modal);
+  color: var(--text);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .notes-chart-tooltip {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.notes-chart-tooltip .tt-date {
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+.notes-chart-tooltip .tt-val {
+  color: var(--text-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .notes-stats {
+    padding: 12px 13px 10px;
+  }
+  .notes-chart-wrap {
+    height: 132px;
+  }
+}
+
 .notes-toolbar {
   display: flex;
   align-items: center;

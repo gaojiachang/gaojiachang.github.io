@@ -105,6 +105,9 @@
     baseUrl: String(rawPvCfg.baseUrl || "https://abacus.jasoncameron.dev").replace(/\/+$/, ""),
     namespace: rawPvCfg.namespace || "gaojiachang.github.io",
     timeoutMs: rawPvCfg.timeoutMs || 6000,
+    dailyPrefix: rawPvCfg.dailyPrefix || "notes-daily-",
+    dailyStartDate: rawPvCfg.dailyStartDate || "",
+    dailyConcurrency: rawPvCfg.dailyConcurrency || 5,
   };
   var isLocalHost =
     window.location.hostname === "localhost" ||
@@ -157,6 +160,57 @@
     try {
       sessionStorage.setItem("pv:" + key, String(Math.floor(val)));
     } catch (e) {}
+  }
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  // Daily buckets use Beijing time (UTC+8) for consistent date boundaries
+  function getBeijingDateStr(offsetDays) {
+    var ms = Date.now() + 8 * 3600 * 1000 + (offsetDays || 0) * 86400 * 1000;
+    var d = new Date(ms);
+    return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+  }
+
+  function getDailyPvKey(dateStr) {
+    if (!dateStr) return "";
+    return normalizePvKey(pvCfg.dailyPrefix + dateStr);
+  }
+
+  function readPermDailyPv(dateStr) {
+    if (!dateStr) return null;
+    try {
+      var raw = localStorage.getItem("pv:day:" + pvCfg.namespace + ":" + dateStr);
+      if (raw === null) return null;
+      var num = Number(raw);
+      return isFinite(num) && num >= 0 ? Math.floor(num) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writePermDailyPv(dateStr, val) {
+    if (!dateStr || typeof val !== "number" || !isFinite(val) || val < 0) return;
+    try {
+      localStorage.setItem("pv:day:" + pvCfg.namespace + ":" + dateStr, String(Math.floor(val)));
+    } catch (e) {}
+  }
+
+  function runWithConcurrency(items, limit, worker) {
+    var max = Math.max(1, Math.min(limit || 5, items.length || 1));
+    var cursor = 0;
+    var runners = [];
+    for (var i = 0; i < max; i++) {
+      runners.push(
+        (function next() {
+          if (cursor >= items.length) return Promise.resolve();
+          var item = items[cursor++];
+          return Promise.resolve(worker(item)).then(next);
+        })()
+      );
+    }
+    return Promise.all(runners);
   }
 
   function fetchJsonWithTimeout(url, options) {
@@ -421,6 +475,51 @@
     }
 
     // Fetch live read-only PV for every note without incrementing
+    var totalPvEl = document.getElementById("notes-total-pv");
+    var todayPvEl = document.getElementById("notes-today-pv");
+    var countLabelEl = document.getElementById("notes-count-label");
+    var chartWrapEl = document.getElementById("notes-chart-wrap");
+    var chartSvgEl = document.getElementById("notes-chart-svg");
+    var chartStatusEl = document.getElementById("notes-chart-status");
+    var chartTooltipEl = document.getElementById("notes-chart-tooltip");
+    var rangeBtns = Array.prototype.slice.call(document.querySelectorAll(".notes-range-tabs .range-tab"));
+
+    if (countLabelEl) {
+      countLabelEl.textContent = notes.length + " 篇";
+    }
+
+    function updateTotalPvUi() {
+      if (!totalPvEl) return;
+      var sum = 0;
+      var loaded = 0;
+      notes.forEach(function (n) {
+        var k = getNotePvKey(n);
+        if (k && typeof pvCounts[k] === "number" && isFinite(pvCounts[k])) {
+          sum += pvCounts[k];
+          loaded++;
+        }
+      });
+      var itemEl = totalPvEl.closest ? totalPvEl.closest(".notes-stat-item") : null;
+      if (!notes.length) {
+        totalPvEl.textContent = "0";
+      } else if (loaded > 0) {
+        totalPvEl.textContent = formatPv(sum);
+        if (itemEl) {
+          itemEl.title =
+            loaded === notes.length
+              ? "全部 " + notes.length + " 篇笔记累计浏览量之和：" + formatPv(sum)
+              : "已加载 " + loaded + "/" + notes.length + " 篇笔记累计浏览量：" + formatPv(sum);
+        }
+      } else {
+        totalPvEl.textContent = "—";
+        if (itemEl) {
+          itemEl.title = isFile ? "本地 file:// 无法请求线上 PV" : "全部笔记累计浏览量之和";
+        }
+      }
+    }
+
+    updateTotalPvUi();
+
     getBatchNotePv(pvKeys).then(function (freshMap) {
       var changed = false;
       Object.keys(freshMap).forEach(function (k) {
@@ -429,6 +528,7 @@
           changed = true;
         }
       });
+      updateTotalPvUi();
       if (!changed) return;
       if (sortBy === "pv") {
         renderNotesList(sortBy, sortOrder);
@@ -443,6 +543,606 @@
         });
       }
     });
+
+    // Daily aggregate PV line chart (scheme A: Abacus date-bucketed keys + localStorage cache)
+    if (chartWrapEl && chartSvgEl) {
+      var SVG_NS = "http://www.w3.org/2000/svg";
+      var dailyValues = {};
+      var dailyAutoZero = {};
+      var dailyFetched = {};
+      var dailyPending = {};
+      var activeRange = 14;
+      var isLoadingDaily = false;
+      var activeHoverIdx = -1;
+      var lastCoords = [];
+      var lastPoints = [];
+      var guideLineEl = null;
+      var activeDotEl = null;
+      var chartPad = { left: 32, right: 14, top: 14, bottom: 24, width: 760, height: 146 };
+
+      try {
+        var savedRange = Number(localStorage.getItem("notes:chartRange"));
+        if (savedRange === 7 || savedRange === 14 || savedRange === 30) activeRange = savedRange;
+      } catch (e) {}
+
+      function getDailyFloorDate(todayStr) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(pvCfg.dailyStartDate) && pvCfg.dailyStartDate <= todayStr) {
+          return pvCfg.dailyStartDate;
+        }
+        var minDate = "";
+        notes.forEach(function (n) {
+          var d = formatDate(n.createdAt || n.date);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!minDate || d < minDate)) minDate = d;
+        });
+        return minDate && minDate <= todayStr ? minDate : "";
+      }
+
+      function buildDateRange(days) {
+        var list = [];
+        for (var i = days - 1; i >= 0; i--) {
+          list.push(getBeijingDateStr(-i));
+        }
+        return list;
+      }
+
+      function updateTodayPvUi() {
+        if (!todayPvEl) return;
+        var todayStr = getBeijingDateStr(0);
+        var val = Object.prototype.hasOwnProperty.call(dailyValues, todayStr) ? dailyValues[todayStr] : null;
+        if (typeof val === "number" && isFinite(val) && val >= 0) {
+          todayPvEl.textContent = val > 0 ? "+" + formatPv(val) : "0";
+        } else {
+          todayPvEl.textContent = "—";
+        }
+      }
+
+      function formatAxisTick(v) {
+        if (v >= 1000000) return (v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1) + "M";
+        if (v >= 1000) return (v / 1000).toFixed(v % 1000 === 0 ? 0 : 1) + "k";
+        return String(v);
+      }
+
+      function niceScaleMax(rawMax) {
+        if (!rawMax || rawMax <= 4) return 4;
+        if (rawMax <= 8) return 8;
+        if (rawMax <= 10) return 10;
+        var exp = Math.floor(Math.log(rawMax) / Math.LN10);
+        var base = Math.pow(10, exp);
+        var mults = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+        for (var i = 0; i < mults.length; i++) {
+          var cand = Math.round(mults[i] * base);
+          if (cand >= rawMax && cand % 2 === 0) return cand;
+        }
+        return Math.ceil(rawMax / 2) * 2;
+      }
+
+      // Fritsch-Carlson monotone cubic spline (no overshoot / no negative dips on flat zeros)
+      function buildMonotonePath(pts) {
+        if (!pts.length) return "";
+        if (pts.length === 1) return "M " + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
+        if (pts.length === 2) {
+          return (
+            "M " +
+            pts[0].x.toFixed(1) +
+            " " +
+            pts[0].y.toFixed(1) +
+            " L " +
+            pts[1].x.toFixed(1) +
+            " " +
+            pts[1].y.toFixed(1)
+          );
+        }
+        var n = pts.length;
+        var dx = [];
+        var dy = [];
+        var slopes = [];
+        for (var i = 0; i < n - 1; i++) {
+          dx[i] = pts[i + 1].x - pts[i].x;
+          dy[i] = pts[i + 1].y - pts[i].y;
+          slopes[i] = dx[i] !== 0 ? dy[i] / dx[i] : 0;
+        }
+        var tangents = [];
+        tangents[0] = slopes[0];
+        tangents[n - 1] = slopes[n - 2];
+        for (var j = 1; j < n - 1; j++) {
+          if (slopes[j - 1] * slopes[j] <= 0) {
+            tangents[j] = 0;
+          } else {
+            var w1 = 2 * dx[j] + dx[j - 1];
+            var w2 = dx[j] + 2 * dx[j - 1];
+            tangents[j] = (w1 + w2) / (w1 / slopes[j - 1] + w2 / slopes[j]);
+          }
+        }
+        var d = "M " + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
+        for (var k = 0; k < n - 1; k++) {
+          var step = dx[k] / 3;
+          var cp1x = pts[k].x + step;
+          var cp1y = pts[k].y + tangents[k] * step;
+          var cp2x = pts[k + 1].x - step;
+          var cp2y = pts[k + 1].y - tangents[k + 1] * step;
+          d +=
+            " C " +
+            cp1x.toFixed(1) +
+            " " +
+            cp1y.toFixed(1) +
+            ", " +
+            cp2x.toFixed(1) +
+            " " +
+            cp2y.toFixed(1) +
+            ", " +
+            pts[k + 1].x.toFixed(1) +
+            " " +
+            pts[k + 1].y.toFixed(1);
+        }
+        return d;
+      }
+
+      function svgEl(tag, attrs) {
+        var el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) {
+            el.setAttribute(k, String(attrs[k]));
+          });
+        }
+        return el;
+      }
+
+      function hideTooltip() {
+        activeHoverIdx = -1;
+        if (guideLineEl) guideLineEl.setAttribute("visibility", "hidden");
+        if (activeDotEl) activeDotEl.setAttribute("visibility", "hidden");
+        if (chartTooltipEl) chartTooltipEl.hidden = true;
+      }
+
+      function showTooltipAt(idx) {
+        if (idx < 0 || idx >= lastPoints.length || !lastCoords[idx]) {
+          hideTooltip();
+          return;
+        }
+        activeHoverIdx = idx;
+        var pt = lastPoints[idx];
+        var coord = lastCoords[idx];
+        var todayStr = getBeijingDateStr(0);
+        if (guideLineEl) {
+          guideLineEl.setAttribute("x1", coord.x.toFixed(1));
+          guideLineEl.setAttribute("x2", coord.x.toFixed(1));
+          guideLineEl.setAttribute("visibility", "visible");
+        }
+        if (activeDotEl) {
+          if (pt.val !== null) {
+            activeDotEl.setAttribute("cx", coord.x.toFixed(1));
+            activeDotEl.setAttribute("cy", coord.y.toFixed(1));
+            activeDotEl.setAttribute("visibility", "visible");
+          } else {
+            activeDotEl.setAttribute("visibility", "hidden");
+          }
+        }
+        if (chartTooltipEl) {
+          var dateLabel = pt.date + (pt.date === todayStr ? " (今日)" : "");
+          var valLabel = pt.val !== null ? formatPv(pt.val) + " PV" : "暂无数据";
+          chartTooltipEl.innerHTML =
+            '<div class="tt-date">' + dateLabel + '</div><div class="tt-val">' + valLabel + "</div>";
+          chartTooltipEl.hidden = false;
+          var wrapW = chartWrapEl.clientWidth || chartPad.width;
+          var ttW = chartTooltipEl.offsetWidth || 96;
+          var ttH = chartTooltipEl.offsetHeight || 38;
+          var tx = coord.x + 12;
+          if (tx + ttW > wrapW - 4) tx = coord.x - ttW - 12;
+          if (tx < 4) tx = 4;
+          var ty = (pt.val !== null ? coord.y : chartPad.top + 28) - ttH / 2;
+          var maxTy = (chartWrapEl.clientHeight || chartPad.height) - chartPad.bottom - ttH - 2;
+          if (ty < 4) ty = 4;
+          if (ty > maxTy) ty = Math.max(4, maxTy);
+          chartTooltipEl.style.transform = "translate(" + Math.round(tx) + "px," + Math.round(ty) + "px)";
+        }
+      }
+
+      function renderDailyChart() {
+        var dates = buildDateRange(activeRange);
+        var todayStr = getBeijingDateStr(0);
+        var points = dates.map(function (d) {
+          var v = Object.prototype.hasOwnProperty.call(dailyValues, d) ? dailyValues[d] : null;
+          return { date: d, val: typeof v === "number" && isFinite(v) ? v : null };
+        });
+
+        var validCount = 0;
+        var fetchedValidCount = 0;
+        var queryableCount = 0;
+        var rawMax = 0;
+        var sumRange = 0;
+        points.forEach(function (p) {
+          var isAutoZero = !!dailyAutoZero[p.date];
+          if (!isAutoZero) queryableCount++;
+          if (p.val !== null) {
+            validCount++;
+            if (!isAutoZero) fetchedValidCount++;
+            sumRange += p.val;
+            if (p.val > rawMax) rawMax = p.val;
+          }
+        });
+
+        var yMax = niceScaleMax(rawMax);
+        var w = Math.max(260, Math.round(chartWrapEl.clientWidth || 760));
+        var h = Math.max(110, Math.round(chartWrapEl.clientHeight || 146));
+        var maxTickLen = formatAxisTick(yMax).length;
+        var padL = Math.max(32, maxTickLen * 7 + 16);
+        var padR = 14;
+        var padT = 14;
+        var padB = 24;
+        var plotW = Math.max(40, w - padL - padR);
+        var plotH = Math.max(40, h - padT - padB);
+        var baseY = padT + plotH;
+        chartPad = { left: padL, right: padR, top: padT, bottom: padB, width: w, height: h };
+
+        chartSvgEl.setAttribute("viewBox", "0 0 " + w + " " + h);
+        chartSvgEl.innerHTML = "";
+
+        // Gradient uses currentColor bound to var(--accent) so theme switching stays instant
+        var defs = svgEl("defs");
+        var grad = svgEl("linearGradient", {
+          id: "notes-chart-grad",
+          x1: "0",
+          y1: "0",
+          x2: "0",
+          y2: "1",
+          style: "color: var(--accent);",
+        });
+        grad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "currentColor", "stop-opacity": "0.18" }));
+        grad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "currentColor", "stop-opacity": "0" }));
+        defs.appendChild(grad);
+        chartSvgEl.appendChild(defs);
+
+        // Horizontal Y ticks: 0, yMax/2, yMax
+        [0, yMax / 2, yMax].forEach(function (tv) {
+          var y = baseY - (tv / yMax) * plotH;
+          chartSvgEl.appendChild(
+            svgEl("line", {
+              x1: padL,
+              y1: y.toFixed(1),
+              x2: (w - padR).toFixed(1),
+              y2: y.toFixed(1),
+              class: tv === 0 ? "notes-chart-axis" : "notes-chart-grid",
+            })
+          );
+          var lbl = svgEl("text", {
+            x: (padL - 10).toFixed(1),
+            y: (y + 3.5).toFixed(1),
+            "text-anchor": "end",
+            class: "notes-chart-tick",
+          });
+          lbl.textContent = formatAxisTick(tv);
+          chartSvgEl.appendChild(lbl);
+        });
+
+        var coords = points.map(function (p, i) {
+          var ratio = points.length > 1 ? i / (points.length - 1) : 0.5;
+          var x = padL + ratio * plotW;
+          var y = p.val !== null ? baseY - (p.val / yMax) * plotH : baseY;
+          return { x: x, y: y, valid: p.val !== null, val: p.val, date: p.date };
+        });
+
+        // X-axis date ticks (evenly spaced, always including first & last without overlap)
+        var maxLabels = w < 420 ? 4 : activeRange === 7 ? 7 : 6;
+        var tickSet = {};
+        if (points.length <= maxLabels) {
+          for (var ti = 0; ti < points.length; ti++) tickSet[ti] = true;
+        } else {
+          tickSet[0] = true;
+          tickSet[points.length - 1] = true;
+          var intervals = maxLabels - 1;
+          for (var s = 1; s < intervals; s++) {
+            tickSet[Math.round((s * (points.length - 1)) / intervals)] = true;
+          }
+        }
+        Object.keys(tickSet).forEach(function (key) {
+          var i = Number(key);
+          var anchor = i === 0 ? "start" : i === points.length - 1 ? "end" : "middle";
+          var txt = svgEl("text", {
+            x: coords[i].x.toFixed(1),
+            y: (h - 6).toFixed(1),
+            "text-anchor": anchor,
+            class: "notes-chart-tick",
+          });
+          txt.textContent = points[i].date === todayStr ? "今日" : points[i].date.slice(5);
+          chartSvgEl.appendChild(txt);
+        });
+
+        // Split valid coordinates into contiguous runs so missing days show dashed gaps
+        var runs = [];
+        var curRun = [];
+        coords.forEach(function (c) {
+          if (c.valid) {
+            curRun.push(c);
+          } else if (curRun.length) {
+            runs.push(curRun);
+            curRun = [];
+          }
+        });
+        if (curRun.length) runs.push(curRun);
+
+        runs.forEach(function (run, rIdx) {
+          if (rIdx > 0) {
+            var prev = runs[rIdx - 1][runs[rIdx - 1].length - 1];
+            var next = run[0];
+            chartSvgEl.appendChild(
+              svgEl("line", {
+                x1: prev.x.toFixed(1),
+                y1: prev.y.toFixed(1),
+                x2: next.x.toFixed(1),
+                y2: next.y.toFixed(1),
+                class: "notes-chart-gap",
+              })
+            );
+          }
+          if (run.length >= 2) {
+            var lineD = buildMonotonePath(run);
+            var areaD =
+              lineD +
+              " L " +
+              run[run.length - 1].x.toFixed(1) +
+              " " +
+              baseY.toFixed(1) +
+              " L " +
+              run[0].x.toFixed(1) +
+              " " +
+              baseY.toFixed(1) +
+              " Z";
+            chartSvgEl.appendChild(svgEl("path", { d: areaD, fill: "url(#notes-chart-grad)" }));
+            chartSvgEl.appendChild(svgEl("path", { d: lineD, class: "notes-chart-line" }));
+          }
+        });
+
+        // Point markers
+        var dotR = activeRange >= 30 ? 2.1 : 2.8;
+        coords.forEach(function (c) {
+          if (!c.valid) return;
+          var isToday = c.date === todayStr;
+          if (isToday) {
+            chartSvgEl.appendChild(
+              svgEl("circle", {
+                cx: c.x.toFixed(1),
+                cy: c.y.toFixed(1),
+                r: "6.5",
+                class: "notes-chart-halo",
+              })
+            );
+          }
+          if (activeRange <= 14 || isToday || c.val > 0) {
+            chartSvgEl.appendChild(
+              svgEl("circle", {
+                cx: c.x.toFixed(1),
+                cy: c.y.toFixed(1),
+                r: isToday ? "3.4" : String(dotR),
+                class: "notes-chart-dot" + (isToday ? " is-today" : ""),
+              })
+            );
+          }
+        });
+
+        // Reusable hover elements (hidden until pointer/keyboard interaction)
+        guideLineEl = svgEl("line", {
+          x1: "0",
+          y1: padT,
+          x2: "0",
+          y2: baseY,
+          class: "notes-chart-guide",
+          visibility: "hidden",
+        });
+        chartSvgEl.appendChild(guideLineEl);
+        activeDotEl = svgEl("circle", {
+          cx: "0",
+          cy: "0",
+          r: "4.6",
+          class: "notes-chart-active-dot",
+          visibility: "hidden",
+        });
+        chartSvgEl.appendChild(activeDotEl);
+
+        lastCoords = coords;
+        lastPoints = points;
+
+        // Status message overlay
+        if (chartStatusEl) {
+          var statusMsg = "";
+          if (isFile) {
+            statusMsg = "本地 file:// 预览无法请求线上 PV";
+          } else if (isLoadingDaily && queryableCount > 0 && fetchedValidCount === 0) {
+            statusMsg = "正在加载单日热度…";
+          } else if (!isLoadingDaily && queryableCount > 0 && fetchedValidCount === 0) {
+            statusMsg = "PV 服务暂不可用";
+          } else if (!isLoadingDaily && rawMax === 0) {
+            statusMsg = "单日热度自启用日起按北京时间每日记录";
+          }
+          chartStatusEl.textContent = statusMsg;
+          chartStatusEl.hidden = !statusMsg;
+        }
+
+        chartWrapEl.setAttribute(
+          "aria-label",
+          "近 " + activeRange + " 天单日热度折线图，合计 " + (validCount > 0 ? formatPv(sumRange) + " PV" : "暂无数据")
+        );
+
+        if (activeHoverIdx >= 0 && activeHoverIdx < points.length) {
+          showTooltipAt(activeHoverIdx);
+        }
+      }
+
+      function updateRangeTabsUi() {
+        rangeBtns.forEach(function (btn) {
+          var d = Number(btn.dataset.days);
+          var isAct = d === activeRange;
+          btn.classList.toggle("active", isAct);
+          btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+        });
+      }
+
+      function loadDailyRange(days) {
+        activeRange = days;
+        updateRangeTabsUi();
+        hideTooltip();
+
+        var dates = buildDateRange(days);
+        var todayStr = getBeijingDateStr(0);
+        var permCutoff = getBeijingDateStr(-2); // Past days >= 2d old are safely immutable
+        var floorDate = getDailyFloorDate(todayStr);
+        var toFetch = [];
+
+        dates.forEach(function (d) {
+          if (isFile) return;
+          if (floorDate && d < floorDate) {
+            // Strictly before first note published: zero without unnecessary 404 requests
+            dailyValues[d] = 0;
+            dailyAutoZero[d] = true;
+            return;
+          }
+          delete dailyAutoZero[d];
+          if (d <= permCutoff) {
+            var perm = readPermDailyPv(d);
+            if (perm !== null) {
+              dailyValues[d] = perm;
+              dailyFetched[d] = true;
+              return;
+            }
+          } else {
+            var sess = readCachedPv(getDailyPvKey(d));
+            if (sess !== null && !Object.prototype.hasOwnProperty.call(dailyValues, d)) {
+              dailyValues[d] = sess;
+            }
+          }
+          if (!dailyFetched[d] && !dailyPending[d]) {
+            toFetch.push(d);
+          }
+        });
+
+        updateTodayPvUi();
+
+        if (!toFetch.length || isFile) {
+          isLoadingDaily = false;
+          renderDailyChart();
+          return;
+        }
+
+        isLoadingDaily = true;
+        renderDailyChart();
+        toFetch.forEach(function (d) {
+          dailyPending[d] = true;
+        });
+
+        var done;
+        if (pvCfg.provider === "custom") {
+          var keys = toFetch.map(getDailyPvKey);
+          done = getBatchNotePv(keys).then(function (map) {
+            toFetch.forEach(function (d) {
+              var k = getDailyPvKey(d);
+              delete dailyPending[d];
+              if (Object.prototype.hasOwnProperty.call(map, k)) {
+                dailyValues[d] = map[k];
+                dailyFetched[d] = true;
+                if (d <= permCutoff) writePermDailyPv(d, map[k]);
+              }
+            });
+          });
+        } else {
+          // Prioritize today & recent days first inside concurrency pool
+          var ordered = toFetch.slice().reverse();
+          done = runWithConcurrency(ordered, pvCfg.dailyConcurrency, function (d) {
+            return getNotePv(getDailyPvKey(d)).then(function (v) {
+              delete dailyPending[d];
+              if (v !== null) {
+                dailyValues[d] = v;
+                dailyFetched[d] = true;
+                if (d <= permCutoff) writePermDailyPv(d, v);
+              }
+            });
+          });
+        }
+
+        done.then(function () {
+          isLoadingDaily = Object.keys(dailyPending).length > 0;
+          updateTodayPvUi();
+          renderDailyChart();
+        });
+      }
+
+      function nearestIdxFromClientX(clientX) {
+        if (!lastCoords.length) return -1;
+        var rect = chartWrapEl.getBoundingClientRect();
+        var relX = clientX - rect.left;
+        var best = 0;
+        var bestDist = Math.abs(lastCoords[0].x - relX);
+        for (var i = 1; i < lastCoords.length; i++) {
+          var dist = Math.abs(lastCoords[i].x - relX);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = i;
+          }
+        }
+        return best;
+      }
+
+      chartWrapEl.addEventListener("mousemove", function (e) {
+        if (isFile || !lastPoints.length) return;
+        showTooltipAt(nearestIdxFromClientX(e.clientX));
+      });
+      chartWrapEl.addEventListener("mouseleave", hideTooltip);
+      chartWrapEl.addEventListener(
+        "touchstart",
+        function (e) {
+          if (isFile || !e.touches || !e.touches.length) return;
+          showTooltipAt(nearestIdxFromClientX(e.touches[0].clientX));
+        },
+        { passive: true }
+      );
+      chartWrapEl.addEventListener(
+        "touchmove",
+        function (e) {
+          if (isFile || !e.touches || !e.touches.length) return;
+          showTooltipAt(nearestIdxFromClientX(e.touches[0].clientX));
+        },
+        { passive: true }
+      );
+      chartWrapEl.addEventListener("keydown", function (e) {
+        if (isFile || !lastPoints.length) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          var prev = activeHoverIdx < 0 ? lastPoints.length - 1 : Math.max(0, activeHoverIdx - 1);
+          showTooltipAt(prev);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          var next = activeHoverIdx < 0 ? 0 : Math.min(lastPoints.length - 1, activeHoverIdx + 1);
+          showTooltipAt(next);
+        } else if (e.key === "Escape") {
+          hideTooltip();
+        }
+      });
+      chartWrapEl.addEventListener("blur", hideTooltip);
+
+      rangeBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var d = Number(btn.dataset.days);
+          if (d !== 7 && d !== 14 && d !== 30) return;
+          try {
+            localStorage.setItem("notes:chartRange", String(d));
+          } catch (e) {}
+          loadDailyRange(d);
+        });
+      });
+
+      if (typeof ResizeObserver === "function") {
+        var ro = new ResizeObserver(function () {
+          renderDailyChart();
+        });
+        ro.observe(chartWrapEl);
+      } else {
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(renderDailyChart, 120);
+        });
+      }
+
+      loadDailyRange(activeRange);
+    }
   }
 
   // Search modal (works on both http:// and file://; full-text fetches HTML over http://)
@@ -687,6 +1387,12 @@
         var countEl = document.getElementById("note-pv-count");
         if (countEl) countEl.textContent = formatPv(val);
       });
+
+      // Record daily aggregate PV bucket (Beijing time UTC+8; skipped on localhost & file://)
+      if (!isLocalHost && (matchedNote || !notes.length)) {
+        var todayDailyKey = getDailyPvKey(getBeijingDateStr(0));
+        if (todayDailyKey) hitNotePv(todayDailyKey);
+      }
     }
 
     var prose = document.querySelector("article.prose");
