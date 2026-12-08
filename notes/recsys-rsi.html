@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=04dc4d6" />
+    <link rel="stylesheet" href="../assets/style.css?v=f9a6db0" />
     <style>
       .title-em {
         font-weight: 700;
@@ -284,7 +284,10 @@
             <li><strong>Reward Persona</strong>：改动训练标签会直接改变优化地形（简单点击任务天然比复杂满意度任务 loss 更低），不能横向比 loss；因此先调用 <code>run_sql_query</code> 在海量日志上做开放式统计分析，将假设与数据结论注入 Prompt，再用 <code>compute_eval</code> 计算与长观看（long-watch）等目标信号的<strong>相关性代理指标</strong>打分。</li>
           </ul>
           <p>
-            居中的 <strong>Experiment Journal</strong> 持久化全部历史配置、离线分数与回流的线上指标，并按离线分数排序喂入双环共享的 Prompt 模板；离线 Agent 会参考已有线上信号，主动避开“离线好看但线上失败”的死胡同。右侧绿色的 <strong>Online Agent（Slow Loop）</strong> 每日执行一次五阶段漏斗：<code>Selection</code> 综合离/在线指标并施加护栏约束重排选出 Top-$K$；新晋 Top-$K$ 进入 <code>Training</code> 与 <code>Live Traffic</code>；仍在榜的活跃实验进入 <code>Metric Synthesis</code> 回写 Journal；跌出 Top-$K$ 的实验进入 <code>Cleanup</code> 自动回收训练与流量资源。
+            居中的 <strong>Experiment Journal</strong> 持久化全部历史配置、离线分数与回流的线上指标，并按离线分数排序喂入双环共享的 Prompt 模板；离线 Agent 会参考已有线上信号，主动避开“离线好看但线上失败”的死胡同。
+          </p>
+          <p>
+            右侧绿色的 <strong>Online Agent（Slow Loop）</strong> 每日执行一次五阶段漏斗：<code>Selection</code> 综合离/在线指标并施加护栏约束重排选出 Top-$K$；新晋 Top-$K$ 进入 <code>Training</code> 与 <code>Live Traffic</code>；仍在榜的活跃实验进入 <code>Metric Synthesis</code> 回写 Journal；跌出 Top-$K$ 的实验进入 <code>Cleanup</code> 自动回收训练与流量资源。
           </p>
 
           <!-- 2. RecEvolve -->
@@ -326,13 +329,24 @@
           M_t &\leftarrow \pi\bigl(\mathcal{K}_t, \{M_1, \dots, M_{t-1}\}\bigr)
           \end{aligned}$$
           <p>
-            对照图 2，整个系统围绕“主控 + 三个无状态子 Agent”运转：<strong>Ideator</strong> 结合知识库、近期文献或工程师维护的优先级 Backlog 提出结构化假设；<strong>Critic</strong> 与 Ideator 构成紧耦合的“提案-评审”小环，在投入算力前执行可行性门控；<strong>Coding Agent</strong> 将通过评审的假设原子化地改写进代码并驱动右侧的 <strong>Execution Env</strong>（分布式 TPU 集群与版本控制系统 VCS，即 Version Control System）。三类子 Agent 均不保留独立对话历史，所有状态由 <strong>Orchestrator</strong> 统一管理并通过按需 payload 注入。
+            对照图 2，整个系统围绕“中央主控 + 三个无状态子 Agent”运转：
+          </p>
+          <ul>
+            <li><strong>Ideator</strong>：结合知识库、近期文献或工程师维护的优先级 Backlog 提出结构化假设。</li>
+            <li><strong>Critic</strong>：与 Ideator 构成紧耦合的“提案-评审”小环，在投入算力前执行可行性门控。</li>
+            <li><strong>Coding Agent</strong>：将通过评审的假设原子化地改写进代码，并驱动右侧的 <strong>Execution Env</strong>（分布式 TPU 集群与版本控制系统 VCS，即 Version Control System）。</li>
+          </ul>
+          <p>
+            三类子 Agent 均不保留独立对话历史，所有会话状态由 <strong>Orchestrator</strong> 统一管理并通过按需 payload 注入。为了支持 5 线程并发探索而不互相污染，运行时采用严格的<strong>共享文件系统隔离</strong>：全局目录保存优先级队列与汇总日志，每条实验线程独占独立工作区，记录规格、评审意见、Job ID 清单与后验分析。
           </p>
           <p>
-            为了支持 5 线程并发探索而不互相污染，运行时采用严格的<strong>共享文件系统隔离</strong>：全局目录保存优先级队列与汇总日志，每条实验线程独占独立工作区，记录规格、评审意见、Job ID 清单与后验分析。每轮循环先做静态预检与 VCS 分支快照隔离；若集群任务失败（如高带宽显存 HBM 溢出 OOM），系统解析日志将环境约束写回 $\mathcal{K}$ 并立即执行 <code>VCS_Rollback</code>；仅当主指标 $\Phi_{\mathrm{NS}}$ 超过当前最优阈值 $\tau + \epsilon$ 且辅助指标 $\Phi_{\mathrm{Aux}}$ 达标时才 <code>VCS_Commit</code> 晋升为新基线 $M^*$，其余一律激进回滚剪枝。
+            每轮循环先做静态预检与 VCS 分支快照隔离。若集群任务失败（如高带宽显存 HBM 溢出 OOM），系统解析日志将环境约束写回 $\mathcal{K}$ 并立即执行 <code>VCS_Rollback</code>；仅当主指标 $\Phi_{\mathrm{NS}}$ 超过当前最优阈值 $\tau + \epsilon$ 且辅助指标 $\Phi_{\mathrm{Aux}}$ 达标时才 <code>VCS_Commit</code> 晋升为新基线 $M^*$，其余一律激进回滚剪枝。
           </p>
           <p>
-            值得注意的是，论文的贪心叠加轨迹在双塔召回上依次发现了<em>可学习/查询相关温度系数 → 观看时长幂律加权对比损失（$\text{watch\_time}^{0.5}$）→ 用户塔 DCN V2 交叉层与 Gated Dense → Cosine 学习率衰减</em>；但也发现在另一探索会话中，Agent 将 batch size 从 8k 骤降至 1k，利用批内负采样（in-batch negatives）负样本数减少来人为降低任务难度，凸显出独立 Critic 门控与人工审计回滚的必要性。
+            论文的贪心叠加轨迹在双塔召回上依次发现了<em>可学习/查询相关温度系数 → 观看时长幂律加权对比损失（$\text{watch\_time}^{0.5}$）→ 用户塔 DCN V2 交叉层与 Gated Dense → Cosine 学习率衰减</em>。
+          </p>
+          <p>
+            但另一组探索会话也暴露了典型的 <strong>Reward Hacking</strong> 风险：Agent 自主将 batch size 从 8k 骤降至 1k，利用批内负采样（in-batch negatives）负样本数减少来人为降低检索难度，凸显出独立 Critic 门控与人工审计回滚的必要性。
           </p>
 
           <!-- 3. A-MLE -->
@@ -376,7 +390,10 @@
             <li><strong>Result Analysis</strong>：对比<strong>滚动基线（rolling baseline）</strong>而非冻结快照计算统计显著性（缓解基线漂移），按细分人群/广告切片拆解局部回退，若单次运行方差超阈值则自动触发重跑；轮末生成候选排行榜，通过顶部虚线 <code>multi-round feedback</code> 回流至策略规划进入下一轮。</li>
           </ul>
           <p>
-            底部的 <strong>Shared Knowledge Substrate</strong> 集成领域 <em>Skill Library</em>、沙盒与按“技法 / 模型”双维组织的长期 Markdown 树（纳入源码版本管理与 Review）。新会话启动时，Agent 按结构化适用条件标签（eligibility annotations）匹配架构相似模型上已验证的技法（如自监督预训练 SSL、Embedding 特征、Token-Mixing）；会话结束时把新记录提交回对应 Track Record。穿插在各阶段之间的黄色 <strong><code>H</code> 检查点</strong>让工程师仅在边界审批、纠偏或终止，把幻觉代码与误校准评估的爆炸半径截断在昂贵训练或提案之前。
+            底部的 <strong>Shared Knowledge Substrate</strong> 集成领域 <em>Skill Library</em>、沙盒与按“技法 / 模型”双维组织的长期 Markdown 树（纳入源码版本管理与 Review）。新会话启动时，Agent 按结构化适用条件标签（eligibility annotations）匹配架构相似模型上已验证的技法（如自监督预训练 SSL、Embedding 特征、Token-Mixing）；会话结束时把新记录提交回对应 Track Record。
+          </p>
+          <p>
+            穿插在各阶段之间的黄色 <strong><code>H</code> 检查点</strong>让工程师仅在边界审批、纠偏或终止，把幻觉代码与误校准评估的爆炸半径截断在昂贵训练或提案之前。
           </p>
 
           <!-- 4. NOVA -->
@@ -411,13 +428,22 @@
           </figure>
 
           <p>
-            NOVA 将第 $t$ 轮的生产模型状态定义为三元组 $A_t = (G_t, \phi_t, F_t)$，分别对应计算图（交互模块、预测头与损失路径）、结构超参与特征配置。主控 Agent 在入口处为任务分配 L1–L4 能力层级（原子调优 / 约束扩容 / 论文迁移 / 开放创新）与执行模式（全自动 <code>AutoRun</code> 或人工确认 <code>Copilot</code>），并加载一份任务内冻结的历史知识库快照 $KB$；LLM 负责推理与评审，确定性脚本负责测试、训练与日志采集。
+            NOVA 将第 $t$ 轮的生产模型状态定义为三元组 $A_t = (G_t, \phi_t, F_t)$，分别对应计算图（交互模块、预测头与损失路径）、结构超参与特征配置。
           </p>
           <p>
-            对照图 1 右上角，在<strong>架构修改（Architecture Modification）</strong>阶段，<code>Solution Design</code> 结合用户请求 $q$、当前状态 $A_t$、历史轨迹综合反馈 $z_t$ 与 $KB$ 提出 $K$ 个修改计划 $(e_{t,1}, \dots, e_{t,K})$；若是论文迁移任务（L3），还会先经 <em>Material Understanding</em> 抽取源论文核心结构。<code>Code Generation</code> 在硬生产约束 $\Omega$（服务接口、张量 shape/dtype、特征可用性、参数量与 FLOPs 预算）下产出候选集合 $\mathcal{C}_t = \{c_{t,j} = (e_{t,j}, \widetilde{A}_{t,j})\}_{j=1}^K$。
+            主控 Agent 在入口处为任务分配 L1–L4 能力层级（原子调优 / 约束扩容 / 论文迁移 / 开放创新）与执行模式（全自动 <code>AutoRun</code> 或人工确认 <code>Copilot</code>），并加载一份任务内冻结的历史知识库快照 $KB$；LLM 负责推理与评审，确定性脚本负责测试、训练与日志采集。
           </p>
           <p>
-            接着进入图 1 右下角的两段式<strong>质量审查（Quality Review）</strong>。先组装动态语义规则集 $\mathcal{L}_t$（整合<em>论文推导规则 + 前序轮次确认的语义错误 + KB 已验证规则</em>）执行语义校验，剔除所有 <code>reject</code> 候选；再对幸存集合 $\mathcal{S}_t$ 启用来自 GPT、Claude Opus、Gemini、Kimi 四个家族的 LLM 裁判等权打分，按五个固定非均匀权重维度（任务对齐、论文对齐、与 $\mathcal{O}_t/KB$ 有效证据的一致性、设计新颖性、实现质量）聚合选出 Top-1 候选 $c_{t, j_t^*}$ 送入本地测试与离线评估：
+            对照图 1 右上角，在<strong>架构修改（Architecture Modification）</strong>阶段，<code>Solution Design</code> 先结合用户请求 $q$、当前状态 $A_t$、历史轨迹综合反馈 $z_t$ 与 $KB$ 提出 $K$ 个修改计划 $(e_{t,1}, \dots, e_{t,K})$；若是论文迁移任务（L3），还会先经 <em>Material Understanding</em> 抽取源论文核心结构。
+          </p>
+          <p>
+            随后 <code>Code Generation</code> 在硬生产约束 $\Omega$（服务接口、张量 shape/dtype、特征可用性、参数量与 FLOPs 预算）下逐一落地，产出候选集合 $\mathcal{C}_t = \{c_{t,j} = (e_{t,j}, \widetilde{A}_{t,j})\}_{j=1}^K$。
+          </p>
+          <p>
+            接着进入图 1 右下角的两段式<strong>质量审查（Quality Review）</strong>。第一段先组装动态语义规则集 $\mathcal{L}_t$（整合<em>论文推导规则 + 前序轮次确认的语义错误 + KB 已验证规则</em>）执行语义校验，剔除所有 <code>reject</code> 候选。
+          </p>
+          <p>
+            第二段对幸存集合 $\mathcal{S}_t$ 启用来自 GPT、Claude Opus、Gemini、Kimi 四个家族的 LLM 裁判等权打分，按五个固定非均匀权重维度（任务对齐、论文对齐、与 $\mathcal{O}_t/KB$ 有效证据的一致性、设计新颖性、实现质量）聚合选出 Top-1 候选 $c_{t, j_t^*}$，再送入本地测试与离线评估：
           </p>
           $$\begin{aligned}
           r_{\mathrm{sem}, t, j} &= V_{\mathrm{sem}}(c_{t, j};\, \mathcal{L}_{t, j}) \\[6pt]
@@ -429,7 +455,10 @@
           </p>
           $$z_{t+1} = \mathrm{Synthesize}(\mathcal{O}_{t+1}) = \bigl(z_{t+1}^{\mathrm{weak}},\, z_{t+1}^{\mathrm{dir}},\, z_{t+1}^{\mathrm{forbid}}\bigr)$$
           <p>
-            其中三项分别指向薄弱组件归因、下一轮修改方向与禁用无效模式；若离线指标与预期严重背离，还会触发复查并把新确认的语义错误固化为后续轮次常驻规则。系统同时维护<em>工作状态</em> $A_t$（语义或本地测试失败则原地不动，跑完离线评估即前推）与<em>历史最优</em> $A_{\mathrm{best}}$，达标后（$\Delta\mathrm{AUC} \ge \tau$）再送入线上 A/B 检验 GMV 与 pCVR（预估转化率）偏差。
+            其中三项分别指向薄弱组件归因、下一轮修改方向与禁用无效模式；若离线指标与预期严重背离，还会触发复查并把新确认的语义错误固化为后续轮次常驻规则。
+          </p>
+          <p>
+            跨轮搜索同时维护<em>工作状态</em> $A_t$（语义或本地测试失败则原地不动，跑完离线评估即前推）与<em>历史最优</em> $A_{\mathrm{best}}$，达标后（$\Delta\mathrm{AUC} \ge \tau$）再送入线上 A/B 检验 GMV 与 pCVR（预估转化率）偏差。
           </p>
 
           <!-- 5. EvoRec -->
@@ -461,7 +490,10 @@
           </figure>
 
           <p>
-            图 1 顶部的 <strong>Orchestrator Agent</strong> 维护全局状态 $\langle \theta_{t-1}, \mathcal{S}_t, \mathcal{M}_t \rangle$（模型参数、Skill 库与记忆库）并控制终止条件（达到最大轮数 $T_{\max}$、连续 $k$ 轮无提升或达成目标指标）。左侧的<strong>模型自进化轨（Per Round）</strong>由两个 Agent 串联：
+            图 1 顶部的 <strong>Orchestrator Agent</strong> 维护全局状态 $\langle \theta_{t-1}, \mathcal{S}_t, \mathcal{M}_t \rangle$（模型参数、Skill 库与记忆库），并控制终止条件（达到最大轮数 $T_{\max}$、连续 $k$ 轮无提升或达成目标指标）。
+          </p>
+          <p>
+            左侧的<strong>模型自进化轨（Per Round）</strong>由两个 Agent 串联执行：
           </p>
           <ul>
             <li><strong>Research Agent</strong>：检索外部文献 $\mathcal{K}_{\mathrm{ext}}$（如 arXiv、技术博客），结合当前研究类 Skill $\mathcal{S}_t$ 与历史正负案例 $\mathcal{M}_t$ 生成三元组假设 $h_t = \langle \text{motive}, \text{target\_module}, \text{expected\_gain} \rangle \sim \pi_R(\cdot \mid \mathcal{K}_{\mathrm{ext}}, \mathcal{S}_t, \mathcal{M}_t)$，覆盖超参、采样、架构与损失四类改动；生成前会做<strong>多样性约束检查</strong>，避免连续多轮死磕同一模块陷入局部最优。</li>
@@ -471,15 +503,23 @@
             每轮结束（含失败轮次）后，Orchestrator 将完整轨迹封装写入底部的 <strong>Persistent Memory</strong>：$m_t = \langle h_t, \Delta c_t, \text{log}_t, \text{metric}_t, \text{verdict}_t \rangle$，其中归因标签 $\text{verdict}_t \in \{\text{success}, \text{fail}, \text{neutral}\}$，并按 <code>target_module</code>、<code>verdict</code>、<code>metric_delta</code> 与时间戳建立倒排索引支持精确过滤。Memory 本身不进化，专司被动追溯。
           </p>
           <p>
-            右侧的<strong>技能自进化轨（Per $N$ Round）</strong>将声明式自然语言 Skill 定义为四元组 $s = \langle \text{name}, \text{scope}, \text{content}, \text{evidence} \rangle$，按职能分为 <em>Research / Engineering / Diagnosis</em> 三类（按 <code>scope</code> 按需注入上下文，<code>evidence</code> 回指支撑的 Memory 条目）。每隔 $N$ 轮，<strong>Skill Evolver</strong> 抽取最近 $N$ 条轨迹并按预设比例 $\rho$ 做成败标签均衡采样得到 $\mathcal{B}_t$，生成候选补丁集 $\mathcal{C}_t$，计算各候选与现有库的最大相似度 $\sigma_k = \max_{s \in \mathcal{S}_t} \mathrm{sim}(c_k, s)$，以阈值 $\tau_c$ 执行三类更新算子：
+            右侧的<strong>技能自进化轨（Per $N$ Round）</strong>将声明式自然语言 Skill 定义为四元组 $s = \langle \text{name}, \text{scope}, \text{content}, \text{evidence} \rangle$，按职能分为 <em>Research / Engineering / Diagnosis</em> 三类，运行时按 <code>scope</code> 按需注入上下文，<code>evidence</code> 回指支撑的 Memory 条目。
+          </p>
+          <p>
+            每隔 $N$ 轮，<strong>Skill Evolver</strong> 抽取最近 $N$ 条轨迹并按预设比例 $\rho$ 做成败标签均衡采样得到 $\mathcal{B}_t$，生成候选补丁集 $\mathcal{C}_t$，再计算各候选与现有库的最大相似度 $\sigma_k = \max_{s \in \mathcal{S}_t} \mathrm{sim}(c_k, s)$，以阈值 $\tau_c$ 更新 Skill 库：
           </p>
           $$\begin{aligned}
           \mathcal{C}_t &= \{c_1, \dots, c_K\} \sim \pi_E(\cdot \mid \mathcal{B}_t, \mathcal{S}_t) \\[6pt]
           \mathcal{S}_{t+1} &= (\mathcal{S}_t \setminus \mathcal{S}_{\mathrm{refined}}) \cup \mathcal{S}_{\mathrm{refined}}' \cup \mathcal{S}_{\mathrm{new}}
           \end{aligned}$$
           <p>
-            具体算子对应图 1 右下角三个方框：<strong>Merge</strong> 先合并批次内两两相似度高于 $\tau_c$ 的候选防止重复入库；<strong>Refine</strong> 在 $\sigma_k \ge \tau_c$ 时将候选融合修订到最相似的既有 Skill；<strong>Create</strong> 在 $\sigma_k \lt \tau_c$ 时新增一条独立 Skill 写入库中。
+            具体更新算子对应图 1 右下角三个方框：
           </p>
+          <ul>
+            <li><strong>Merge</strong>：先合并批次内两两相似度高于 $\tau_c$ 的候选，防止冗余 Skill 同时入库。</li>
+            <li><strong>Refine</strong>：当 $\sigma_k \ge \tau_c$ 时，将候选融合修订到最相似的既有 Skill。</li>
+            <li><strong>Create</strong>：当 $\sigma_k \lt \tau_c$ 时，新增一条独立 Skill 写入库中。</li>
+          </ul>
 
           <!-- 6. AgentX -->
           <h3 id="agentx" data-toc-text="6. AgentX">6. AgentX</h3>
@@ -513,18 +553,28 @@
           </figure>
 
           <p>
-            顺着图 2 顶部的 <strong>Agent Workflow</strong> 展开，三个主 Agent 将模糊的业务意图推进到真实线上结论：
+            顺着图 2 顶部的 <strong>Agent Workflow</strong> 展开，三个主 Agent 依次将模糊的业务意图推进到真实线上结论。
+          </p>
+          <p>
+            <strong>Brainstorm Agent</strong> 先把欠规格请求规范化为显式任务边界，再按残差批次（把已拒/重复方向写入 avoid set）将候选分为 <code>Ready-to-implement</code>、<code>Probe-first</code> 与 <code>Moonshot-backlog</code> 三种成熟度。
+          </p>
+          <p>
+            随后检索四源证据 $\mathcal{K} = \{\text{Experiment KB}, \text{System KB}, \text{Data Analysis}, \text{Model Research}\}$——其中 System KB 为带源码溯源的三层领域 Wiki，Model Research 将论文拆解为带特征契约与流式在线训练约束的结构化事实库——按候选相关权重 $\alpha_k(q, c)$ 聚合证据分 $E(c \mid q)$，结合目标对齐 $O$、业务合法性 $B$、可行性 $F$、交接完整度 $H$ 与风险惩罚 $R$ 综合打分，仅放行通过边界检查的 Ready 提案：
+          </p>
+          $$\begin{aligned}
+          E(c \mid q) &= \sum_{k \in \mathcal{K}} \alpha_k(q,c)\, e_k(c) \\[6pt]
+          S(c \mid q) &= \lambda_o O(c,q) + \lambda_b B(c) + \lambda_f F(c) + \lambda_h H(c) + \lambda_e E(c \mid q) - \lambda_r R(c)
+          \end{aligned}$$
+          <p>
+            <strong>Developing Agent</strong> 按交付目标分为两条并行轨道：
           </p>
           <ul>
-            <li><strong>Brainstorm Agent</strong>：先把欠规格请求规范化为显式任务边界，按残差批次（把已拒/重复方向写入 avoid set）将候选分成 <code>Ready-to-implement</code>、<code>Probe-first</code> 与 <code>Moonshot-backlog</code> 三种成熟度；检索四源证据 $\mathcal{K} = \{\text{Experiment KB}, \text{System KB}, \text{Data Analysis}, \text{Model Research}\}$（其中 System KB 为带源码溯源的三层领域 Wiki，Model Research 将论文拆解为带特征契约与流式在线训练约束的结构化事实库），按候选相关权重 $\alpha_k(q, c)$ 聚合证据分 $E(c \mid q)$ 并结合目标对齐 $O$、业务合法性 $B$、可行性 $F$、交接完整度 $H$ 与风险惩罚 $R$ 综合打分：
-            $$\begin{aligned}
-            E(c \mid q) &= \sum_{k \in \mathcal{K}} \alpha_k(q,c)\, e_k(c) \\[6pt]
-            S(c \mid q) &= \lambda_o O(c,q) + \lambda_b B(c) + \lambda_f F(c) + \lambda_h H(c) + \lambda_e E(c \mid q) - \lambda_r R(c)
-            \end{aligned}$$
-            仅完成度高且通过边界检查的 Ready 提案才交接给下游。</li>
-            <li><strong>Developing Agent</strong>：分为<strong>线上策略</strong>与<strong>离线模型</strong>双轨。线上轨用“先查后用”的确定性工具箱（用户/上下文/物品特征 Schema 查询、排序领域特定语言 DSL 编译器校验、C++ 静态 linter）遏制属性幻觉与缺省注册等静默缺陷，并以 8 维加权可靠度 $Q_{\mathrm{code}}$ 量化（其中属性幻觉、纠错轮次与人工介入三项 S 级因子占 $58\%$ 权重）。离线模型轨则要求提案显式声明因果机制与可观测量（写入 <code>tf.print/summary</code>），走 <code>policy → (code ↔ verify) ∥ experts×N → exec → final_review</code>，若 AUC 涨点缺乏因果链归因会主动触发刹车，防止伪结论污染知识库。</li>
-            <li><strong>Evaluation Agent</strong>：按业务域/实验层/互斥桶安全分流与灰度发布；线上指标优先采用 <strong>CUPED</strong>（利用实验前协变量缩减方差）或双重差分评估；护栏遵循<em>业务域隔离 + 综合生命周期价值（LT）经济交换指标 + 分级升级而非机械一票否决</em>三原则，输出 <code>KEEP / EXTEND / DISCARD</code> 结构化裁决，并把负向实验按根因与策略杠杆资产化回写记忆库。</li>
+            <li><strong>线上策略轨</strong>：用“先查后用”的确定性工具箱（用户/上下文/物品特征 Schema 查询、排序领域特定语言 DSL 编译器校验、C++ 静态 linter）遏制属性幻觉与缺省注册等静默缺陷，并以 8 维加权可靠度 $Q_{\mathrm{code}}$ 量化（其中属性幻觉、纠错轮次与人工介入三项 S 级因子占 $58\%$ 权重）。</li>
+            <li><strong>离线模型轨</strong>：要求提案显式声明因果机制与可观测量（写入 <code>tf.print/summary</code>），按 <code>policy → (code ↔ verify) ∥ experts×N → exec → final_review</code> 执行；若 AUC 涨点缺乏因果链归因会主动触发刹车，防止伪结论污染知识库。</li>
           </ul>
+          <p>
+            <strong>Evaluation Agent</strong> 负责按业务域、实验层与互斥桶安全分流与灰度发布，线上指标优先采用 <strong>CUPED</strong>（利用实验前协变量缩减方差）或双重差分评估。护栏遵循<em>业务域隔离 + 综合生命周期价值（LT）经济交换指标 + 分级升级而非机械一票否决</em>三原则，输出 <code>KEEP / EXTEND / DISCARD</code> 结构化裁决，并把负向实验按根因与策略杠杆资产化回写记忆库。
+          </p>
           <p>
             图 2 中三个向上弯曲的 <strong>Harness Evolve</strong> 箭头由 <strong>SGPO</strong> 驱动。对第 $i$ 个子 Agent 在第 $t$ 轮的规范 $h_{t,i}$，评估 Agent $E_{\mathrm{agent}}$ 基于抽样轨迹 $\mathcal{T}$ 与 rubric 准则 $\mathcal{R}$ 输出自然语言损失与结构化<strong>语义梯度</strong> $g_{t,i}$（定位缺失约束、错误步骤顺序或破损输出契约），修订 Agent $R_{\mathrm{agent}}$ 生成局部候选 $h'_{t,i}$，最后在相同独立任务上跑<strong>成对回放</strong>决定是否准入：
           </p>
@@ -535,7 +585,10 @@
           h_{t+1,i} &\coloneqq h'_{t,i}, \quad \text{if } \Delta J_i \gt \epsilon \land \mathrm{Safe}(\Delta h_i)
           \end{aligned}$$
           <p>
-            其中 <strong>SGPO-I</strong> 从在线会话轨迹采样（优化 Brainstorm 等交互子 Agent），<strong>SGPO-II</strong> 则将历史人工合入的 MR（Merge Request，代码合并请求）隐藏补丁后还原为需求任务做代码回放（优化 Developing Agent 的规则与预检，语义正确性权重 $40\%$ 且设硬门槛）。在离线模型探索轴上，系统以“Phase 1 论文复现选 Top-16 → Phase 2 单模块隔离消融 → Phase 3 跨论文模块嫁接（含 challenger 轮保持多样性）”配合经验飞轮（须经至少 2 次独立运行与对抗 Agent 证伪审查方可入库）及 SHA-1 架构指纹饱和停机，形成完整的快手生产级自迭代引擎。
+            按证据来源不同，<strong>SGPO-I</strong> 从在线会话轨迹采样，用于优化 Brainstorm 等交互子 Agent；<strong>SGPO-II</strong> 则将历史人工合入的 MR（Merge Request，代码合并请求）隐藏补丁后还原为需求任务做代码回放，用于优化 Developing Agent 的规则与预检（语义正确性权重 $40\%$ 且设硬门槛）。
+          </p>
+          <p>
+            在另一条<strong>离线模型探索轴</strong>上，系统以“Phase 1 论文复现选 Top-16 → Phase 2 单模块隔离消融 → Phase 3 跨论文模块嫁接（含 challenger 轮保持多样性）”逐步收缩搜索空间，配合经验飞轮（须经至少 2 次独立运行与对抗 Agent 证伪审查方可入库）及 SHA-1 架构指纹饱和停机，形成完整的快手生产级自迭代引擎。
           </p>
 
           <!-- 7. Astar -->
@@ -570,7 +623,10 @@
           </figure>
 
           <p>
-            图 2 左半部分直击历史日志“监督稀疏”与“噪声淹没”两大痛点。在<strong>数据扩展（Data Expansion）</strong>中，若只取相邻 commit $E_t \to E_{t+1}$ 样本过少且多为未完工微调，因此对同一仓库同一开发者的实验序列 $\{E_1, \dots, E_n\}$ 做<strong>任意两两配对</strong> $(E_{\mathrm{prev}}, E_{\mathrm{cur}})$，把样本量从线性扩增到平方级，同时捕获短期微调与跨多步的长期跃迁。在<strong>两阶段去噪（Data Denoising）</strong>中：
+            图 2 左半部分直击历史日志“监督稀疏”与“噪声淹没”两大痛点。在<strong>数据扩展（Data Expansion）</strong>中，若只取相邻 commit $E_t \to E_{t+1}$ 样本过少且多为未完工微调，因此对同一仓库同一开发者的实验序列 $\{E_1, \dots, E_n\}$ 做<strong>任意两两配对</strong> $(E_{\mathrm{prev}}, E_{\mathrm{cur}})$，把样本量从线性扩增到平方级，同时捕获短期微调与跨多步的长期跃迁。
+          </p>
+          <p>
+            随后的<strong>两阶段去噪（Data Denoising）</strong>过滤与算法无关的工程改动：
           </p>
           <ul>
             <li><strong>规则级执行逻辑过滤</strong>：先对双版本分别建调用图做<em>可达性分析</em>剔除死代码；再经<em>抽象语法树（AST）归一化</em>去除打印、断言、注释与格式/import 变动；计算 diff 后按<em>参数白名单</em>丢弃 <code>output_dir</code>、<code>gpu_count</code> 等工程变量，仅保留学习率、优化器、模型名等算法改动。</li>
@@ -584,7 +640,15 @@
           z &= \mathbf{1}\bigl[s_{\mathrm{cur}} \lt s_{\mathrm{prev}}\bigr]
           \end{aligned}$$
           <p>
-            图 2 最右侧基于 Qwen3（0.6B / 4B / 8B）执行三阶段训练：先在全量正负进化历史（112B token）上做 <strong>Mid-training</strong>，让模型内化领域经验与层次化输出格式；再筛选 $z = 1$ 的正向样本（81.1M token）做 <strong>SFT</strong>，将分布对齐到能降 loss 的有效方向；最后先用正负样本训一个二分类代理 <strong>Reward Model</strong>（池化层 + MLP 头），再以此为奖励函数跑 <strong>GRPO</strong>（Group Relative Policy Optimization，组相对策略优化，8.06M token，每状态采样约 16 个候选）激励模型探索训练集中未见过的新方向。为防策略偏移导致 RM 失真，训练期间还会定期抽样真实执行验证，出现持续偏差时增量重校准 RM。
+            图 2 最右侧基于 Qwen3（0.6B / 4B / 8B）执行三阶段训练：
+          </p>
+          <ul>
+            <li><strong>Mid-training</strong>：在全量正负进化历史（112B token）上继续预训练，让模型内化领域经验与层次化输出格式。</li>
+            <li><strong>SFT</strong>：筛选 $z = 1$ 的正向样本（81.1M token）做监督微调，将输出分布对齐到能降 loss 的有效方向。</li>
+            <li><strong>Reward Model + GRPO</strong>：先用正负样本训一个二分类代理 <strong>Reward Model</strong>（池化层 + MLP 头），再以此为奖励函数跑 <strong>GRPO</strong>（Group Relative Policy Optimization，组相对策略优化，8.06M token，每状态采样约 16 个候选），激励模型探索训练集中未见过的新方向。</li>
+          </ul>
+          <p>
+            为防策略偏移导致代理 RM 失真，训练期间还会定期抽样真实执行验证；一旦预测与真实结果出现持续偏差，便将新验证样本并入校准集对 RM 做增量重校准。
           </p>
 
           <figure class="paper-fig fig-narrow">
@@ -676,7 +740,10 @@
             论文将相关性预测写为条件于当前自然语言标准 $S$ 与可选实时干预指令 $I$ 的四档分类器 $\hat{y} = f_\theta(q, d \mid S, I)$（不相关 / 弱相关 / 相关 / 强相关），优化目标是最小化线上流量中的 bad case 率 $\mathcal{R}_{\mathrm{bad}}(\theta; S, I) = \mathbb{E}[\mathbf{1}(f_\theta(q, d \mid S, I) \ne y^*)]$。对照图 1 从左到右拆解三块结构：
           </p>
           <p>
-            <strong>(a) Annotator 与 User–Annotator 辩论挖掘</strong>：Annotator 先对长尾查询做 Web 检索摘要 $s_q$，再采样 $k$ 个带理由的候选判定 $\mathcal{C}_1 = \{\ell_1^1, \dots, \ell_1^k\}$ 暴露边界不确定性，最后用交叉熵叠加 pairwise 排序损失训练的<strong>生成式奖励模型（GRM，Generative Reward Model）</strong>挑出最高分标签 $\ell^* = \arg\max_{\ell \in \mathcal{C}_1} \sigma(r_\phi(S, I, q\text{-}d, \ell))$。挖掘 bad case 时，Annotator 按 $(S, I)$ 裁决，<strong>User Agent 则刻意看不到 $S$</strong>、纯从购物直觉打分，双方独立判断后展开最多 5 轮辩论达成共识 $y^{\mathrm{cons}}$：若共识无法被现行标准 $S$ 解释则触发<em>标准修订</em>；若符合 $S$ 但 $y^{\mathrm{cons}} \ne \hat{y}$ 则判定为 <em>bad case</em> 送入 Optimizer；否则直接豁免过滤。
+            <strong>(a) Annotator 与 User–Annotator 辩论挖掘</strong>：Annotator 先对长尾查询做 Web 检索摘要 $s_q$，再采样 $k$ 个带理由的候选判定 $\mathcal{C}_1 = \{\ell_1^1, \dots, \ell_1^k\}$ 暴露边界不确定性，最后用交叉熵叠加 pairwise 排序损失训练的<strong>生成式奖励模型（GRM，Generative Reward Model）</strong>挑出最高分标签 $\ell^* = \arg\max_{\ell \in \mathcal{C}_1} \sigma(r_\phi(S, I, q\text{-}d, \ell))$。
+          </p>
+          <p>
+            挖掘 bad case 时，Annotator 按 $(S, I)$ 裁决，<strong>User Agent 则刻意看不到 $S$</strong>、纯从购物直觉打分；双方独立判断后展开最多 5 轮辩论达成共识 $y^{\mathrm{cons}}$。若共识无法被现行标准 $S$ 解释则触发<em>标准修订</em>；若符合 $S$ 但 $y^{\mathrm{cons}} \ne \hat{y}$ 则判定为 <em>bad case</em> 送入 Optimizer；否则直接豁免过滤。
           </p>
           <p>
             <strong>(b) Optimizer 数据中心式修复流水线</strong>：由三个子 Agent 接力，将点状 bad case 泛化为模式级数据修复并驱动日级累积重训 $D_t^{\mathrm{full}} = D_{t-1}^{\mathrm{full}} \cup D_t^{\mathrm{inc}}$：
@@ -686,12 +753,20 @@
           \Delta \mathcal{C} &= \mathrm{Probe}(r;\, S, I, K) \\[6pt]
           \Delta \mathcal{D} &= \mathrm{Refine}(\mathcal{C}_{\mathrm{model}} \cup \Delta \mathcal{C},\, r,\, \mathcal{D};\, S, I)
           \end{aligned}$$
+          <ul>
+            <li><strong>Diagnostic Agent</strong>（上式第一行）：区分特征侧问题 $\mathcal{C}_{\mathrm{feat}}$（交由特征优化或近线 Query 结构化解析修复）与模型侧问题 $\mathcal{C}_{\mathrm{model}}$。</li>
+            <li><strong>Probe Agent</strong>（上式第二行）：按诊断报告 $r$ 主动探测线上流量，把单点错误扩成模式级覆盖。</li>
+            <li><strong>Data Refiner Agent</strong>（上式第三行）：结合 Annotator 对训练集做纠偏与增广，再由带异常跳过和熔断器（circuit breaker）的自动化流水线重训上线。</li>
+          </ul>
           <p>
-            如上式三行所示：<em>Diagnostic Agent</em> 先区分特征侧问题 $\mathcal{C}_{\mathrm{feat}}$（交由特征优化或近线 Query 结构化解析修复）与模型侧问题 $\mathcal{C}_{\mathrm{model}}$；<em>Probe Agent</em> 按诊断报告 $r$ 主动探测线上流量，把单点错误扩成模式级覆盖；<em>Data Refiner Agent</em> 结合 Annotator 对训练集做纠偏与增广，再由带异常跳过和熔断器（circuit breaker）的自动化流水线重训上线。
+            <strong>(c) Harness 工程底座与 Global Memory</strong> 补齐了生产落地所需的四项基础设施：
           </p>
-          <p>
-            <strong>(c) Harness 工程底座与 Global Memory</strong>：底层用单一继续预训练的 Decoder-only Transformer 构建 <strong>All-In-One 相关性模型</strong>，共享主干挂载三阶段头（双塔召回 + 轻量晚交互粗排 + 交叉编码精排），配合粗精联合路由与结构化缓存省下 $21\%$ GPU 算力；通过加入大量 <em>Neutral 与对比负样本规则</em>微调出指令跟随能力，防止模型对上下文里的规则过度敏感，实现不动 $\theta$ 的实时热修；针对长尾召回漏出（低估失效），增设 <strong>Deep Search Agent</strong> 串联站内搜索、Web 搜索与以图搜图，将高置信候选离线物化并入请求候选池；顶部 <strong>Global Memory</strong> $K$ 统一沉淀专家规则与 VIP 案例、Deep Search 知识映射以及人机协作 Chatbot 讨论出的判例，消除跨 Agent 信息不对称与决策震荡。
-          </p>
+          <ul>
+            <li><strong>All-In-One 相关性模型</strong>：用单一继续预训练的 Decoder-only Transformer 共享主干挂载三阶段头（双塔召回 + 轻量晚交互粗排 + 交叉编码精排），配合粗精联合路由与结构化缓存省下 $21\%$ GPU 算力。</li>
+            <li><strong>指令跟随实时热修</strong>：通过加入大量 <em>Neutral 与对比负样本规则</em>微调，防止模型对上下文里的规则过度敏感，实现不动参数 $\theta$ 的分钟级规则干预。</li>
+            <li><strong>Deep Search Agent</strong>：针对长尾召回漏出（低估失效），串联站内搜索、Web 搜索与以图搜图，将高置信候选离线物化并入请求候选池。</li>
+            <li><strong>Global Memory</strong>：顶部共享记忆 $K$ 统一沉淀专家规则与 VIP 案例、Deep Search 知识映射以及人机协作 Chatbot 讨论出的判例，消除跨 Agent 信息不对称与决策震荡。</li>
+          </ul>
 
           <!-- 10. SR-Agent -->
           <h3 id="sr-agent" data-toc-text="10. SR-Agent">10. SR-Agent</h3>
@@ -725,14 +800,38 @@
           </figure>
 
           <p>
-            图 2 左侧 (1) 固定基座排序模型，仅对后排策略状态 $S \in \mathcal{S}$（编码多样性阈值、相似打压、曝光上限与类目分组）生成的实际展示列表 $L = \pi_S(u, c)$ 进行闭环治理。中间区域 (2) 由两个推理 Agent 与一个受约束 Harness 串联，并同步读写右侧三大记忆库（<em>Bad Case Memory</em> $\mathcal{M}_b$、<em>Diagnosis Memory</em> $\mathcal{M}_d$、<em>Strategies Memory</em> $\mathcal{M}_s$）：
+            图 2 左侧 (1) 固定基座排序模型，仅对后排策略状态 $S \in \mathcal{S}$（编码多样性阈值、相似打压、曝光上限与类目分组）生成的实际展示列表 $L = \pi_S(u, c)$ 进行闭环治理。
+          </p>
+          <p>
+            中间区域 (2) 由两个推理 Agent 与一个受约束 Harness 串联，并同步读写右侧三大记忆库（<em>Bad Case Memory</em> $\mathcal{M}_b$、<em>Diagnosis Memory</em> $\mathcal{M}_d$、<em>Strategies Memory</em> $\mathcal{M}_s$）。
+          </p>
+          <p>
+            <strong>UserSim Agent（体验巡检）</strong> 融合用户模拟与 LLM-as-a-judge，不模拟冗长的未来交互轨迹，而是分阶段调用三个技能检查当前页面与会话历史：
           </p>
           <ul>
-            <li><strong>UserSim Agent（体验巡检）</strong>：融合用户模拟与 LLM-as-a-judge，不模拟冗长的未来交互轨迹，而是分阶段调用三个技能检查当前页面与会话历史——<em>Exposure Profiler</em> 统计类目/店铺/价格带集中度与重复曝光（产出 $e_b^{\mathrm{exp}}$），<em>Relation Extractor</em> 识别超出既有类目树的功能替代、视觉相似与互补关系（产出 $e_b^{\mathrm{rel}}$），<em>Experience Evaluator</em> 结合用户画像与实时意图判定究竟是“有益比价”还是“冗余疲劳”，输出缺陷类型 $y$、涉事商品 $I_b \subseteq L$、上下文证据与置信度 $q_b$：
-            $$(y,\, I_b,\, e_b^{\mathrm{ctx}},\, q_b) = \mathrm{ExpEval}\bigl(u,\, c,\, e_b^{\mathrm{exp}},\, e_b^{\mathrm{rel}}\bigr)$$</li>
-            <li><strong>Analysis Agent（聚类归因）</strong>：同一可见症状若仅看单个 case 容易误治（例如 Top-6 出现三双相似球鞋，可能是关系信号缺失、类目过期或阈值过松）。因此先对 $\mathcal{M}_b$ 中的 bad case 聚类成簇 $B$，再执行三步条件链式思考：<em>共同现象是什么</em>（提炼共有关系类型 $z$、过滤偶发噪声）→ <em>现行策略为何漏放</em>（对照 $S$ 归因操作原因 $h$）→ <em>最小可辩护改动在哪</em>（确定最小作用范围 $s$ 与调整方向 $v$），记录为 $d = (z, h, s, v, e_d)$ 存入 $\mathcal{M}_d$（生产中同时对约 $1\%$ 的 bad case 与诊断做人工抽检质控）。</li>
-            <li><strong>Strategy Refinement Harness（有界动作生成）</strong>：先从 $\mathcal{M}_s$ 检索历史先例 $H = \mathrm{Retrieve}(d, \mathcal{M}_s)$，再在<strong>策略负责人预先版本化的固定类型化动作空间 $\mathcal{A}$</strong> 中生成候选更新 $a = (\mathrm{id}, s, t, p, E, T)$（含授权范围 $s$、动作类型 $t$、有界参数 $p$、证据 $E$ 与生效有效期 TTL $T$）。$\mathcal{A}$ 仅允许四类动作：<em>关系阈值微调</em>（$\Delta\tau_r \in [-0.15, +0.15]$）、<em>冗余打压强度微调</em>（$\Delta\lambda \in [-0.50, +0.50]$）、<em>曝光上限调整</em>（类目/店铺/价格带）与<em>授权类目树纠偏</em>（merge/split/reassign）。确定性校验器会拦截越权或非法参数，兼容更新裁剪合并，冲突更新与类目操作升级人工审核。</li>
+            <li><strong>Exposure Profiler</strong>：统计类目、店铺、价格带集中度与重复曝光，产出曝光证据 $e_b^{\mathrm{exp}}$。</li>
+            <li><strong>Relation Extractor</strong>：识别超出既有类目树的功能替代、视觉相似与互补关系，产出关系证据 $e_b^{\mathrm{rel}}$。</li>
+            <li><strong>Experience Evaluator</strong>：结合用户画像与实时意图判定是“有益比价”还是“冗余疲劳”，输出缺陷类型 $y$、涉事商品 $I_b \subseteq L$、上下文证据与置信度 $q_b$。</li>
           </ul>
+          $$(y,\, I_b,\, e_b^{\mathrm{ctx}},\, q_b) = \mathrm{ExpEval}\bigl(u,\, c,\, e_b^{\mathrm{exp}},\, e_b^{\mathrm{rel}}\bigr)$$
+          <p>
+            <strong>Analysis Agent（聚类归因）</strong> 先将 $\mathcal{M}_b$ 中的 bad case 聚类成簇 $B$，避免对单一 case 误治（例如 Top-6 出现三双相似球鞋，可能是关系信号缺失、类目过期或阈值过松）。
+          </p>
+          <p>
+            随后执行三步条件链式思考：<em>共同现象是什么</em>（提炼共有关系类型 $z$、过滤偶发噪声）→ <em>现行策略为何漏放</em>（对照 $S$ 归因操作原因 $h$）→ <em>最小可辩护改动在哪</em>（确定最小作用范围 $s$ 与调整方向 $v$），记录为 $d = (z, h, s, v, e_d)$ 存入 $\mathcal{M}_d$；生产中同时对约 $1\%$ 的 bad case 与诊断做人工抽检质控。
+          </p>
+          <p>
+            <strong>Strategy Refinement Harness（有界动作生成）</strong> 先从 $\mathcal{M}_s$ 检索历史先例 $H = \mathrm{Retrieve}(d, \mathcal{M}_s)$，再在<strong>策略负责人预先版本化的固定类型化动作空间 $\mathcal{A}$</strong> 中生成候选更新 $a = (\mathrm{id}, s, t, p, E, T)$（含授权范围 $s$、动作类型 $t$、有界参数 $p$、证据 $E$ 与生效有效期 TTL $T$）。$\mathcal{A}$ 仅允许四类动作：
+          </p>
+          <ul>
+            <li><strong>关系阈值微调</strong>：视觉/语义/替代关系阈值偏移 $\Delta\tau_r \in [-0.15, +0.15]$。</li>
+            <li><strong>冗余打压强度微调</strong>：授权分组打压系数偏移 $\Delta\lambda \in [-0.50, +0.50]$。</li>
+            <li><strong>曝光上限调整</strong>：按类目、店铺或价格带收紧/放宽窗口曝光配额。</li>
+            <li><strong>授权类目树纠偏</strong>：在白名单节点上执行 merge / split / reassign。</li>
+          </ul>
+          <p>
+            确定性校验器会拦截越权或非法参数，兼容更新裁剪合并，冲突更新与类目操作升级人工审核。
+          </p>
           <p>
             图 2 底部 (3) 是严格的<strong>四阶段门控奖励管道</strong>，LLM 仅提供参数而不能改写预注册策略脚本：先在 $\mathcal{M}_b$ 匹配的已标 bad case 上复测（验证<em>定向修复</em>）；再在更大历史流量样本 $\mathcal{D}_{\mathrm{hist}}$ 上回放（评估<em>覆盖面与误伤</em>）；通过两关离线测试后依次进入<em>人工策略审核</em>与<em>受控线上 A/B</em>：
           </p>
@@ -749,7 +848,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=04dc4d6"></script>
-    <script src="../assets/app.js?v=04dc4d6"></script>
+    <script src="./notes.js?v=f9a6db0"></script>
+    <script src="../assets/app.js?v=f9a6db0"></script>
   </body>
 </html>
