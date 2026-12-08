@@ -4,9 +4,10 @@ description: >-
   Generate comparative academic paper reading notes as zero-build static HTML
   for this site (notes/<slug>.html), download official paper figures, register
   entries in notes/notes.js, verify KaTeX math and HTML integrity, publish to
-  origin/main, and output a standalone Xiaohongshu post body. Use whenever the
-  user provides a note title and a set of papers (arXiv links/IDs, titles,
-  PDFs, or screenshots) to produce a new paper reading note and Xiaohongshu copy.
+  origin/main, and output ready-to-paste Xiaohongshu copy (blog title + lead
+  paragraph + hashtags). Use whenever the user provides a note title and a set
+  of papers (arXiv links/IDs, titles, PDFs, or screenshots) to produce a new
+  paper reading note and Xiaohongshu copy.
 ---
 
 # Paper Notes Publisher
@@ -16,7 +17,7 @@ Turn a user-supplied **title** (optional `**emphasized**` spans) and **paper lis
 2. A minimal static HTML note at `notes/<slug>.html` (following [html-template.md](./references/html-template.md))
 3. A registry entry prepended to `notes/notes.js`
 4. A validated Git commit pushed to `origin/main` (auto-deployed to `gh-pages`)
-5. **Only the Xiaohongshu post body** (no candidate title list, no extra tips)
+5. Ready-to-paste Xiaohongshu copy: exact blog title + verbatim lead paragraph (plain text) + targeted `#hashtags` (no rewritten body, no candidate titles, no extra tips)
 
 ## Workflow
 
@@ -116,15 +117,11 @@ Run all checks before committing:
    - **NEVER** run `git add -A` or `git add .` (avoid sweeping up unstaged user edits such as `index.html`).
    - Commit and `git push origin main`.
 
-### 8. Output Xiaohongshu Post Body (Body ONLY)
-In the final reply (after a brief factual confirmation of the committed note & live URL `https://gaojiachang.github.io/notes/<slug>.html`):
-- Output **ONLY the Xiaohongshu body text** — do **not** output a list of candidate titles, subtitle options, or posting tips unless explicitly requested.
-- Tone: authentic, crisp, high information density for ML/RecSys engineers & grad students (strong opening hook grounded in real technical shift, zero exaggerated hype or fabricated metrics).
-- Structure:
-  1. 1–2 line pain-point / industry-trend hook
-  2. Brief framing (how many papers, at most 2–3 representative orgs + “等”, what is included: Motivation / 核心 Insight / 原图 / 核心公式)
-  3. Numbered emoji lines (`1️⃣` `2️⃣` `3️⃣`…) listing the grouped paradigms & exact papers
-  4. 1–2 line keyword roundup + bookmark cue (`📌`)
-  5. 1 short open discussion question for comments (`👉`)
-  6. 8–10 targeted `#hashtags`
-- Do **not** put bare external URLs inside the Xiaohongshu body text (avoids platform reach throttling).
+### 8. Output Xiaohongshu Copy (Reuse Blog Title & Lead)
+In the final reply (after a brief factual confirmation of the committed note & live URL `https://gaojiachang.github.io/notes/<slug>.html`), output **ready-to-paste Xiaohongshu copy** consisting strictly of:
+1. **Title**: Exact plain-text blog note title (`notes.js` `title`, no candidate title list or subtitle options).
+2. **Body**: Reuse the note's **first paragraph (lead `<p>`) verbatim as plain text** (strip HTML tags like `<strong>`). Do **not** write new summary copy, emoji bullet lists, bookmark cues, or comment questions.
+3. **Tags**: 8–10 targeted `#hashtags` on the last line.
+
+- Do **not** add posting tips or extra commentary.
+- Do **not** put bare external URLs inside the Xiaohongshu text (avoids platform reach throttling).
