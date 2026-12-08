@@ -12,10 +12,43 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="../assets/style.css?v=26eed78" />
+    <link rel="stylesheet" href="../assets/style.css?v=c6b7d86" />
   </head>
   <body data-active="notes" data-root="../">
     <main class="page-container">
+      <section id="notes-stats" class="notes-stats" aria-label="笔记访问统计">
+        <div class="notes-stats-head">
+          <div class="notes-stats-metrics">
+            <span class="notes-stat-item notes-stat-total" title="全部笔记累计浏览量之和">
+              <svg class="pv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span class="notes-stat-label">总 PV</span>
+              <strong id="notes-total-pv" class="notes-stat-value">—</strong>
+            </span>
+            <span class="notes-stat-sep" aria-hidden="true">·</span>
+            <span class="notes-stat-item" title="今日（北京时间）全部笔记新增浏览量">
+              <span class="notes-stat-label">今日</span>
+              <strong id="notes-today-pv" class="notes-stat-value is-accent">—</strong>
+            </span>
+            <span class="notes-stat-sep" aria-hidden="true">·</span>
+            <span class="notes-stat-item">
+              <span id="notes-count-label" class="notes-stat-label">— 篇</span>
+            </span>
+          </div>
+          <div class="notes-range-tabs" role="group" aria-label="折线图时间范围">
+            <button class="range-tab" type="button" data-days="7" aria-pressed="false">7d</button>
+            <button class="range-tab active" type="button" data-days="14" aria-pressed="true">14d</button>
+            <button class="range-tab" type="button" data-days="30" aria-pressed="false">30d</button>
+          </div>
+        </div>
+        <div id="notes-chart-wrap" class="notes-chart-wrap" tabindex="0" role="img" aria-label="单日热度折线图">
+          <svg id="notes-chart-svg" class="notes-chart-svg" aria-hidden="true"></svg>
+          <div id="notes-chart-status" class="notes-chart-status" hidden></div>
+          <div id="notes-chart-tooltip" class="notes-chart-tooltip" hidden></div>
+        </div>
+      </section>
       <div class="notes-toolbar" role="group" aria-label="排序方式">
         <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
           <span>时间</span>
@@ -45,7 +78,7 @@
       </ul>
     </main>
 
-    <script src="./notes.js?v=26eed78"></script>
-    <script src="../assets/app.js?v=26eed78"></script>
+    <script src="./notes.js?v=c6b7d86"></script>
+    <script src="../assets/app.js?v=c6b7d86"></script>
   </body>
 </html>
