@@ -27,7 +27,9 @@ Turn a user-supplied **title** (optional `**emphasized**` spans) and **paper lis
 
 ### 2. Fetch & Verify Official Architecture Diagrams
 - Save official architecture diagrams into `images/<slug>/` with clean filenames (e.g., `<paper>_arch.svg`).
-- Prefer **self-contained vector `.svg`** (verify valid `viewBox`, zero external `<image>` links, zero `<foreignObject>`); otherwise use high-resolution `.png`.
+- Prefer **self-contained vector `.svg`** (verify valid `viewBox`, zero external `<image>` / non-`#` `href` links, zero `<foreignObject>`); otherwise use high-resolution `.png`.
+  - If an arXiv LaTeXML inline `<svg>` (often TikZ) contains `<foreignObject>`, **do not use it**; crop the figure from the official arXiv PDF via `pymupdf` (`show_pdf_page` + `get_svg_image(text_as_path=1)`) for a pure self-contained vector SVG, or render a 300-DPI PNG.
+  - Downsample ultra-wide PNGs (>2400px wide, e.g. 4000–5000px multi-MB exports) to ~2000px wide for fast page load and crisp screenshot export.
 - Wrap every `<img>` in `<figure class="paper-fig"><div class="fig-canvas"><img ... loading="lazy" /></div><figcaption>...</figcaption></figure>` so dark mode preserves crisp white diagram backgrounds. Use `.fig-narrow` for secondary/narrow diagrams.
 - **Caption rule**: Format strictly as `<strong>Paper Fig. X</strong>：简明说明`.
   - **NEVER** include `点击放大` (zoom works silently on click).
@@ -36,15 +38,16 @@ Turn a user-supplied **title** (optional `**emphasized**` spans) and **paper lis
 ### 3. Author `notes/<slug>.html`
 Copy the clean skeleton from [html-template.md](./references/html-template.md) and follow this **exact section order**:
 
-1. **Title (`<h1 class="note-title">`)**: Convert user's `**keyword**` spans to `<span class="title-em">keyword</span>`.
+1. **Title (`<h1 class="note-title">`)**: Convert only the user's explicit `**keyword**` spans to `<span class="title-em">keyword</span>`. If no `**...**` spans are provided, keep the title plain (or emphasize at most one unmistakable core anchor term—never over-bold multiple phrases unprompted).
 2. **Lead paragraph**: One short, direct paragraph (legacy paradigm evolution → what this batch of papers addresses).
+   - **Concise org list**: Name at most **2–3 representative orgs + “等”** (e.g., `Google、Meta、字节等`); never enumerate 5+ institutions in one sentence.
    - **NO** empty hype clauses (e.g., “把 Scaling Law 跑通到线上低延迟场景”).
    - **NO** `.lead-meta` line and **NO** overview `.paper-chip` card grids.
    - Optional: 1 overview paradigm comparison figure immediately after the lead paragraph.
 3. **`一、横向对比`** (`<h2 id="comparison" data-toc-text="一、横向对比">`):
    - Keep **ONLY** two subsections:
      - `（1）N 篇论文的共同相同点` (`<ul>` bullets)
-     - `（2）分组相同点：按架构范式划分为 X 大流派` (`.group-grid` of `.group-card`s)
+     - `（2）分组相同点：按架构/演进范式划分为 X 大流派` (`.group-grid` of `.group-card`s — **keep categories compact, default 3 groups** even for 8–10+ papers, and order `二、逐篇精读` by group)
    - **DO NOT ADD**: `a. 相同点` wrapper headings, `b. 不同点` / core innovation cards, cross-cutting mechanism groups, giant comparison tables, or benchmark tables.
 4. **`二、逐篇精读`** (`<h2 id="deep-dive" data-toc-text="二、逐篇精读">`):
    - For each paper, use this exact sequence:
@@ -54,17 +57,21 @@ Copy the clean skeleton from [html-template.md](./references/html-template.md) a
      4. **`Motivation：` strip** (`.motive-box`, `<strong class="m-tag">Motivation：</strong>` — always English `Motivation：`, never `动机：` or `a. 动机：`).
      5. **`Insight：` strip** (`.motive-box`, `<strong class="m-tag">Insight：</strong>`, directly below `Motivation：` with `-8px` top margin; must complement `Motivation：` without repeating its opening sentence).
      6. Official architecture `<figure class="paper-fig">` — **NO** `模型结构` / `b. 模型结构精读（对照 Figure ...）` subheading before the figure, and **NO** dashed `.flow-strip` pill flowchart underneath.
-     7. **Architecture prose** (main focus): Trace straight across the official figure (input tokenization → inside the Block / each part → cross-layer flow & serving reuse).
+     7. **Architecture prose** (main focus): First give **2–3 plain sentences walking straight across the official figure** (colored regions / left-to-right flow) so the reader can map text to diagram immediately; then cover **only the main backbone shown in the figure + 1–2 headline innovations**. For long engineering/system reports (e.g., 30–50 pages), deliberately cut deep unpictured subsections instead of cramming them into dense prose.
 5. **STOP after the last paper.**
    - **DO NOT ADD** a `三、演进脉络与选型速记` / summary / cheatsheet section at the end.
 
 ### 4. Writing Style & Pitfalls Checklist
-- **Flowing concise prose, zero AI card boxes**: Never split model architecture with `.part-card`, `.block-parts`, `.takeaway-box`, bordered boxes, or divider lines. Use tight, cohesive 3–4 line paragraphs (`<p>`).
-- **Focus on architecture, drop noise**: Omit peripheral training tricks (e.g., multi-epoch parameter resets) and trailing benchmark/A/B score dumps (FLOPs/AUC/GMV lines) unless a single compact number directly proves a point inside `Insight`.
+- **Flowing concise prose, zero AI card boxes**: Never split model architecture with `.part-card`, `.block-parts`, `.takeaway-box`, bordered boxes, or divider lines. Use tight, cohesive 2–4 line paragraphs (`<p>`).
+- **One topic/module per paragraph**: Start a new `<p>` whenever the subject switches to a different diagram component (e.g., shared `Experiment Journal` → `Online Agent`), stage, or angle (e.g., positive trajectory → reward-hacking case). Keep each `<p>` / `<li>` readable (roughly ≤ 200–240 visible characters); avoid embedding display `$$...$$` inside tall `<li>` items—promote them to sibling `<p>` + `$$...$$` blocks instead.
+- **Focus on architecture, drop noise**: Omit peripheral training tricks (e.g., multi-epoch parameter resets), unpictured minor sub-modules (internal weight tables, schema linters, secondary ablation tiers), and trailing benchmark/A/B score dumps unless a single compact number directly proves a point inside `Insight`.
 - **Break lines wherever items are parallel**:
   - Inside `Motivation：` / `Insight：`, if there are **2+ parallel points**, use a compact `<ol><li>...</li></ol>`. **Never** cram inline `① ...；② ...；③ ...` into one paragraph. Keep single-sentence boxes inline.
-  - Split long architecture paragraphs at logical transitions (e.g., mask / pyramid / KV cache; or 3-way parallel split using a clean borderless `<ul>`).
-- **Avoid opaque jargon**: Briefly explain domain shorthand inline when first referenced (e.g., candidate-specific subsequences retrieved by SIM rather than bare `如 SIM`).
+  - Split multi-role or multi-stage sequences (3+ parallel agents, skills, operators, or validation gates) using a clean borderless `<ul>` or `<ol>`.
+- **Plain engineer Chinese first — zero translationese**: Write the way a senior ML engineer explains a paper to a teammate, not like a compressed abstract translator.
+  - Lead with **plain intuition + a concrete example**, then put the English/paper-coined term in parentheses — especially for non-standard Agent/system terms (e.g., `Harness`, `Persona`, `semantic gradient`, `Paired Replay`).
+  - **Ban literal academic calques** that stall reading on first pass (e.g., avoid `欠规格请求规范化`, `残差批次`, `失败资产化`, `损失地形`, `架构固化`, `最小可辩护改动`; say what actually happens with a short concrete example instead).
+  - Briefly explain domain shorthand inline when first referenced (e.g., candidate-specific subsequences retrieved by SIM rather than bare `如 SIM`).
 - **No template filler**: Never write `（对照原图拆解 Block）` or numbered tutorial prefixes like `a.` / `b.`.
 - **Keep screenshot export compatible**: Leave `<body class="note-page" data-active="notes" data-root="../">` and place direct blocks inside `<article class="prose">` so [export-shots.js](../../../assets/export-shots.js) paginates whole paragraphs, whole figures, and whole formulas cleanly into ~3:4 PNGs. Do not hand-write a navbar or footer (`assets/app.js` injects navbar, TOC, reading progress, search, 2-state theme toggle, image zoom, and the `导出截图` camera button automatically).
 
@@ -80,7 +87,7 @@ Copy the clean skeleton from [html-template.md](./references/html-template.md) a
   \end{aligned}$$
   ```
   Never place step 1 and step 2 on the same line separated by `, \qquad`. Reference them as “上式第一行 / 第二行” (not “上式右半”).
-- Use display `$$...$$` selectively for core Block equations; keep trivial indexing/pooling descriptions inline.
+- **Real computation only — skip pseudo-formulas**: Use display `$$...$$` selectively for equations with genuine mathematical/computational meaning (neural layer ops, real optimization objectives, loss/stability-scoring formulas). In Agent/system papers, **do NOT** reproduce symbol-wrapped flowcharts, set-update notation, or plain weighted scoring checklists (e.g., `S = \lambda_o O + \lambda_b B + \dots`, `g = E_{\mathrm{agent}}(h; \mathcal{T}, \mathcal{R})`); explain those in plain Chinese instead. Keep trivial indexing/pooling descriptions inline.
 
 ### 6. Register in `notes/notes.js`
 Prepend a new object to `window.NOTES`:
@@ -101,7 +108,8 @@ Run all checks before committing:
    - Zero legacy math tags (`class="m"`, `class="eq-box"`, `<i>`, `<b>`, `<sub>`, `<sup>`) inside `<article class="prose">`.
    - Zero forbidden elements/strings (`part-card`, `block-parts`, `flow-strip`, `takeaway-box`, `zoom-hint`, `点击放大`, `对照原图`, `<p><strong>模型结构</strong></p>`, inline `①②③④⑤`, `arXiv` inside `<figcaption>`).
    - `Motivation：` and `Insight：` strips strictly alternate in pairs (`["Motivation：", "Insight："] * N`).
-   - Every `<img src="../images/...">` resolves to an existing file on disk.
+   - Every `<img src="../images/...">` resolves to an existing file on disk, and **zero orphan images** remain inside `images/<slug>/`.
+   - Flag any `<p>` or `<li>` exceeding ~240 visible characters and split at natural module/topic transitions where appropriate (excluding the single lead `<p>` if already concise).
    - Optionally start `python -m http.server` briefly to visually spot-check rendered formulas, diagrams, and dark mode if any layout is unusual.
 4. **Safe Git commit & push**:
    - Explicitly stage **only** the note's files: `git add notes/<slug>.html notes/notes.js images/<slug>`.
@@ -114,7 +122,7 @@ In the final reply (after a brief factual confirmation of the committed note & l
 - Tone: authentic, crisp, high information density for ML/RecSys engineers & grad students (strong opening hook grounded in real technical shift, zero exaggerated hype or fabricated metrics).
 - Structure:
   1. 1–2 line pain-point / industry-trend hook
-  2. Brief framing (how many papers, what is included: Motivation / 核心 Insight / 原图 / 公式)
+  2. Brief framing (how many papers, at most 2–3 representative orgs + “等”, what is included: Motivation / 核心 Insight / 原图 / 核心公式)
   3. Numbered emoji lines (`1️⃣` `2️⃣` `3️⃣`…) listing the grouped paradigms & exact papers
   4. 1–2 line keyword roundup + bookmark cue (`📌`)
   5. 1 short open discussion question for comments (`👉`)
