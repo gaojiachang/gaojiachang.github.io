@@ -248,14 +248,21 @@ html[data-theme="dark"] .icon-sun {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 16px;
+  padding: 10px 16px;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--text-muted);
   font-family: inherit;
+  font-size: 0.82rem;
+  line-height: 1.2;
   text-align: left;
   cursor: pointer;
   user-select: none;
+  transition: color 0.15s ease;
+}
+
+.notes-stats-toggle:hover {
+  color: var(--accent);
 }
 
 .notes-stats-toggle:focus-visible {
@@ -265,41 +272,28 @@ html[data-theme="dark"] .icon-sun {
 }
 
 .notes-stat-total {
+  margin-right: auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.84rem;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 400;
   line-height: 1.2;
   color: var(--text-muted);
 }
 
 .notes-stat-total .pv-icon {
-  opacity: 0.85;
-}
-
-.notes-stat-label {
-  color: var(--text-muted);
+  opacity: 0.8;
 }
 
 .notes-stat-value {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  font-size: 1.04rem;
-  color: var(--text-strong);
 }
 
-.notes-stats-cue {
+.notes-sort-group {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  transition: color 0.15s ease;
-}
-
-.notes-stats-toggle:hover .notes-stats-cue {
-  color: var(--accent);
+  gap: 8px;
 }
 
 .notes-stats-chevron {
