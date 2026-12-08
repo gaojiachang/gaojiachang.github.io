@@ -16,7 +16,7 @@
   </head>
   <body data-active="notes" data-root="../">
     <main class="page-container">
-      <section id="notes-stats" class="notes-stats" aria-label="笔记访问统计">
+      <section id="notes-stats" class="notes-stats" aria-label="单日趋势">
         <button
           id="notes-stats-toggle"
           class="notes-stats-toggle"
@@ -25,20 +25,10 @@
           aria-controls="notes-stats-body"
           title="点击展开或折叠单日 PV 趋势图"
         >
-          <span class="notes-stat-total" title="全部笔记历史累计浏览量之和（不受时间范围影响）">
-            <svg class="pv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-            <span class="notes-stat-label">累计总 PV</span>
-            <strong id="notes-total-pv" class="notes-stat-value">—</strong>
-          </span>
-          <span class="notes-stats-cue">
-            <span>单日趋势</span>
-            <svg class="notes-stats-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="4 6 8 10 12 6"></polyline>
-            </svg>
-          </span>
+          <span>单日趋势</span>
+          <svg class="notes-stats-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 6 8 10 12 6"></polyline>
+          </svg>
         </button>
         <div id="notes-stats-body" class="notes-stats-body" hidden>
           <div class="notes-chart-head">
@@ -55,21 +45,31 @@
           </div>
         </div>
       </section>
-      <div class="notes-toolbar" role="group" aria-label="排序方式">
-        <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
-          <span>时间</span>
-          <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="8" y1="3" x2="8" y2="13"></line>
-            <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+      <div class="notes-toolbar">
+        <span class="notes-stat-total" title="全部笔记历史累计浏览量之和">
+          <svg class="pv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
           </svg>
-        </button>
-        <button id="notes-sort-pv" class="sort-tab" type="button" data-sort="pv" data-order="desc" aria-pressed="false" aria-label="按热度排序">
-          <span>热度</span>
-          <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="8" y1="3" x2="8" y2="13"></line>
-            <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
-          </svg>
-        </button>
+          <span>累计 PV</span>
+          <span id="notes-total-pv" class="notes-stat-value">—</span>
+        </span>
+        <div class="notes-sort-group" role="group" aria-label="排序方式">
+          <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
+            <span>时间</span>
+            <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="8" y1="3" x2="8" y2="13"></line>
+              <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+            </svg>
+          </button>
+          <button id="notes-sort-pv" class="sort-tab" type="button" data-sort="pv" data-order="desc" aria-pressed="false" aria-label="按热度排序">
+            <span>热度</span>
+            <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="8" y1="3" x2="8" y2="13"></line>
+              <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+            </svg>
+          </button>
+        </div>
       </div>
       <ul id="notes-list" class="notes-list">
         <li>
