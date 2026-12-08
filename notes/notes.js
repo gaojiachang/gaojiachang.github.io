@@ -7,6 +7,13 @@
 //   window.PV_CONFIG = { provider: "custom", baseUrl: "https://your-worker.workers.dev" };
 window.NOTES = [
   {
+    title: "搜广推 × RSI：Agent驱动推荐系统自进化",
+    titleHtml: "搜广推 × <strong>RSI</strong>：Agent驱动推荐系统<strong>自进化</strong>",
+    file: "recsys-rsi.html",
+    createdAt: "2026-12-08 19:14",
+    keywords: "RSI 自进化 Self-Evolving Agent 搜广推 推荐系统 SERS RecEvolve A-MLE NOVA EvoRec AgentX Astar ReFuGe Case-Driven Search SR-Agent Harness SGPO AutoML",
+  },
+  {
     title: "Transformer统一建模超长序列和特征交互",
     titleHtml: "Transformer统一建模<strong>超长序列</strong>和<strong>特征交互</strong>",
     file: "unified-modeling.html",
