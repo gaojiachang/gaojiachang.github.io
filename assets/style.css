@@ -208,6 +208,28 @@ html[data-theme="dark"] .icon-sun {
   margin-bottom: 0;
 }
 
+.about-notes {
+  margin-top: 40px;
+}
+
+.notes-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.notes-section-head .section-heading {
+  margin: 0;
+}
+
+.notes-section-head .notes-toolbar {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
 /* Notes list page */
 .notes-stats {
   margin-bottom: 18px;
