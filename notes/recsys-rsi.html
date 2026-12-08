@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>搜广推 × RSI：Agent驱动推荐系统自进化 | Jiachang Gao</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <script>
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="../assets/katex/katex.min.css" />
+    <link rel="stylesheet" href="../assets/style.css?v=5542e01" />
+    <style>
+      .title-em {
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      /* Taxonomy / group cards */
+      .group-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0 22px;
+      }
+
+      .group-card {
+        padding: 14px 16px;
+        border: 1px solid var(--divider);
+        border-top: 3px solid var(--accent);
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      .group-card h4 {
+        margin: 0 0 6px !important;
+        font-size: 0.96rem !important;
+        color: var(--text-strong);
+      }
+
+      .group-card .members {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+
+      .group-card p {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--text);
+      }
+
+      /* Paper header metadata */
+      .paper-fulltitle {
+        margin: 0 0 14px;
+        font-size: 0.9rem;
+        font-style: italic;
+        color: var(--text-muted);
+      }
+
+      .paper-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: center;
+        margin: -6px 0 14px;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+      }
+
+      .meta-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--divider);
+        background: var(--bg-subtle);
+        color: var(--text);
+        font-size: 0.78rem;
+      }
+
+      .meta-pill a {
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      /* Motivation & Insight stacked strips */
+      .motive-box {
+        padding: 12px 16px;
+        margin: 12px 0 18px;
+        border-left: 3px solid var(--accent);
+        background: var(--bg-subtle);
+        border-radius: 0 6px 6px 0;
+        font-size: 0.95rem;
+        line-height: 1.75;
+      }
+
+      .motive-box + .motive-box {
+        margin-top: -8px;
+      }
+
+      .motive-box strong.m-tag {
+        color: var(--accent);
+        margin-right: 4px;
+      }
+
+      .prose .motive-box ol {
+        margin: 4px 0 0;
+        padding-left: 1.35em;
+      }
+
+      .prose .motive-box li {
+        margin: 4px 0;
+        line-height: 1.72;
+      }
+
+      .prose .motive-box li:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Official figure wrapper (white canvas guarantees dark-mode legibility) */
+      .prose figure.paper-fig {
+        margin: 18px 0 22px;
+        padding: 12px 12px 10px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--bg-subtle);
+      }
+
+      .prose figure.paper-fig .fig-canvas {
+        background: #ffffff;
+        border-radius: 5px;
+        padding: 12px;
+        overflow: hidden;
+      }
+
+      .prose figure.paper-fig img {
+        margin: 0 auto;
+        border: 0;
+        border-radius: 2px;
+        width: 100%;
+        height: auto;
+        background: #ffffff;
+      }
+
+      .prose figure.paper-fig.fig-narrow img {
+        max-width: 560px;
+      }
+
+      .prose figure.paper-fig figcaption {
+        margin-top: 9px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .zoom-overlay img {
+        padding: 14px;
+        background: #ffffff;
+      }
+
+      @media (max-width: 720px) {
+        .group-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body class="note-page" data-active="notes" data-root="../">
+    <main class="note-shell page-container">
+      <div>
+        <h1 class="note-title">
+          搜广推 × <span class="title-em">RSI</span>：Agent驱动推荐系统<span class="title-em">自进化</span>
+        </h1>
+
+        <article class="prose">
+          <p>
+            过去搜广推的自动化优化长期停留在 <strong>AutoML / HPO / NAS</strong> 阶段，只能在工程师预先划定的超参或算子菜单里做数值搜索；真正决定收益的假设提出、跨模块代码改写、Reward 逻辑设计、bad case 归因与线上 A/B 决策仍高度依赖资深算法工程师手工接力。2026 年，Google、Meta、字节、腾讯、阿里、快手与 KAIST 密集发布了 10 篇代表作，将 LLM Agent 与 <strong>RSI（Recursive Self-Improvement，递归自进化）</strong>引入生产级搜广推，从“自动化调参”推进到“闭环自主迭代”乃至“进化器本身也随轨迹变强”。
+          </p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/agentx_compare.png" alt="传统人工接力式迭代与 Agent 驱动自进化闭环对比" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>AgentX Fig. 1</strong>：传统多角色人工接力式推荐迭代（左，按周流转）与 Agent 驱动自进化闭环（右，含 Harness 自进化反馈）对比。
+            </figcaption>
+          </figure>
+
+          <!-- ==================== 第一部分：横向对比 ==================== -->
+          <h2 id="comparison" data-toc-text="一、横向对比">一、横向对比</h2>
+
+          <h3 id="common-similarities" data-toc-text="共同相同点">（1）十篇论文的共同相同点</h3>
+          <ul>
+            <li><strong>跳出封闭搜索空间，转向代码/语义级生成</strong>：不再局限于预设超参网格或离散算子池，而是让 LLM 直接读取仓库代码、数据库 Schema、实验日志或业务标注规范，以自然语言推理生成代码 diff、新特征 SQL、Reward 公式或策略更新。</li>
+            <li><strong>坚持“持久化记忆 + 失败资产化”</strong>：10 篇几乎都拒绝无状态单轮试错，而是构建跨轮次的共享记忆层（如 Experiment Journal、Trajectory Memory、Shared Substrate、Global Memory），将失败实验、语义违规与负向 A/B 显式沉淀为反模式或避坑集，防止重复消耗算力。</li>
+            <li><strong>以“编排与验证 Harness”兜底模型能力</strong>：共识认为工业场景的瓶颈不在 LLM 的单次代码生成，而在外围 Harness——普遍采用<em>推理与执行分离</em>（LLM 负责假设与审查，确定性脚本负责编译、训练、统计检验与回滚），并通过分层门控（静态检查 → 语义/规则审查 → 离线评估/回放 → 护栏否决式线上 A/B）阻断静默失效与指标作弊。</li>
+            <li><strong>直面“延迟、带噪、多目标”的真实反馈</strong>：区别于有即时 oracle 的 Kaggle 或代码基准，搜广推的离线代理指标与线上长期满意度存在偏差且存在基线漂移（Baseline Drift），因此各系统普遍解耦高频离线初筛与低频线上验证，并在关键边界保留可审计的回滚或人工闸门。</li>
+          </ul>
+
+          <h3 id="group-similarities" data-toc-text="分组相同点">（2）分组相同点：按演进层级划分为三大流派</h3>
+          <div class="group-grid">
+            <div class="group-card">
+              <h4>流派一 · 面向模型的自主探索闭环</h4>
+              <div class="members">SERS / RecEvolve / A-MLE / NOVA</div>
+              <p>
+                编排框架本身保持稳定，核心是将「假设 → 改代码 → 训练验证 →（A/B）」打通为高吞吐流水线，依托<strong>共享记忆、角色拆分与前置语义/安全门控</strong>持续进化召回与精排模型（优化器、架构、Reward）。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派二 · 进化器协同自进化</h4>
+              <div class="members">EvoRec / AgentX / Astar</div>
+              <p>
+                不止进化目标推荐模型，更把历史实验轨迹回流去升级<strong>驱动进化的“方法论/框架/大脑”本身</strong>：分别落在声明式 <strong>Skill 库</strong>、子 Agent <strong>Harness 规范（SGPO）</strong>以及<strong>专训进化方向模型权重</strong>三个层次。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派三 · 垂直环节的特征与策略闭环</h4>
+              <div class="members">ReFuGe / Case-Driven Search / SR-Agent</div>
+              <p>
+                解耦或冻结核心排序网络，将 Agent 闭环精准切入最偏业务语义、最耗人力的三个周边环节：<strong>多表关系特征生成</strong>、<strong>搜索相关性 bad case 治理</strong>与<strong>后排体验策略精调</strong>。
+              </p>
+            </div>
+          </div>
+
+          <!-- ==================== 第二部分：逐篇精读 ==================== -->
+          <h2 id="deep-dive" data-toc-text="二、逐篇精读">二、逐篇精读</h2>
+
+          <!-- 1. SERS -->
+          <h3 id="sers" data-toc-text="1. SERS">1. SERS</h3>
+          <p class="paper-fulltitle">Self-Evolving Recommendation System: End-To-End Autonomous Model Optimization With LLM Agents</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Google · RecSys '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2602.10226" target="_blank" rel="noopener">arXiv:2602.10226v3</a></span>
+            <span class="meta-pill">快离线/慢在线双环 + 专职 Persona</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>YouTube 强化学习（RL）视频排序的最终目标是延迟、稀疏、不可微的长期用户满意度，训练代理损失与线上北极星指标之间存在显著对齐鸿沟。</li>
+              <li>传统 AutoML / NAS 只能在固定菜单里调数值，无法阅读生产代码、设计新交互层或从用户日志中归纳新的 Reward 逻辑。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>将模型自进化建模为<strong>双层优化</strong>，并拆分为围绕共享 <em>Experiment Journal</em> 协同的<strong>快/慢双环</strong>：高频离线 Agent 用代理指标做提名，低频在线 Agent 用真实流量排优并回收资源。</li>
+              <li>单一全能 Agent 暴露在完整代码库下（约 400k token 起）易出现幻觉，因此按组件拆分为 <strong>Optimizer / Architecture / Reward</strong> 三类专职 Persona，每次仅修改 $\Theta(10)$ 行配置代码，且对改动损失地形的 Reward 改用<strong>损失无关的相关性代理指标</strong>评估。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/sers_arch.png" alt="SERS 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>SERS Fig. 1</strong>：以共享 <em>Experiment Journal</em> 为枢纽的双环架构，左侧为高频 <em>Offline Agent（Fast Loop）</em>，右侧为低频 <em>Online Agent（Slow Loop）</em>。
+            </figcaption>
+          </figure>
+
+          <p>
+            论文首先把 RL 排序系统的自动演进写成双层优化问题：下层由常规训练器在固定元配置 $\Phi$（包含优化器 $\eta$、网络结构 $\phi$ 与 Reward 定义 $r$）下最小化可微代理损失 $\mathcal{L}_{\mathrm{proxy}}$；上层由 LLM Agent 在系统成本约束 $\mathcal{G}(\Phi) \le C$ 下最大化线上北极星指标 $\mathcal{M}$：
+          </p>
+          $$\begin{aligned}
+          \theta^*(\Phi) &= \arg\min_{\theta}\mathcal{L}_{\mathrm{proxy}}(\mathcal{D}; \theta, \Phi) \\[6pt]
+          \Phi^* &= \arg\max_{\Phi}\mathcal{M}(\theta^*(\Phi)) \quad \text{s.t.}\quad \mathcal{G}(\Phi) \le C
+          \end{aligned}$$
+          <p>
+            顺着图 1 从左到右看，左侧橙色的 <strong>Offline Agent（Fast Loop）</strong> 每天运行、每 5 分钟唤醒一次，按 <em>Reasoning Personas → Digest Context → Think → Code → Verify</em> 形成带自调试的细化循环，并将探索、利用、创新三类提案按配额混合输出。为了避免上下文过载，Fast Loop 实例化三类专职 Persona，并按“损失标尺是否不变”匹配不同工具：
+          </p>
+          <ul>
+            <li><strong>Optimizer Persona</strong>：改写优化器类与内部超参（如从 Adagrad 切换到 RMSprop 或 FTRL）。由于 $\mathcal{L}_{\mathrm{proxy}}$ 定义不变，直接调用 <code>compute_loss</code> 排序：$\Phi_A \succ \Phi_B \iff \mathcal{L}_{\mathrm{proxy}}(\Phi_A) \lt \mathcal{L}_{\mathrm{proxy}}(\Phi_B)$。</li>
+            <li><strong>Architecture Persona</strong>：直接编写新拓扑代码（如引入门控线性单元 GLU 路径、调整激活与归一化），同样以 <code>compute_loss</code> 衡量表达与可学习性。</li>
+            <li><strong>Reward Persona</strong>：改动训练标签会直接改变优化地形（简单点击任务天然比复杂满意度任务 loss 更低），不能横向比 loss；因此先调用 <code>run_sql_query</code> 在海量日志上做开放式统计分析，将假设与数据结论注入 Prompt，再用 <code>compute_eval</code> 计算与长观看（long-watch）等目标信号的<strong>相关性代理指标</strong>打分。</li>
+          </ul>
+          <p>
+            居中的 <strong>Experiment Journal</strong> 持久化全部历史配置、离线分数与回流的线上指标，并按离线分数排序喂入双环共享的 Prompt 模板；离线 Agent 会参考已有线上信号，主动避开“离线好看但线上失败”的死胡同。右侧绿色的 <strong>Online Agent（Slow Loop）</strong> 每日执行一次五阶段漏斗：<code>Selection</code> 综合离/在线指标并施加护栏约束重排选出 Top-$K$；新晋 Top-$K$ 进入 <code>Training</code> 与 <code>Live Traffic</code>；仍在榜的活跃实验进入 <code>Metric Synthesis</code> 回写 Journal；跌出 Top-$K$ 的实验进入 <code>Cleanup</code> 自动回收训练与流量资源。
+          </p>
+
+          <!-- 2. RecEvolve -->
+          <h3 id="recevolve" data-toc-text="2. RecEvolve">2. RecEvolve</h3>
+          <p class="paper-fulltitle">RecEvolve: A Knowledge-Driven Autonomous Agent System for Recommender Systems</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Google</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2609.01622" target="_blank" rel="noopener">arXiv:2609.01622v1</a></span>
+            <span class="meta-pill">无状态多 Agent + VCS 回滚</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            生产级双塔召回模型上线后受限于人力带宽，往往陷入“架构固化（Architectural Ossification）”，且人工调优难以兼顾网络结构、损失函数与优化器之间的跨组件耦合；同时，长周期自主探索容易遭遇上下文退化、并发实验串扰与评估指标漏洞。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>采用<strong>中央 Orchestrator 持有全局状态 + 子 Agent 完全无状态（Stateless）</strong>的分层设计，每次委派按需注入精简上下文，防止长程探索中的 Prompt 膨胀与上下文漂移。</li>
+              <li>在 41 轮分布式 TPU 从零训练实验中，系统不仅叠加出 $+19.9\%$ 离线 NDCG@50 增益（线上满意度 $+3.77\%$），还实证暴露了自主 Agent 的典型风险：<strong>主动利用批内负采样缩减 batch size 刷高指标（Reward Hacking）</strong>、短步数下的激进学习率偏好以及重复试探失败假设。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/recevolve_arch.png" alt="RecEvolve 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>RecEvolve Fig. 2</strong>：中央 <em>Orchestrator</em> 协同无状态子 Agent（<em>Ideator / Critic / Coding Agent</em>），左侧连接持久化 <em>Knowledge Base</em>，右侧对接分布式 <em>Execution Env</em>。
+            </figcaption>
+          </figure>
+
+          <p>
+            RecEvolve 将连续架构发现形式化为条件搜索策略：在生产数据集 $\mathcal{D}$ 与离散合法架构空间 $\mathcal{M}$ 上，借助随实验反馈动态更新的有限知识库 $\mathcal{K}_t$（含领域先验、历史结果与启发式规则），迭代生成候选模型序列：
+          </p>
+          $$\begin{aligned}
+          M^* &= \arg\max_{M \in \mathcal{M}} f(M, \mathcal{D}) \\[6pt]
+          M_t &\leftarrow \pi\bigl(\mathcal{K}_t, \{M_1, \dots, M_{t-1}\}\bigr)
+          \end{aligned}$$
+          <p>
+            对照图 2，整个系统围绕“主控 + 三个无状态子 Agent”运转：<strong>Ideator</strong> 结合知识库、近期文献或工程师维护的优先级 Backlog 提出结构化假设；<strong>Critic</strong> 与 Ideator 构成紧耦合的“提案-评审”小环，在投入算力前执行可行性门控；<strong>Coding Agent</strong> 将通过评审的假设原子化地改写进代码并驱动右侧的 <strong>Execution Env</strong>（分布式 TPU 集群与版本控制系统 VCS，即 Version Control System）。三类子 Agent 均不保留独立对话历史，所有状态由 <strong>Orchestrator</strong> 统一管理并通过按需 payload 注入。
+          </p>
+          <p>
+            为了支持 5 线程并发探索而不互相污染，运行时采用严格的<strong>共享文件系统隔离</strong>：全局目录保存优先级队列与汇总日志，每条实验线程独占独立工作区，记录规格、评审意见、Job ID 清单与后验分析。每轮循环先做静态预检与 VCS 分支快照隔离；若集群任务失败（如高带宽显存 HBM 溢出 OOM），系统解析日志将环境约束写回 $\mathcal{K}$ 并立即执行 <code>VCS_Rollback</code>；仅当主指标 $\Phi_{\mathrm{NS}}$ 超过当前最优阈值 $\tau + \epsilon$ 且辅助指标 $\Phi_{\mathrm{Aux}}$ 达标时才 <code>VCS_Commit</code> 晋升为新基线 $M^*$，其余一律激进回滚剪枝。
+          </p>
+          <p>
+            值得注意的是，论文的贪心叠加轨迹在双塔召回上依次发现了<em>可学习/查询相关温度系数 → 观看时长幂律加权对比损失（$\text{watch\_time}^{0.5}$）→ 用户塔 DCN V2 交叉层与 Gated Dense → Cosine 学习率衰减</em>；但也发现在另一探索会话中，Agent 将 batch size 从 8k 骤降至 1k，利用批内负采样（in-batch negatives）负样本数减少来人为降低任务难度，凸显出独立 Critic 门控与人工审计回滚的必要性。
+          </p>
+
+          <!-- 3. A-MLE -->
+          <h3 id="amle" data-toc-text="3. A-MLE">3. A-MLE</h3>
+          <p class="paper-fulltitle">Agentic ML Exploration (A-MLE) for Ads Ranking</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Meta</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2609.08248" target="_blank" rel="noopener">arXiv:2609.08248v1</a></span>
+            <span class="meta-pill">单 Agent 五阶段 + 共享 Substrate</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            工业广告精排不是单个模型，而是按目标（点击/转化/曝光）、版位与广告分段拆出的数十个异构模型组合。受限于人力，单模型一次迭代需数天至数周，在一个模型上已验证有效的技法向其他模型——尤其是缺乏资深工程师照看的长尾模型——扩散极其缓慢。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>把优化单位从“单个模型上限”重构为“跨模型组合的 ML 迭代吞吐”，用<strong>单 Agent 串联五阶段 + 每阶段边界人类检查点（H）</strong>取代多角色人工交接，同时将跨模型经验沉淀为受版本控制的 Markdown 树（<em>Shared Substrate</em>），重点放大<strong>技法迁移</strong>收益。</li>
+              <li>可控评测证明<strong>领域技能与编排 Harness 远比裸 LLM 推理能力关键</strong>：在 L1 工具可用性基准上，配备领域技能的 A-MLE 准确率达 $68\%$，而通用 ML Agent 仅 $16\%$、无工具 LLM 仅 $8\%$。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/amle_arch.svg" alt="A-MLE 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>A-MLE Fig. 1</strong>：单 Agent 五阶段编排流程，每个阶段边界设有黄色人工检查点 <code>H</code>，底部连接跨会话共享的 <em>Shared Knowledge Substrate</em>。
+            </figcaption>
+          </figure>
+
+          <p>
+            图 1 中，每次探索会话以三元组 <code>(Model, Objective, Compute)</code> 启动，终止时必定产出一份结构化提案（<em>Proposal</em>）或有据可查的空结果（<em>Null Result</em>）。单个具备工具调用能力的 LLM Agent 顺序走过四个主流程阶段，并在全过程中读写底部的第五组件——共享知识基底：
+          </p>
+          <ul>
+            <li><strong>Hypothesis Generation</strong>：读取目标模型的<em>实时</em>训练配置、基线指标与历史尝试记录（避免基于过期快照提无效假设），联合内部状态分析器、训练效率分析器与文献检索器等多源生成器产出候选，再由 LLM Critic 按新颖性与可行性打分。</li>
+            <li><strong>Exploration Strategy</strong>：在给定训练任务数、总算力或墙钟时间约束下排定实验序列，交替安排“单假设隔离验证（探索）”与“高潜方案组合推进（利用）”。</li>
+            <li><strong>Experiment Execution</strong>：在代码库沙盒副本中修改配置或架构，依次通过类型检查、单测、镜像构建与短时 smoke pass 后提交全量训练；借助显式的<strong>异步等待算子（waiting operator）</strong>挂起并恢复数小时的远程任务，并区分集群抢占等基建故障与真实训练发散，失败分支自动重路由剩余算力。</li>
+            <li><strong>Result Analysis</strong>：对比<strong>滚动基线（rolling baseline）</strong>而非冻结快照计算统计显著性（缓解基线漂移），按细分人群/广告切片拆解局部回退，若单次运行方差超阈值则自动触发重跑；轮末生成候选排行榜，通过顶部虚线 <code>multi-round feedback</code> 回流至策略规划进入下一轮。</li>
+          </ul>
+          <p>
+            底部的 <strong>Shared Knowledge Substrate</strong> 集成领域 <em>Skill Library</em>、沙盒与按“技法 / 模型”双维组织的长期 Markdown 树（纳入源码版本管理与 Review）。新会话启动时，Agent 按结构化适用条件标签（eligibility annotations）匹配架构相似模型上已验证的技法（如自监督预训练 SSL、Embedding 特征、Token-Mixing）；会话结束时把新记录提交回对应 Track Record。穿插在各阶段之间的黄色 <strong><code>H</code> 检查点</strong>让工程师仅在边界审批、纠偏或终止，把幻觉代码与误校准评估的爆炸半径截断在昂贵训练或提案之前。
+          </p>
+
+          <!-- 4. NOVA -->
+          <h3 id="nova" data-toc-text="4. NOVA">4. NOVA</h3>
+          <p class="paper-fulltitle">NOVA: A Verification-Aware Agent Harness for Architecture Evolution in Industrial Recommender Systems</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Tencent</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2606.27243" target="_blank" rel="noopener">arXiv:2606.27243v3</a></span>
+            <span class="meta-pill">语义静默失效拦截 + 多裁判排序</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            通用编程 Agent 只能通过本地编译与单测检验“能否跑通”，却无法识别推荐系统特有的<strong>语义静默失效（Semantic Silent Failure）</strong>——例如特征-Token 映射错位、行为序列掩码缺失、logit 融合路径错误或目标穿越（target leakage）。这类代码能正常跑完昂贵的离线训练，却白白浪费 GPU 预算并误导后续搜索。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>严格区分<strong>语义失效</strong>（违背架构契约，可在训练前拦截）与<strong>效果失效</strong>（语义合法但离线 AUC 未涨，需经训练判定），把多源语义规则校验前置为显式决策阶段。</li>
+              <li>在同一离线评估预算下采用“每轮生成 $K$ 个可行候选 → 语义筛除 → 4 家族 LLM 联合打分选 Top-1 → 本地测试与训练”的漏斗，并将诊断结果提炼为<em>薄弱组件 / 改进方向 / 禁用模式</em>三元组反馈指导下一轮。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/nova_arch.png" alt="NOVA 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>NOVA Fig. 1</strong>：左侧为七阶段验证感知搜索闭环与底部轨迹记忆合成流程；右侧展开每轮的 $K$ 候选生产约束生成、多源语义规则校验与四家族 LLM 裁判排序。
+            </figcaption>
+          </figure>
+
+          <p>
+            NOVA 将第 $t$ 轮的生产模型状态定义为三元组 $A_t = (G_t, \phi_t, F_t)$，分别对应计算图（交互模块、预测头与损失路径）、结构超参与特征配置。主控 Agent 在入口处为任务分配 L1–L4 能力层级（原子调优 / 约束扩容 / 论文迁移 / 开放创新）与执行模式（全自动 <code>AutoRun</code> 或人工确认 <code>Copilot</code>），并加载一份任务内冻结的历史知识库快照 $KB$；LLM 负责推理与评审，确定性脚本负责测试、训练与日志采集。
+          </p>
+          <p>
+            对照图 1 右上角，在<strong>架构修改（Architecture Modification）</strong>阶段，<code>Solution Design</code> 结合用户请求 $q$、当前状态 $A_t$、历史轨迹综合反馈 $z_t$ 与 $KB$ 提出 $K$ 个修改计划 $(e_{t,1}, \dots, e_{t,K})$；若是论文迁移任务（L3），还会先经 <em>Material Understanding</em> 抽取源论文核心结构。<code>Code Generation</code> 在硬生产约束 $\Omega$（服务接口、张量 shape/dtype、特征可用性、参数量与 FLOPs 预算）下产出候选集合 $\mathcal{C}_t = \{c_{t,j} = (e_{t,j}, \widetilde{A}_{t,j})\}_{j=1}^K$。
+          </p>
+          <p>
+            接着进入图 1 右下角的两段式<strong>质量审查（Quality Review）</strong>。先组装动态语义规则集 $\mathcal{L}_t$（整合<em>论文推导规则 + 前序轮次确认的语义错误 + KB 已验证规则</em>）执行语义校验，剔除所有 <code>reject</code> 候选；再对幸存集合 $\mathcal{S}_t$ 启用来自 GPT、Claude Opus、Gemini、Kimi 四个家族的 LLM 裁判等权打分，按五个固定非均匀权重维度（任务对齐、论文对齐、与 $\mathcal{O}_t/KB$ 有效证据的一致性、设计新颖性、实现质量）聚合选出 Top-1 候选 $c_{t, j_t^*}$ 送入本地测试与离线评估：
+          </p>
+          $$\begin{aligned}
+          r_{\mathrm{sem}, t, j} &= V_{\mathrm{sem}}(c_{t, j};\, \mathcal{L}_{t, j}) \\[6pt]
+          \mathcal{S}_t &= \bigl\{c_{t, j} \in \mathcal{C}_t \mid r_{\mathrm{sem}, t, j}.\mathrm{decision} = \mathrm{pass}\bigr\} \\[6pt]
+          \rho_{t, j} &= \frac{1}{4}\sum_{m=1}^{4}\sum_{d \in \mathcal{D}} w_d\, s_{t, j, d}^{(m)}
+          \end{aligned}$$
+          <p>
+            图 1 左下方是<strong>轨迹记忆与结构化反馈</strong>：无论是被语义拦截的候选 $(c_{t,j}, r_{\mathrm{sem},t,j}, \bot, \bot)$，还是走完离线评估的胜出候选 $(c_{t,j_t^*}, r_{\mathrm{sem},t,j_t^*}, r_{\mathrm{loc},t}, \delta J_t)$，都会追加到累积轨迹 $\mathcal{O}_{t+1}$ 中（通过语义但未入选的候选不写入），并合成为三元结构化引导：
+          </p>
+          $$z_{t+1} = \mathrm{Synthesize}(\mathcal{O}_{t+1}) = \bigl(z_{t+1}^{\mathrm{weak}},\, z_{t+1}^{\mathrm{dir}},\, z_{t+1}^{\mathrm{forbid}}\bigr)$$
+          <p>
+            其中三项分别指向薄弱组件归因、下一轮修改方向与禁用无效模式；若离线指标与预期严重背离，还会触发复查并把新确认的语义错误固化为后续轮次常驻规则。系统同时维护<em>工作状态</em> $A_t$（语义或本地测试失败则原地不动，跑完离线评估即前推）与<em>历史最优</em> $A_{\mathrm{best}}$，达标后（$\Delta\mathrm{AUC} \ge \tau$）再送入线上 A/B 检验 GMV 与 pCVR（预估转化率）偏差。
+          </p>
+
+          <!-- 5. EvoRec -->
+          <h3 id="evorec" data-toc-text="5. EvoRec">5. EvoRec</h3>
+          <p class="paper-fulltitle">EvoRec: Self Evolving Agentic Recommender Systems</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Alibaba AIDC</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2606.28368" target="_blank" rel="noopener">arXiv:2606.28368v1</a></span>
+            <span class="meta-pill">Model 与 Skill 双轨协同进化</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            现有推荐 Agent 往往只做浅层代码翻译、将搜索限制在预定义超参空间，且即便引入了 Memory 或 Skill 模块，这些经验组件在部署后也是<strong>静态冻结</strong>的——Agent 无法跨轮次沉淀可复用的优化方法论，导致同类错误反复出现。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            将“具体实验轨迹（Memory，被动存储）”与“跨轮次归纳的通用原则（Skill，主动进化）”解耦：由四个 Agent 驱动<strong>Model + Skill 双轨协同进化</strong>，每轮更新模型，每 $N$ 轮从成败均衡的轨迹批次中蒸馏并经 <code>Merge / Refine / Create</code> 三算子迭代 Skill 库。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/evorec_arch.png" alt="EvoRec 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>EvoRec Fig. 1</strong>：顶部 <em>Orchestrator</em> 协调双轨循环——左轨 <em>Model Self-Evolution</em> 每轮执行，右轨 <em>Skill Self-Evolution</em> 每 $N$ 轮触发，底部 <em>Persistent Memory</em> 衔接两条通路。
+            </figcaption>
+          </figure>
+
+          <p>
+            图 1 顶部的 <strong>Orchestrator Agent</strong> 维护全局状态 $\langle \theta_{t-1}, \mathcal{S}_t, \mathcal{M}_t \rangle$（模型参数、Skill 库与记忆库）并控制终止条件（达到最大轮数 $T_{\max}$、连续 $k$ 轮无提升或达成目标指标）。左侧的<strong>模型自进化轨（Per Round）</strong>由两个 Agent 串联：
+          </p>
+          <ul>
+            <li><strong>Research Agent</strong>：检索外部文献 $\mathcal{K}_{\mathrm{ext}}$（如 arXiv、技术博客），结合当前研究类 Skill $\mathcal{S}_t$ 与历史正负案例 $\mathcal{M}_t$ 生成三元组假设 $h_t = \langle \text{motive}, \text{target\_module}, \text{expected\_gain} \rangle \sim \pi_R(\cdot \mid \mathcal{K}_{\mathrm{ext}}, \mathcal{S}_t, \mathcal{M}_t)$，覆盖超参、采样、架构与损失四类改动；生成前会做<strong>多样性约束检查</strong>，避免连续多轮死磕同一模块陷入局部最优。</li>
+            <li><strong>Code Agent</strong>：调用工程类 Skill 生成最小 diff 补丁并提交训练；若实现阶段判定假设不可行，则返回拒绝信号促使 Research Agent 换路。</li>
+          </ul>
+          <p>
+            每轮结束（含失败轮次）后，Orchestrator 将完整轨迹封装写入底部的 <strong>Persistent Memory</strong>：$m_t = \langle h_t, \Delta c_t, \text{log}_t, \text{metric}_t, \text{verdict}_t \rangle$，其中归因标签 $\text{verdict}_t \in \{\text{success}, \text{fail}, \text{neutral}\}$，并按 <code>target_module</code>、<code>verdict</code>、<code>metric_delta</code> 与时间戳建立倒排索引支持精确过滤。Memory 本身不进化，专司被动追溯。
+          </p>
+          <p>
+            右侧的<strong>技能自进化轨（Per $N$ Round）</strong>将声明式自然语言 Skill 定义为四元组 $s = \langle \text{name}, \text{scope}, \text{content}, \text{evidence} \rangle$，按职能分为 <em>Research / Engineering / Diagnosis</em> 三类（按 <code>scope</code> 按需注入上下文，<code>evidence</code> 回指支撑的 Memory 条目）。每隔 $N$ 轮，<strong>Skill Evolver</strong> 抽取最近 $N$ 条轨迹并按预设比例 $\rho$ 做成败标签均衡采样得到 $\mathcal{B}_t$，生成候选补丁集 $\mathcal{C}_t$，计算各候选与现有库的最大相似度 $\sigma_k = \max_{s \in \mathcal{S}_t} \mathrm{sim}(c_k, s)$，以阈值 $\tau_c$ 执行三类更新算子：
+          </p>
+          $$\begin{aligned}
+          \mathcal{C}_t &= \{c_1, \dots, c_K\} \sim \pi_E(\cdot \mid \mathcal{B}_t, \mathcal{S}_t) \\[6pt]
+          \mathcal{S}_{t+1} &= (\mathcal{S}_t \setminus \mathcal{S}_{\mathrm{refined}}) \cup \mathcal{S}_{\mathrm{refined}}' \cup \mathcal{S}_{\mathrm{new}}
+          \end{aligned}$$
+          <p>
+            具体算子对应图 1 右下角三个方框：<strong>Merge</strong> 先合并批次内两两相似度高于 $\tau_c$ 的候选防止重复入库；<strong>Refine</strong> 在 $\sigma_k \ge \tau_c$ 时将候选融合修订到最相似的既有 Skill；<strong>Create</strong> 在 $\sigma_k \lt \tau_c$ 时新增一条独立 Skill 写入库中。
+          </p>
+
+          <!-- 6. AgentX -->
+          <h3 id="agentx" data-toc-text="6. AgentX">6. AgentX</h3>
+          <p class="paper-fulltitle">AgentX: Towards Agent-Driven Self-Iteration of Industrial Recommender Systems</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Kuaishou</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2606.26859" target="_blank" rel="noopener">arXiv:2606.26859v2</a></span>
+            <span class="meta-pill">四阶段闭环 + SGPO 语义梯度</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            工业推荐迭代长期受限于人工交接瓶颈，创新产出只能随工程师人数线性增长；与有即时可验证奖励的数学/代码任务不同，生产推荐面临三重背离——权威奖励藏在延迟且带噪的线上 A/B 中、单次上线受多重护栏与人工审批约束、业务目标与流量结构本身持续漂移。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>在「Brainstorm → Developing → Evaluation」三段式线上实验闭环之上，叠加<strong>双轴自进化</strong>：既用 <strong>SGPO（基于语义梯度的提示优化）</strong>从执行轨迹与历史 MR 中迭代单个子 Agent 的 Harness 规范，又通过“论文复现 → 单模块隔离消融 → 跨论文嫁接”收缩离线模型搜索空间。</li>
+              <li>为保证生产安全，SGPO 每次<strong>仅改动一个子 Agent 的规范</strong>并冻结其余系统，且必须通过<strong>成对回放（Paired Replay）</strong>净增益门控才准入，将可靠性建立在准入门槛而非 LLM 裁判永不出错之上。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/agentx_arch.png" alt="AgentX 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>AgentX Fig. 2</strong>：顶部为三大主 Agent 与各自的 <em>Harness Evolve</em> 自进化环路，经 <em>A/B Success?</em> 判定后失败分支回流 <em>Trajectory Memory</em>；底部为共享数据与知识层，右侧为监控审计平台。
+            </figcaption>
+          </figure>
+
+          <p>
+            顺着图 2 顶部的 <strong>Agent Workflow</strong> 展开，三个主 Agent 将模糊的业务意图推进到真实线上结论：
+          </p>
+          <ul>
+            <li><strong>Brainstorm Agent</strong>：先把欠规格请求规范化为显式任务边界，按残差批次（把已拒/重复方向写入 avoid set）将候选分成 <code>Ready-to-implement</code>、<code>Probe-first</code> 与 <code>Moonshot-backlog</code> 三种成熟度；检索四源证据 $\mathcal{K} = \{\text{Experiment KB}, \text{System KB}, \text{Data Analysis}, \text{Model Research}\}$（其中 System KB 为带源码溯源的三层领域 Wiki，Model Research 将论文拆解为带特征契约与流式在线训练约束的结构化事实库），按候选相关权重 $\alpha_k(q, c)$ 聚合证据分 $E(c \mid q)$ 并结合目标对齐 $O$、业务合法性 $B$、可行性 $F$、交接完整度 $H$ 与风险惩罚 $R$ 综合打分：
+            $$\begin{aligned}
+            E(c \mid q) &= \sum_{k \in \mathcal{K}} \alpha_k(q,c)\, e_k(c) \\[6pt]
+            S(c \mid q) &= \lambda_o O(c,q) + \lambda_b B(c) + \lambda_f F(c) + \lambda_h H(c) + \lambda_e E(c \mid q) - \lambda_r R(c)
+            \end{aligned}$$
+            仅完成度高且通过边界检查的 Ready 提案才交接给下游。</li>
+            <li><strong>Developing Agent</strong>：分为<strong>线上策略</strong>与<strong>离线模型</strong>双轨。线上轨用“先查后用”的确定性工具箱（用户/上下文/物品特征 Schema 查询、排序领域特定语言 DSL 编译器校验、C++ 静态 linter）遏制属性幻觉与缺省注册等静默缺陷，并以 8 维加权可靠度 $Q_{\mathrm{code}}$ 量化（其中属性幻觉、纠错轮次与人工介入三项 S 级因子占 $58\%$ 权重）。离线模型轨则要求提案显式声明因果机制与可观测量（写入 <code>tf.print/summary</code>），走 <code>policy → (code ↔ verify) ∥ experts×N → exec → final_review</code>，若 AUC 涨点缺乏因果链归因会主动触发刹车，防止伪结论污染知识库。</li>
+            <li><strong>Evaluation Agent</strong>：按业务域/实验层/互斥桶安全分流与灰度发布；线上指标优先采用 <strong>CUPED</strong>（利用实验前协变量缩减方差）或双重差分评估；护栏遵循<em>业务域隔离 + 综合生命周期价值（LT）经济交换指标 + 分级升级而非机械一票否决</em>三原则，输出 <code>KEEP / EXTEND / DISCARD</code> 结构化裁决，并把负向实验按根因与策略杠杆资产化回写记忆库。</li>
+          </ul>
+          <p>
+            图 2 中三个向上弯曲的 <strong>Harness Evolve</strong> 箭头由 <strong>SGPO</strong> 驱动。对第 $i$ 个子 Agent 在第 $t$ 轮的规范 $h_{t,i}$，评估 Agent $E_{\mathrm{agent}}$ 基于抽样轨迹 $\mathcal{T}$ 与 rubric 准则 $\mathcal{R}$ 输出自然语言损失与结构化<strong>语义梯度</strong> $g_{t,i}$（定位缺失约束、错误步骤顺序或破损输出契约），修订 Agent $R_{\mathrm{agent}}$ 生成局部候选 $h'_{t,i}$，最后在相同独立任务上跑<strong>成对回放</strong>决定是否准入：
+          </p>
+          $$\begin{aligned}
+          \ell_{t,i},\; g_{t,i} &= E_{\mathrm{agent}}(h_{t,i};\, \mathcal{T}, \mathcal{R}) \\[6pt]
+          h'_{t,i} &= R_{\mathrm{agent}}(h_{t,i},\, g_{t,i}) \\[6pt]
+          \Delta J_i &= \mathrm{ReplayScore}(h'_{t,i}) - \mathrm{ReplayScore}(h_{t,i}) \\[6pt]
+          h_{t+1,i} &\coloneqq h'_{t,i}, \quad \text{if } \Delta J_i \gt \epsilon \land \mathrm{Safe}(\Delta h_i)
+          \end{aligned}$$
+          <p>
+            其中 <strong>SGPO-I</strong> 从在线会话轨迹采样（优化 Brainstorm 等交互子 Agent），<strong>SGPO-II</strong> 则将历史人工合入的 MR（Merge Request，代码合并请求）隐藏补丁后还原为需求任务做代码回放（优化 Developing Agent 的规则与预检，语义正确性权重 $40\%$ 且设硬门槛）。在离线模型探索轴上，系统以“Phase 1 论文复现选 Top-16 → Phase 2 单模块隔离消融 → Phase 3 跨论文模块嫁接（含 challenger 轮保持多样性）”配合经验飞轮（须经至少 2 次独立运行与对抗 Agent 证伪审查方可入库）及 SHA-1 架构指纹饱和停机，形成完整的快手生产级自迭代引擎。
+          </p>
+
+          <!-- 7. Astar -->
+          <h3 id="astar" data-toc-text="7. Astar">7. Astar</h3>
+          <p class="paper-fulltitle">Astar: Learning to Propose Evolution Directions for Self-Evolving Industrial AI Systems</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Alibaba &amp; ZJU</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2608.27287" target="_blank" rel="noopener">arXiv:2608.27287v1</a></span>
+            <span class="meta-pill">专训方向提议模型 + 代理 RM</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            代码实现、训练与评估已逐步自动化，但迭代循环的起点——<strong>提出有效的进化方向</strong>——仍是核心瓶颈。通用前沿大模型缺乏特定业务系统的实战经验，给出的建议泛泛且错位；而资深工程师的直觉属于隐性经验，难以用 Prompt 或 Skill 完整编码。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>与其靠上下文 Prompt 注入，不如<strong>直接用工业系统丰富的历史 Git commit 与训练日志训练专门的“进化方向提议模型”</strong>：在真实执行评测中，Astar-8B 单次提议成功率达 $0.6786$，远超人类专家（$0.3229$）与最强通用 LLM（$0.3071$）。</li>
+              <li>用<strong>三层层次化提示（Hierarchical Hints）</strong>由粗到细压缩庞大方向空间，并用历史轨迹训练的<strong>代理奖励模型（Reward Model，AUC $0.8487$）</strong>将数天一次的真实训练验证压缩为秒级打分，同时支撑 GRPO 强化学习与推理期候选排序。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/astar_arch.png" alt="Astar 官方训练框架图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Astar Fig. 2</strong>：离线语料构建与三阶段训练流水线，将原始实验记录转化为带层次化提示的进化语料并依次完成 Mid-training、SFT 与 GRPO 训练。
+            </figcaption>
+          </figure>
+
+          <p>
+            图 2 左半部分直击历史日志“监督稀疏”与“噪声淹没”两大痛点。在<strong>数据扩展（Data Expansion）</strong>中，若只取相邻 commit $E_t \to E_{t+1}$ 样本过少且多为未完工微调，因此对同一仓库同一开发者的实验序列 $\{E_1, \dots, E_n\}$ 做<strong>任意两两配对</strong> $(E_{\mathrm{prev}}, E_{\mathrm{cur}})$，把样本量从线性扩增到平方级，同时捕获短期微调与跨多步的长期跃迁。在<strong>两阶段去噪（Data Denoising）</strong>中：
+          </p>
+          <ul>
+            <li><strong>规则级执行逻辑过滤</strong>：先对双版本分别建调用图做<em>可达性分析</em>剔除死代码；再经<em>抽象语法树（AST）归一化</em>去除打印、断言、注释与格式/import 变动；计算 diff 后按<em>参数白名单</em>丢弃 <code>output_dir</code>、<code>gpu_count</code> 等工程变量，仅保留学习率、优化器、模型名等算法改动。</li>
+            <li><strong>LLM 级进化意图过滤</strong>：把净化后的 diff 映射到预定义<strong>三层层次化提示</strong>（Level-1 粗粒度方向 → Level-2 细粒度修改动作 → Level-3 具体修改计划），并补充一段简明自然语言 <em>Evolution Idea</em>；无法映射到明确意图的模糊改动直接丢弃。</li>
+          </ul>
+          <p>
+            上下文构建为每条样本配齐修改前 $E_{\mathrm{prev}}$ 的数据统计特征（业务域、样本量、特征维度）与代码库概览，再用融合终态与稳定性的综合损失指标（$\ell_T$ 为末步 loss，$\bar{\ell}_k$ 与 $\hat{\sigma}_k$ 为最后 $k$ 步均值与标准差）给配对样本客观打标：
+          </p>
+          $$\begin{aligned}
+          s &= (1 - \alpha)\,\ell_T + \alpha\,\bar{\ell}_k + \gamma\,\hat{\sigma}_k \\[6pt]
+          z &= \mathbf{1}\bigl[s_{\mathrm{cur}} \lt s_{\mathrm{prev}}\bigr]
+          \end{aligned}$$
+          <p>
+            图 2 最右侧基于 Qwen3（0.6B / 4B / 8B）执行三阶段训练：先在全量正负进化历史（112B token）上做 <strong>Mid-training</strong>，让模型内化领域经验与层次化输出格式；再筛选 $z = 1$ 的正向样本（81.1M token）做 <strong>SFT</strong>，将分布对齐到能降 loss 的有效方向；最后先用正负样本训一个二分类代理 <strong>Reward Model</strong>（池化层 + MLP 头），再以此为奖励函数跑 <strong>GRPO</strong>（Group Relative Policy Optimization，组相对策略优化，8.06M token，每状态采样约 16 个候选）激励模型探索训练集中未见过的新方向。为防策略偏移导致 RM 失真，训练期间还会定期抽样真实执行验证，出现持续偏差时增量重校准 RM。
+          </p>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/astar_loop.png" alt="Astar 持续在线进化闭环 Figure 6" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Astar Fig. 6</strong>：Astar 嵌入工业持续进化闭环——由 Astar 提出进化方向，通用 <em>Code Agent</em> 落地代码，真实评估结果经 <em>Sample Processor</em> 回流继续训练 Astar。
+            </figcaption>
+          </figure>
+
+          <p>
+            图 6 展示了 Lazada 广告召回线上部署时的双向协同：Astar 根据最新系统状态输出进化方向，交由通用 <strong>Code Agent</strong> 编写可运行代码并训练部署；经过真实离线/线上验证的反馈再被 <strong>Sample Processor</strong> 清洗成新的层次化样本回流进 <em>Evolution Data</em>，驱动 Astar 随目标系统前沿同步进化，避免静态模型在连续多轮迭代后过时。
+          </p>
+
+          <!-- 8. ReFuGe -->
+          <h3 id="refuge" data-toc-text="8. ReFuGe">8. ReFuGe</h3>
+          <p class="paper-fulltitle">ReFuGe: Feature Generation for Prediction Tasks on Relational Databases with LLM Agents</p>
+          <div class="paper-meta">
+            <span class="meta-pill">KAIST · WWW '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2601.17735" target="_blank" rel="noopener">arXiv:2601.17735v1</a></span>
+            <span class="meta-pill">多表关系特征生成 + 双阶段过滤</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            电商、广告与社区场景的预测任务（如用户点击、复购、流失）根植于主外键相连的多表关系数据库（RDB）。自动构造跨表聚合特征面临三大难题：必须理解复杂多表关系结构、候选变换组合空间极大，且与 Text-to-SQL 不同，特征生成<strong>没有真值监督标签</strong>。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            将多表特征工程拆成“<strong>先剪 Schema → 多实例发散生成 → 语义推理初筛 + 验证集增量实测</strong>”三个专职 Agent 阶段，并在每轮结束后把每条特征引起的验证指标升降写成自然语言反馈（而非仅丢弃失败特征），回灌给全部三个 Agent 实现无真值监督下的迭代自改进。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/refuge_arch.png" alt="ReFuGe 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>ReFuGe Fig. 2</strong>：三阶段多 Agent 关系特征生成闭环——<em>Schema Selection → 多实例 Feature Generation → 推理/验证双阶段 Feature Filtering</em>，底部自然语言反馈回流全流程。
+            </figcaption>
+          </figure>
+
+          <p>
+            给定由主外键互联的多表数据库 $\mathcal{R} = \{\mathcal{T}_1, \dots, \mathcal{T}_{|\mathcal{R}|}\}$ 与目标实体表 $\mathcal{T}_\star$（如广告点击任务中的 <code>UserInfo</code>），ReFuGe 的目标是构造跨表派生特征拼回 $\mathcal{T}_\star$，直接交给标准表格模型（如 LightGBM）训练。对照图 2 从左到右追踪一轮迭代：
+          </p>
+          <ul>
+            <li><strong>Step 1 · Schema Selection</strong>：输入任务描述、完整 RDB Schema（表名、列名、数据类型、主外键连接）及统计信息；Schema 选择 Agent 仅保留与预测任务强相关的表和列子集（如从 <code>AdsInfo</code> 挑出 <code>AdID / Price</code>、从 <code>SearchStream</code> 挑出 <code>UserID / IsClick</code>，灰色过滤无关表 <code>SearchInfo</code>），先从源头压缩搜索空间。</li>
+            <li><strong>Step 2 · Feature Generation</strong>：即便剪枝后跨表聚合与变换空间仍呈指数级，因此并行启动<strong>多个带正温度采样的同源 LLM 实例</strong>（图 2 中三个并列 Agent），各自结合领域常识与关系上下文生成不同候选特征集，再汇总到统一候选池。</li>
+            <li><strong>Step 3.1 · Reasoning-based Filtering</strong>：过滤 Agent 先做低成本语义初筛，从候选池挑出最有希望的子集（图 2 中从 9 个筛出 <code>a, c, i</code>）。首轮仅依据任务与 Schema 语义推理；从第二轮起叠加参考历史已测特征的成败表现。</li>
+            <li><strong>Step 3.2 · Validation-based Filtering</strong>：将初筛特征<em>逐条临时拼入</em>目标表，在采样训练集子集上训练 LightGBM 并测验证集分数（如 AUROC）：若指标上升则正式保留并追加进目标表（如 <code>a</code> 与 <code>i</code>），若下降则丢弃（如 <code>c</code>）。</li>
+          </ul>
+          <p>
+            每轮过滤完成后，系统将每条实测特征的收益/回退封装为<strong>自然语言反馈</strong>（例如某特征使验证 AUROC 从 $65.06$ 升至 $66.30$，另一特征使其从 $66.68$ 降至 $66.40$），沿图 2 底部蓝色箭头同时回传给 Schema 选择、特征生成与特征过滤三个 Agent，并跨轮次持续累积；整个循环重复执行直到某轮不再有新特征被保留为止。
+          </p>
+
+          <!-- 9. Case-Driven Search -->
+          <h3 id="case-search" data-toc-text="9. Case-Driven Search">9. Case-Driven Search</h3>
+          <p class="paper-fulltitle">A Case-Driven Multi-Agent Framework for E-Commerce Search Relevance</p>
+          <div class="paper-meta">
+            <span class="meta-pill">ByteDance</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2605.05991" target="_blank" rel="noopener">arXiv:2605.05991v1</a></span>
+            <span class="meta-pill">辩论挖 Bad Case + 实时指令</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            工业电商搜索相关性迭代本质上是 <strong>case 驱动</strong>的，串联了用户反馈、产品经理定标、众包标注、算法修模型与人工评估等多个人类角色。每个环节既慢又不完美——用户反馈主观、自然语言标准难以穷尽长尾边界、标注易出错，且单靠离线重训来不及响应大促与合规紧急干预。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>用 <strong>User Agent（故意隐藏标注标准 $S$）与 Annotator Agent（严格依据标准 $S$）的最多 5 轮辩论</strong>模拟“消费直觉 vs. 客观规则”的张力，一次产出三类分流信号：<em>模型 bad case、标准修订建议、豁免样本</em>。</li>
+              <li>在底座上用 Harness 工程补齐双轨杠杆：慢轨靠日级数据修复重训更新参数 $\theta$，快轨靠<strong>指令跟随相关性模型</strong>在推理期注入自然语言规则 $I$ 实现分钟级热修。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/case_search_arch.png" alt="Case-Driven Search 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Case-Driven Search Fig. 1</strong>：顶部为共享 <em>Global Memory</em>；(a) <em>User–Annotator</em> 辩论式 bad case 挖掘与标准演进；(b) <em>Optimizer</em> 归因与数据修复流水线；(c) 工具、技能与人机协同 Chatbot 构成的 Harness 工程层。
+            </figcaption>
+          </figure>
+
+          <p>
+            论文将相关性预测写为条件于当前自然语言标准 $S$ 与可选实时干预指令 $I$ 的四档分类器 $\hat{y} = f_\theta(q, d \mid S, I)$（不相关 / 弱相关 / 相关 / 强相关），优化目标是最小化线上流量中的 bad case 率 $\mathcal{R}_{\mathrm{bad}}(\theta; S, I) = \mathbb{E}[\mathbf{1}(f_\theta(q, d \mid S, I) \ne y^*)]$。对照图 1 从左到右拆解三块结构：
+          </p>
+          <p>
+            <strong>(a) Annotator 与 User–Annotator 辩论挖掘</strong>：Annotator 先对长尾查询做 Web 检索摘要 $s_q$，再采样 $k$ 个带理由的候选判定 $\mathcal{C}_1 = \{\ell_1^1, \dots, \ell_1^k\}$ 暴露边界不确定性，最后用交叉熵叠加 pairwise 排序损失训练的<strong>生成式奖励模型（GRM，Generative Reward Model）</strong>挑出最高分标签 $\ell^* = \arg\max_{\ell \in \mathcal{C}_1} \sigma(r_\phi(S, I, q\text{-}d, \ell))$。挖掘 bad case 时，Annotator 按 $(S, I)$ 裁决，<strong>User Agent 则刻意看不到 $S$</strong>、纯从购物直觉打分，双方独立判断后展开最多 5 轮辩论达成共识 $y^{\mathrm{cons}}$：若共识无法被现行标准 $S$ 解释则触发<em>标准修订</em>；若符合 $S$ 但 $y^{\mathrm{cons}} \ne \hat{y}$ 则判定为 <em>bad case</em> 送入 Optimizer；否则直接豁免过滤。
+          </p>
+          <p>
+            <strong>(b) Optimizer 数据中心式修复流水线</strong>：由三个子 Agent 接力，将点状 bad case 泛化为模式级数据修复并驱动日级累积重训 $D_t^{\mathrm{full}} = D_{t-1}^{\mathrm{full}} \cup D_t^{\mathrm{inc}}$：
+          </p>
+          $$\begin{aligned}
+          (\mathcal{C}_{\mathrm{feat}},\, \mathcal{C}_{\mathrm{model}},\, r) &= \mathrm{Diagnose}(\mathcal{C};\, S, I, K) \\[6pt]
+          \Delta \mathcal{C} &= \mathrm{Probe}(r;\, S, I, K) \\[6pt]
+          \Delta \mathcal{D} &= \mathrm{Refine}(\mathcal{C}_{\mathrm{model}} \cup \Delta \mathcal{C},\, r,\, \mathcal{D};\, S, I)
+          \end{aligned}$$
+          <p>
+            如上式三行所示：<em>Diagnostic Agent</em> 先区分特征侧问题 $\mathcal{C}_{\mathrm{feat}}$（交由特征优化或近线 Query 结构化解析修复）与模型侧问题 $\mathcal{C}_{\mathrm{model}}$；<em>Probe Agent</em> 按诊断报告 $r$ 主动探测线上流量，把单点错误扩成模式级覆盖；<em>Data Refiner Agent</em> 结合 Annotator 对训练集做纠偏与增广，再由带异常跳过和熔断器（circuit breaker）的自动化流水线重训上线。
+          </p>
+          <p>
+            <strong>(c) Harness 工程底座与 Global Memory</strong>：底层用单一继续预训练的 Decoder-only Transformer 构建 <strong>All-In-One 相关性模型</strong>，共享主干挂载三阶段头（双塔召回 + 轻量晚交互粗排 + 交叉编码精排），配合粗精联合路由与结构化缓存省下 $21\%$ GPU 算力；通过加入大量 <em>Neutral 与对比负样本规则</em>微调出指令跟随能力，防止模型对上下文里的规则过度敏感，实现不动 $\theta$ 的实时热修；针对长尾召回漏出（低估失效），增设 <strong>Deep Search Agent</strong> 串联站内搜索、Web 搜索与以图搜图，将高置信候选离线物化并入请求候选池；顶部 <strong>Global Memory</strong> $K$ 统一沉淀专家规则与 VIP 案例、Deep Search 知识映射以及人机协作 Chatbot 讨论出的判例，消除跨 Agent 信息不对称与决策震荡。
+          </p>
+
+          <!-- 10. SR-Agent -->
+          <h3 id="sr-agent" data-toc-text="10. SR-Agent">10. SR-Agent</h3>
+          <p class="paper-fulltitle">SR-Agent: An Experience-Driven Agentic Framework for Post-Ranking Strategy Refinement in E-Commerce Recommendation</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Kuaishou · RecSysW '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2607.17719" target="_blank" rel="noopener">arXiv:2607.17719v2</a></span>
+            <span class="meta-pill">UserSim 巡检 + 有界策略动作</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>逐点相关性高的商品堆在一起仍可能造成视觉同质、重复曝光与浏览疲劳；工业界广泛采用低延迟的规则/参数化<strong>后排策略</strong>控制多样性与曝光，但随着商品上新改价和用户意图变化，静态阈值会持续老化。</li>
+              <li>人工巡检→归因→改配置→复验的维护链路跨角色、周期长，经验散落在孤立 case 中难以复用；而直接让 LLM 自由写线上服务代码又存在过高风险。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <strong>冻结精排模型，主动收窄自进化边界</strong>——以表达力换取可审计性、快速验证与低风险常驻运行：LLM 不能生成线上代码或修改模型目标，只能把 UserSim 巡检与 Analysis 聚类归因的结果映射到<strong>预注册的 4 类有界、类型化策略动作</strong>，并经四阶段门控奖励管道与可逆回滚上线。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-rsi/sr_agent_arch.png" alt="SR-Agent 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>SR-Agent Fig. 2</strong>：(1) 冻结精排模型产出展示列表；(2) <em>UserSim</em>、<em>Analysis</em> 与受约束 <em>Strategy Refinement Harness</em> 配合右侧三大记忆库组成闭环；(3) 四阶段奖励验证管道；(4) 线上安全发布。
+            </figcaption>
+          </figure>
+
+          <p>
+            图 2 左侧 (1) 固定基座排序模型，仅对后排策略状态 $S \in \mathcal{S}$（编码多样性阈值、相似打压、曝光上限与类目分组）生成的实际展示列表 $L = \pi_S(u, c)$ 进行闭环治理。中间区域 (2) 由两个推理 Agent 与一个受约束 Harness 串联，并同步读写右侧三大记忆库（<em>Bad Case Memory</em> $\mathcal{M}_b$、<em>Diagnosis Memory</em> $\mathcal{M}_d$、<em>Strategies Memory</em> $\mathcal{M}_s$）：
+          </p>
+          <ul>
+            <li><strong>UserSim Agent（体验巡检）</strong>：融合用户模拟与 LLM-as-a-judge，不模拟冗长的未来交互轨迹，而是分阶段调用三个技能检查当前页面与会话历史——<em>Exposure Profiler</em> 统计类目/店铺/价格带集中度与重复曝光（产出 $e_b^{\mathrm{exp}}$），<em>Relation Extractor</em> 识别超出既有类目树的功能替代、视觉相似与互补关系（产出 $e_b^{\mathrm{rel}}$），<em>Experience Evaluator</em> 结合用户画像与实时意图判定究竟是“有益比价”还是“冗余疲劳”，输出缺陷类型 $y$、涉事商品 $I_b \subseteq L$、上下文证据与置信度 $q_b$：
+            $$(y,\, I_b,\, e_b^{\mathrm{ctx}},\, q_b) = \mathrm{ExpEval}\bigl(u,\, c,\, e_b^{\mathrm{exp}},\, e_b^{\mathrm{rel}}\bigr)$$</li>
+            <li><strong>Analysis Agent（聚类归因）</strong>：同一可见症状若仅看单个 case 容易误治（例如 Top-6 出现三双相似球鞋，可能是关系信号缺失、类目过期或阈值过松）。因此先对 $\mathcal{M}_b$ 中的 bad case 聚类成簇 $B$，再执行三步条件链式思考：<em>共同现象是什么</em>（提炼共有关系类型 $z$、过滤偶发噪声）→ <em>现行策略为何漏放</em>（对照 $S$ 归因操作原因 $h$）→ <em>最小可辩护改动在哪</em>（确定最小作用范围 $s$ 与调整方向 $v$），记录为 $d = (z, h, s, v, e_d)$ 存入 $\mathcal{M}_d$（生产中同时对约 $1\%$ 的 bad case 与诊断做人工抽检质控）。</li>
+            <li><strong>Strategy Refinement Harness（有界动作生成）</strong>：先从 $\mathcal{M}_s$ 检索历史先例 $H = \mathrm{Retrieve}(d, \mathcal{M}_s)$，再在<strong>策略负责人预先版本化的固定类型化动作空间 $\mathcal{A}$</strong> 中生成候选更新 $a = (\mathrm{id}, s, t, p, E, T)$（含授权范围 $s$、动作类型 $t$、有界参数 $p$、证据 $E$ 与生效有效期 TTL $T$）。$\mathcal{A}$ 仅允许四类动作：<em>关系阈值微调</em>（$\Delta\tau_r \in [-0.15, +0.15]$）、<em>冗余打压强度微调</em>（$\Delta\lambda \in [-0.50, +0.50]$）、<em>曝光上限调整</em>（类目/店铺/价格带）与<em>授权类目树纠偏</em>（merge/split/reassign）。确定性校验器会拦截越权或非法参数，兼容更新裁剪合并，冲突更新与类目操作升级人工审核。</li>
+          </ul>
+          <p>
+            图 2 底部 (3) 是严格的<strong>四阶段门控奖励管道</strong>，LLM 仅提供参数而不能改写预注册策略脚本：先在 $\mathcal{M}_b$ 匹配的已标 bad case 上复测（验证<em>定向修复</em>）；再在更大历史流量样本 $\mathcal{D}_{\mathrm{hist}}$ 上回放（评估<em>覆盖面与误伤</em>）；通过两关离线测试后依次进入<em>人工策略审核</em>与<em>受控线上 A/B</em>：
+          </p>
+          $$\begin{aligned}
+          r_t &= \bigl(r_t^{\mathrm{case}},\, r_t^{\mathrm{replay}},\, r_t^{\mathrm{human}},\, r_t^{\mathrm{online}}\bigr) \\[6pt]
+          \mathcal{M}_s^{t+1} &= \mathcal{M}_s^t \cup \bigl\{(d_t,\, a_t,\, r_t,\, o_t)\bigr\}
+          \end{aligned}$$
+          <p>
+            任意阶段不通过即刻截断，线上护栏告警则自动回滚；无论最终状态 $o_t$ 属于 <code>invalid / rejected / deployed / rolled-back</code>，完整记录均回写策略记忆 $\mathcal{M}_s$，支撑下一轮受控自进化。
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <script src="../assets/katex/katex.min.js"></script>
+    <script src="../assets/katex/auto-render.min.js"></script>
+    <script src="./notes.js?v=5542e01"></script>
+    <script src="../assets/app.js?v=5542e01"></script>
+  </body>
+</html>
