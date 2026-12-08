@@ -82,7 +82,7 @@
       exportBtn.disabled = true;
       exportBtn.classList.add("is-busy");
       var s = document.createElement("script");
-      s.src = relRoot + "assets/export-shots.js?v=1ce1516";
+      s.src = relRoot + "assets/export-shots.js?v=26eed78";
       s.onload = function () {
         exportBtn.disabled = false;
         exportBtn.classList.remove("is-busy");
