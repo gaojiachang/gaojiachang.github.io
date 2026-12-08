@@ -8,7 +8,7 @@
 window.NOTES = [
   {
     title: "搜广推 × RSI：Agent驱动推荐系统自进化",
-    titleHtml: "搜广推 × <strong>RSI</strong>：Agent驱动推荐系统<strong>自进化</strong>",
+    titleHtml: "搜广推 × <strong>RSI</strong>：Agent驱动推荐系统自进化",
     file: "recsys-rsi.html",
     createdAt: "2026-12-08 19:14",
     keywords: "RSI 自进化 Self-Evolving Agent 搜广推 推荐系统 SERS RecEvolve A-MLE NOVA EvoRec AgentX Astar ReFuGe Case-Driven Search SR-Agent Harness SGPO AutoML",
