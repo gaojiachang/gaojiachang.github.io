@@ -211,37 +211,42 @@ html[data-theme="dark"] .icon-sun {
 /* Notes list page */
 .notes-stats {
   margin-bottom: 18px;
-  padding: 14px 18px 12px;
   border: 1px solid var(--divider);
   border-radius: 8px;
   background: var(--bg-subtle);
+  overflow: hidden;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease;
 }
 
-.notes-stats-head {
+.notes-stats-toggle {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-bottom: 10px;
+  gap: 12px;
+  padding: 11px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
 }
 
-.notes-stats-metrics {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  min-width: 0;
+.notes-stats-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 7px;
 }
 
-.notes-stat-item {
+.notes-stat-total {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.82rem;
+  gap: 6px;
+  font-size: 0.84rem;
   line-height: 1.2;
   color: var(--text-muted);
 }
@@ -258,21 +263,44 @@ html[data-theme="dark"] .icon-sun {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 0.96rem;
+  font-size: 1.04rem;
   color: var(--text-strong);
 }
 
-.notes-stat-total .notes-stat-value {
-  font-size: 1.08rem;
+.notes-stats-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
 }
 
-.notes-stat-value.is-accent {
+.notes-stats-toggle:hover .notes-stats-cue {
   color: var(--accent);
 }
 
-.notes-stat-sep {
-  color: var(--divider);
-  user-select: none;
+.notes-stats-chevron {
+  width: 14px;
+  height: 14px;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.notes-stats-toggle[aria-expanded="true"] .notes-stats-chevron {
+  transform: rotate(180deg);
+}
+
+.notes-stats-body {
+  padding: 11px 16px 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.notes-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }
 
 .notes-range-tabs {
@@ -443,8 +471,11 @@ html[data-theme="dark"] .notes-chart-tooltip {
 }
 
 @media (max-width: 560px) {
-  .notes-stats {
-    padding: 12px 13px 10px;
+  .notes-stats-toggle {
+    padding: 10px 13px;
+  }
+  .notes-stats-body {
+    padding: 10px 13px 10px;
   }
   .notes-chart-wrap {
     height: 132px;
