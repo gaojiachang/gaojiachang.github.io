@@ -476,17 +476,13 @@
 
     // Fetch live read-only PV for every note without incrementing
     var totalPvEl = document.getElementById("notes-total-pv");
-    var todayPvEl = document.getElementById("notes-today-pv");
-    var countLabelEl = document.getElementById("notes-count-label");
+    var statsToggleBtn = document.getElementById("notes-stats-toggle");
+    var statsBodyEl = document.getElementById("notes-stats-body");
     var chartWrapEl = document.getElementById("notes-chart-wrap");
     var chartSvgEl = document.getElementById("notes-chart-svg");
     var chartStatusEl = document.getElementById("notes-chart-status");
     var chartTooltipEl = document.getElementById("notes-chart-tooltip");
     var rangeBtns = Array.prototype.slice.call(document.querySelectorAll(".notes-range-tabs .range-tab"));
-
-    if (countLabelEl) {
-      countLabelEl.textContent = notes.length + " 篇";
-    }
 
     function updateTotalPvUi() {
       if (!totalPvEl) return;
@@ -499,7 +495,7 @@
           loaded++;
         }
       });
-      var itemEl = totalPvEl.closest ? totalPvEl.closest(".notes-stat-item") : null;
+      var itemEl = totalPvEl.closest ? totalPvEl.closest(".notes-stat-total") : null;
       if (!notes.length) {
         totalPvEl.textContent = "0";
       } else if (loaded > 0) {
@@ -507,13 +503,13 @@
         if (itemEl) {
           itemEl.title =
             loaded === notes.length
-              ? "全部 " + notes.length + " 篇笔记累计浏览量之和：" + formatPv(sum)
-              : "已加载 " + loaded + "/" + notes.length + " 篇笔记累计浏览量：" + formatPv(sum);
+              ? "全部 " + notes.length + " 篇笔记历史累计浏览量之和：" + formatPv(sum) + "（不受时间范围影响）"
+              : "已加载 " + loaded + "/" + notes.length + " 篇笔记历史累计浏览量：" + formatPv(sum);
         }
       } else {
         totalPvEl.textContent = "—";
         if (itemEl) {
-          itemEl.title = isFile ? "本地 file:// 无法请求线上 PV" : "全部笔记累计浏览量之和";
+          itemEl.title = isFile ? "本地 file:// 无法请求线上 PV" : "全部笔记历史累计浏览量之和（不受时间范围影响）";
         }
       }
     }
@@ -583,17 +579,6 @@
           list.push(getBeijingDateStr(-i));
         }
         return list;
-      }
-
-      function updateTodayPvUi() {
-        if (!todayPvEl) return;
-        var todayStr = getBeijingDateStr(0);
-        var val = Object.prototype.hasOwnProperty.call(dailyValues, todayStr) ? dailyValues[todayStr] : null;
-        if (typeof val === "number" && isFinite(val) && val >= 0) {
-          todayPvEl.textContent = val > 0 ? "+" + formatPv(val) : "0";
-        } else {
-          todayPvEl.textContent = "—";
-        }
       }
 
       function formatAxisTick(v) {
@@ -1014,8 +999,6 @@
           }
         });
 
-        updateTodayPvUi();
-
         if (!toFetch.length || isFile) {
           isLoadingDaily = false;
           renderDailyChart();
@@ -1059,8 +1042,7 @@
 
         done.then(function () {
           isLoadingDaily = Object.keys(dailyPending).length > 0;
-          updateTodayPvUi();
-          renderDailyChart();
+          if (!statsBodyEl || !statsBodyEl.hidden) renderDailyChart();
         });
       }
 
@@ -1130,18 +1112,37 @@
 
       if (typeof ResizeObserver === "function") {
         var ro = new ResizeObserver(function () {
-          renderDailyChart();
+          if (statsBodyEl && statsBodyEl.hidden) return;
+          if (chartWrapEl.clientWidth > 0) renderDailyChart();
         });
         ro.observe(chartWrapEl);
       } else {
         var resizeTimer = null;
         window.addEventListener("resize", function () {
+          if (statsBodyEl && statsBodyEl.hidden) return;
           clearTimeout(resizeTimer);
           resizeTimer = setTimeout(renderDailyChart, 120);
         });
       }
 
-      loadDailyRange(activeRange);
+      // Collapsed by default; lazy-load daily buckets only when expanded
+      var isStatsExpanded = false;
+      updateRangeTabsUi();
+
+      if (statsToggleBtn && statsBodyEl) {
+        statsToggleBtn.addEventListener("click", function () {
+          isStatsExpanded = !isStatsExpanded;
+          statsToggleBtn.setAttribute("aria-expanded", isStatsExpanded ? "true" : "false");
+          statsBodyEl.hidden = !isStatsExpanded;
+          if (isStatsExpanded) {
+            loadDailyRange(activeRange);
+          } else {
+            hideTooltip();
+          }
+        });
+      } else {
+        loadDailyRange(activeRange);
+      }
     }
   }
 
