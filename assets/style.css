@@ -231,59 +231,33 @@ html[data-theme="dark"] .icon-sun {
 }
 
 /* Notes list page */
-.notes-stats {
-  margin-bottom: 18px;
-  border: 1px solid var(--divider);
-  border-radius: 8px;
-  background: var(--bg-subtle);
-  overflow: hidden;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.notes-stats-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.82rem;
-  line-height: 1.2;
-  text-align: left;
-  cursor: pointer;
-  user-select: none;
-  transition: color 0.15s ease;
-}
-
-.notes-stats-toggle:hover {
-  color: var(--accent);
-}
-
-.notes-stats-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  border-radius: 7px;
-}
-
 .notes-stat-total {
   margin-right: auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
   font-size: 0.82rem;
   font-weight: 400;
   line-height: 1.2;
   color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease;
 }
 
-.notes-stat-total .pv-icon {
-  opacity: 0.8;
+.notes-stat-total:hover,
+.notes-stat-total[aria-expanded="true"] {
+  color: var(--accent);
+}
+
+.notes-stat-total:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .notes-stat-value {
@@ -297,19 +271,32 @@ html[data-theme="dark"] .icon-sun {
 }
 
 .notes-stats-chevron {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   display: block;
-  transition: transform 0.2s ease;
+  opacity: 0.7;
+  transition: transform 0.2s ease, opacity 0.15s ease;
 }
 
-.notes-stats-toggle[aria-expanded="true"] .notes-stats-chevron {
+.notes-stat-total:hover .notes-stats-chevron,
+.notes-stat-total[aria-expanded="true"] .notes-stats-chevron {
+  opacity: 1;
+}
+
+.notes-stat-total[aria-expanded="true"] .notes-stats-chevron {
   transform: rotate(180deg);
 }
 
 .notes-stats-body {
-  padding: 11px 16px 12px;
-  border-top: 1px solid var(--divider);
+  margin: 12px 0 4px;
+  padding: 10px 16px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .notes-chart-head {
@@ -487,11 +474,8 @@ html[data-theme="dark"] .notes-chart-tooltip {
 }
 
 @media (max-width: 560px) {
-  .notes-stats-toggle {
-    padding: 10px 13px;
-  }
   .notes-stats-body {
-    padding: 10px 13px 10px;
+    padding: 10px 12px 10px;
   }
   .notes-chart-wrap {
     height: 132px;
