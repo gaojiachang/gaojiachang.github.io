@@ -302,8 +302,16 @@ html[data-theme="dark"] .icon-sun {
 .notes-chart-head {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 8px 12px;
   margin-bottom: 8px;
+}
+
+.notes-range-pv {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .notes-range-tabs {

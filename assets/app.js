@@ -478,6 +478,7 @@
     var totalPvEl = document.getElementById("notes-total-pv");
     var statsToggleBtn = document.getElementById("notes-stats-toggle");
     var statsBodyEl = document.getElementById("notes-stats-body");
+    var rangePvEl = document.getElementById("notes-range-pv");
     var chartWrapEl = document.getElementById("notes-chart-wrap");
     var chartSvgEl = document.getElementById("notes-chart-svg");
     var chartStatusEl = document.getElementById("notes-chart-status");
@@ -940,6 +941,11 @@
           }
           chartStatusEl.textContent = statusMsg;
           chartStatusEl.hidden = !statusMsg;
+        }
+
+        if (rangePvEl) {
+          var hasRealData = !isFile && (queryableCount === 0 || fetchedValidCount > 0);
+          rangePvEl.textContent = activeRange + "d PV " + (hasRealData ? formatPv(sumRange) : "—");
         }
 
         chartWrapEl.setAttribute(
