@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>当推荐开始 Reasoning：从 CoT 到隐式推理 | Jiachang Gao</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <script>
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="../assets/katex/katex.min.css" />
+    <link rel="stylesheet" href="../assets/style.css" />
+    <style>
+      .title-em {
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      /* Taxonomy / group cards */
+      .group-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0 22px;
+      }
+
+      .group-card {
+        padding: 14px 16px;
+        border: 1px solid var(--divider);
+        border-top: 3px solid var(--accent);
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      .group-card h4 {
+        margin: 0 0 6px !important;
+        font-size: 0.96rem !important;
+        color: var(--text-strong);
+      }
+
+      .group-card .members {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+
+      .group-card p {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--text);
+      }
+
+      /* Paper header metadata */
+      .paper-fulltitle {
+        margin: 0 0 14px;
+        font-size: 0.9rem;
+        font-style: italic;
+        color: var(--text-muted);
+      }
+
+      .paper-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: center;
+        margin: -6px 0 14px;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+      }
+
+      .meta-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--divider);
+        background: var(--bg-subtle);
+        color: var(--text);
+        font-size: 0.78rem;
+      }
+
+      .meta-pill a {
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      /* Motivation & Insight stacked strips */
+      .motive-box {
+        padding: 12px 16px;
+        margin: 12px 0 18px;
+        border-left: 3px solid var(--accent);
+        background: var(--bg-subtle);
+        border-radius: 0 6px 6px 0;
+        font-size: 0.95rem;
+        line-height: 1.75;
+      }
+
+      .motive-box + .motive-box {
+        margin-top: -8px;
+      }
+
+      .motive-box strong.m-tag {
+        color: var(--accent);
+        margin-right: 4px;
+      }
+
+      .prose .motive-box ol {
+        margin: 4px 0 0;
+        padding-left: 1.35em;
+      }
+
+      .prose .motive-box li {
+        margin: 4px 0;
+        line-height: 1.72;
+      }
+
+      .prose .motive-box li:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Official figure wrapper (white canvas guarantees dark-mode legibility) */
+      .prose figure.paper-fig {
+        margin: 18px 0 22px;
+        padding: 12px 12px 10px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--bg-subtle);
+      }
+
+      .prose figure.paper-fig .fig-canvas {
+        background: #ffffff;
+        border-radius: 5px;
+        padding: 12px;
+        overflow: hidden;
+      }
+
+      .prose figure.paper-fig img {
+        margin: 0 auto;
+        border: 0;
+        border-radius: 2px;
+        width: 100%;
+        height: auto;
+        background: #ffffff;
+      }
+
+      .prose figure.paper-fig.fig-narrow img {
+        max-width: 560px;
+      }
+
+      .prose figure.paper-fig figcaption {
+        margin-top: 9px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .zoom-overlay img {
+        padding: 14px;
+        background: #ffffff;
+      }
+
+      @media (max-width: 720px) {
+        .group-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body class="note-page" data-active="notes" data-root="../">
+    <main class="note-shell page-container">
+      <div>
+        <h1 class="note-title">
+          当推荐开始 <span class="title-em">Reasoning</span>：从 CoT 到隐式推理
+        </h1>
+
+        <article class="prose">
+          <p>
+            传统推荐模型大多是一步前向的“直觉打分”或直接吐出下一个物品 ID，遇到复杂意图、长尾兴趣或对话式需求时，缺少“先想再推”的中间步骤。受大模型推理（Reasoning）与强化学习后训练启发，近期 Google、Netflix、快手等机构陆续把推理引入推荐系统；本文整理 9 篇代表工作，看这一方向如何从显式思维链（CoT）走向 RL 自主推理，再压缩进低延迟的隐式向量空间。
+          </p>
+
+          <h2 id="comparison" data-toc-text="一、横向对比">一、横向对比</h2>
+
+          <h3 id="common-similarities" data-toc-text="共同相同点">（1）九篇论文的共同相同点</h3>
+          <ul>
+            <li>
+              <strong>打破单步直出，用推理换效果</strong>：不再把历史序列一步映射到评分或目标物品，而是额外分配中间计算步（自然语言理由、离散语义 token 或连续隐向量），在决策前先整理用户偏好。
+            </li>
+            <li>
+              <strong>共同瓶颈是缺少“标准推理过程”</strong>：与数学题不同，用户偏好高度主观，线上日志只留下点击、购买或评分结果，并不记录喜欢的原因；各篇都在想办法在缺过程标注时构造、对齐或绕开推理监督。
+            </li>
+            <li>
+              <strong>密集转向 GRPO 类无价值网络 RL</strong>：除早期 CoT 蒸馏和 ReaRec 外，其余 6 篇均引入 GRPO 或其改版，省去昂贵的 Critic 网络，直接拿 NDCG、Recall、评分误差或困惑度等可计算规则信号驱动推理探索。
+            </li>
+            <li>
+              <strong>普遍直面线上延迟约束</strong>：推荐请求难以每次现场生成长段思维链，因此要么通过离在线拆分预生成前缀、蒸馏小模型，要么干脆把思考压缩进几步隐向量循环里。
+            </li>
+          </ul>
+
+          <h3 id="group-similarities" data-toc-text="分组相同点">（2）分组相同点：按推理范式划分为三大流派</h3>
+          <div class="group-grid">
+            <div class="group-card">
+              <h4>流派一 · 显式推理路径</h4>
+              <div class="members">Tsai et al. / REG4Rec / OneRec-Think</div>
+              <p>
+                把中间思考落成可读的自然语言理由或离散语义 token 路径，再基于路径预测评分或物品；可读、可控性强，主要挑战在推理数据噪声与生成延迟。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派二 · RL 驱动自主推理</h4>
+              <div class="members">Rec-R1 / RecZero / Rank-GRPO</div>
+              <p>
+                不再只让小模型死背教师写好的静态模板，而是把检索指标、评分误差或排序位置收益做成规则奖励，靠 RL 闭环优化，突破教师上限并修正归因错位。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派三 · 隐式潜空间推理</h4>
+              <div class="members">ReaRec / LatentR³ / LARES</div>
+              <p>
+                跳过自然语言词表，直接在连续隐向量空间里多步递推或深度循环。既无需 CoT 标注数据，又能用极少步数拉深交互，兼顾线上推理耗时。
+              </p>
+            </div>
+          </div>
+
+          <h2 id="deep-dive" data-toc-text="二、逐篇精读">二、逐篇精读</h2>
+
+          <!-- 1. Leveraging LLM Reasoning -->
+          <h3 id="google-cot" data-toc-text="1. Leveraging LLM Reasoning">1. Leveraging LLM Reasoning</h3>
+          <p class="paper-fulltitle">Leveraging LLM Reasoning Enhances Personalized Recommender Systems</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Google · ACL '24</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2408.00802" target="_blank" rel="noopener">arXiv:2408.00802v1</a></span>
+            <span class="meta-pill">CoT 蒸馏 · Rec-SAVER 评测</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>早期大模型推荐多直接让模型吐出评分，缺少中间偏好推导，在需要细琢磨的高投入决策（如商品打分评论）上表现受限。</li>
+              <li>推荐理由高度主观，不像数学题那样有唯一标准解题步骤，缺乏低成本、不依赖人工的推理质量自动评测手段。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>先让教师大模型带温度采样多条 CoT 理由再去蒸馏小模型，允许“同一个评分对应多种合理理由”，兼顾效果与部署成本。</li>
+              <li>提出 <strong>Rec-SAVER</strong> 自验证评测法：先让模型看答案写事后解析，抹掉剧透词后再闭卷重算评分，能推回原分的才收作参考理由。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/google_cot_ft.svg" alt="Leveraging LLM Reasoning 官方架构图 Figure 3" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Leveraging LLM Reasoning Fig. 3</strong>：教师大模型多路径推理采样、可选过滤与小模型微调蒸馏流程。
+            </figcaption>
+          </figure>
+
+          <p>
+            论文聚焦 1 到 5 分的评分预测任务：把用户历史买过的商品信息、评分和文字评论，连同待预测的新商品属性拼成提示词，要求模型先写推理理由 $\hat{\mathbf{s}}_{u,i}$ 再输出评分 $\hat{\mathbf{r}}_{u,i}$。
+          </p>
+          <p>
+            线上直接拿超大模型跑零样本 CoT 成本太高，Fig. 3 给出从上到下的蒸馏链路：先给教师大模型（如 PaLM 2）设温度 $T \gt 0$，对同一对用户-商品采样 $M$ 组“理由 + 预测分”。中间绿色分支按需拿预测分对照真实标签做过滤，底部再把筛出的理由配对<strong>真实评分标签</strong>（而非模型猜的分）去微调小模型（Flan-T5）。
+          </p>
+          <p>
+            实验表明，因为用户打同一个分往往有多种合理解释，为每条样本采样多条不同路径（如 $M=8$）能明显帮小模型学得更稳；过滤策略则可选不过滤、只留 5 分类完全猜对的，或只留正负倾向（以 3 分为界）一致的理由。
+          </p>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/google_cot_recsaver.svg" alt="Leveraging LLM Reasoning 官方架构图 Figure 4" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Leveraging LLM Reasoning Fig. 4</strong>：Rec-SAVER 自动生成参考理由、自验证过滤与候选理由评测框架。
+            </figcaption>
+          </figure>
+
+          <p>
+            为了评测生成理由到底好不好，Fig. 4 上半框的 <strong>Rec-SAVER</strong> 设计了两步“开卷写解析，闭卷做验算”：第一次调用把真实评分一起喂给 LLM，采样 $N$ 条事后解释 $\hat{\mathbf{g}}_{u,i}^{n}$；接着先剔除含 <code>a rating of</code>、<code>stars</code>、<code>scores</code> 等直接剧透分数的句子。
+          </p>
+          <p>
+            第二次调用只把历史记录、新商品和洗过的解释喂回同一个 LLM，让它闭卷重新打分 $\tilde{\mathbf{r}}_{u,i}^{n}$。只有重新算回来的分数严格等于真实评分（$\tilde{\mathbf{r}}_{u,i}^{n} = \mathbf{r}_{u,i}$），这条解释才会进入已验证参考集 $\hat{\mathcal{G}}$。
+          </p>
+          <p>
+            下半框评测待测模型时，不提供真实评分，只拿它生成的候选理由去和参考集 $\hat{\mathcal{G}}$ 比对。与人工打分对齐后发现，BLEU、ROUGE 等词面指标更贴近忠实度（是否编造事实），而 METEOR、BERTScore 更贴近逻辑连贯度。
+          </p>
+
+          <!-- 2. REG4Rec -->
+          <h3 id="reg4rec" data-toc-text="2. REG4Rec">2. REG4Rec</h3>
+          <p class="paper-fulltitle">REG4Rec: Reasoning-Enhanced Generative Model for Large-Scale Recommendation Systems</p>
+          <div class="paper-meta">
+            <span class="meta-pill">阿里 · ICDE '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2508.15308" target="_blank" rel="noopener">arXiv:2508.15308v4</a></span>
+            <span class="meta-pill">并行语义码本 · 反思剪枝</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>主流生成式推荐（如 TIGER）用残差量化（RQ-VAE）把商品编成固定顺序的语义 token，等价于锁死了单一推理路径，难以匹配不同用户看重品牌、颜色还是价格的多样意图。</li>
+              <li>解码过程缺少步骤级可靠性检查，中间一旦选错一个语义 token，误差会顺着自回归链路继续放大。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>用无序并行的多专家码本（MPQ）替换层级残差码本，每步动态挑置信度最高的维度来走，把单链解码打开成灵活的组合推理空间。</li>
+              <li>训练期用未来多步行为窗口与一致性奖励做 GRPO 对齐，推理期监测每步类目分布漂移并及时剪枝回退；阿里线上广告平台 A/B 测得广告收入提升 5.60%、CTR 提升 1.81%。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/reg4rec_arch.png" alt="REG4Rec 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>REG4Rec Fig. 2</strong>：MPQ 并行量化码本、动态选步（CRSS）与多步偏好对齐（MSRA / PARS），以及推理期反思剪枝（CORP）整体框架。
+            </figcaption>
+          </figure>
+
+          <p>
+            Fig. 2 按阶段拆成四块：左上角灰色 <strong>(a)</strong> 把商品编成无序的并行语义 token；右上角 <strong>(b)</strong> 是训练流程，左半用置信度动态拼出多条推理路径（CRSS），右半引入未来点击窗口（MSRA）并用四类奖励做 GRPO 优化（PARS）；右下角蓝色是 Transformer 编码器-解码器主干；左下角橙色 <strong>(c)</strong> 负责推理时砍掉前后矛盾的路径（CORP）。
+          </p>
+          <p>
+            先看 <strong>(a) 并行量化码本（MPQ）</strong>。商品 $i$ 拼接好的多模态与行为特征 $\mathbf{v}_i$ 不再逐层做残差相减，而是并行送进 $M$ 个自编码器专家 $\{E_r\}_{r=1}^{M}$，各在独立码本里取最近码字 $\mathbf{z}_i^r$（对应颜色、品牌、价格等维度），再经 Router 门控加权求和得 $\mathbf{q}_i = \sum_{r=1}^{M} h^r(\mathbf{v}_i)\mathbf{z}_i^r$ 并重构输入：
+          </p>
+          $$\mathcal{L} = \left\|\mathbf{v}_{i} - \operatorname{decoder}(\mathbf{q}_{i})\right\|_{2}^{2} + \alpha \left\|\bar{W}^{\top}\bar{W} - \mathbf{I}\right\|_{F}^{2}$$
+          <p>
+            第二项对拼接并按列 L2 归一化的投影矩阵 $\bar{W}$ 做正交约束，逼迫不同码本各管一个语义侧面，减少信息重叠。
+          </p>
+          <p>
+            进入 <strong>(b) 左侧的置信度动态选步（CRSS）</strong>。图中四排色块代表 4 个码本，打斜线表示已用过。解码不再死板地按“码本 1 到 4”吐词，而是每步在剩余活跃码本里同时打分，优先输出把握最大的 token——用户认准品牌就先锁品牌，在意颜色就先锁颜色。
+          </p>
+          <p>
+            预训练阶段，右下角的编码器-解码器在预测下一个商品 $M$ 个 token 的同时，外挂了一个类目分类头，每步解码顺带输出类目分布 $\tilde{p}_i$，作为“当前模型推断出的意图快照”供后续一致性校验使用。
+          </p>
+          <p>
+            再看 <strong>(b) 右侧的偏好对齐（PARS）</strong>。后训练采样 $G$ 条推理路径，用 GRPO 联合优化四项奖励：
+          </p>
+          <ul>
+            <li><strong>Step-Hit 与 Category-Hit</strong>：分别统计生成 token 命中目标商品<strong>无序</strong> token 集合的比例，以及各步预测类目与真实类目一致的比例。</li>
+            <li><strong>步骤一致性（Step-Consistency）</strong>：用相邻两步类目分布的 JS 散度约束语义连贯，定义为 $\gamma_{\text{js}} = 1 - \frac{1}{M-1}\sum_{i=1}^{M-1} \operatorname{JS}(\tilde{p}_i \| \tilde{p}_{i+1})$，分布跳变越小得分越高。</li>
+            <li><strong>全局路径奖励（Global Path）</strong>：允许路径里错至多 $d$ 个 token，只要把剩余正确 token 的码字求和后仍能在 Top-$N$ 里召回目标商品就得 1 分，提升局部容错。</li>
+          </ul>
+          <p>
+            考虑到用户单次点击常带偶然噪声，顶部的 <strong>MSRA</strong> 把对齐目标从单一的 $i_{t+1}$ 拓宽到未来 $h$ 步窗口 $\{i_{t+1}, \dots, i_{t+h}\}$，按时间衰减权重 $w^{j-1}$（$w \in (0,1)$）做归一化平均：
+          </p>
+          $$\gamma_{\text{step}}^{\text{msra}} = \frac{\sum_{j=1}^{h} w^{j-1}\gamma_{\text{step}}^{(j)}}{\sum_{j=1}^{h} w^{j-1}}$$
+          <p>
+            类目命中与全局路径奖励也采用相同的衰减窗口聚合，最后与 $\gamma_{\text{js}}$ 相加作为总奖励去算 GRPO 的组内优势。
+          </p>
+          <p>
+            最后看 <strong>(c) 推理期反思剪枝（CORP）</strong>。线上束搜索每隔 $s$ 步就测一次类目分布变化：若 $\operatorname{JS}(\tilde{p}_i \| \tilde{p}_{i+s})$ 超过阈值，说明路径中途画风突变（如图中下方从高跟鞋跳到扳手），立即剪掉该分支并回退重生成，只保留像上方毛线帽与手套那样语义一致的路径。
+          </p>
+
+          <!-- 3. OneRec-Think -->
+          <h3 id="onerec-think" data-toc-text="3. OneRec-Think">3. OneRec-Think</h3>
+          <p class="paper-fulltitle">OneRec-Think: In-Text Reasoning for Generative Recommendation</p>
+          <div class="paper-meta">
+            <span class="meta-pill">快手 · ACL '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2510.11639" target="_blank" rel="noopener">arXiv:2510.11639v2</a></span>
+            <span class="meta-pill">图文交错思考 · Think-Ahead</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>OneRec 等端到端生成式推荐虽然打通了召回与排序漏斗，但仍直接吐出物品 token，缺少可读、可控的显式推理和对话交互能力。</li>
+              <li>真实短视频流水又长又杂，直接写 CoT 容易抓错重点；而且用户下一步看什么存在多个合理答案，用严格 0/1 命中做 RL 奖励过于稀疏。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>把离散物品 token 扩进 LLM 词表，经“语义对齐 → 去噪剪枝激活推理 → Rollout-Beam 强化学习”三阶段训练，让模型在 <code>&lt;think&gt;</code> 内用文字与物品 token 交错推理。</li>
+              <li>上线时采用 <strong>Think-Ahead</strong> 离在线拆分架构，离线预生成思考链与前几位粗粒度 token，在线低延迟补全末位 token；快手 A/B 带来 APP 停留时长 +0.159%。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/onerec_think_arch.png" alt="OneRec-Think 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>OneRec-Think Fig. 2</strong>：上方为文本与物品 token 交错推理主流程，下方为语义对齐、推理激活与推理增强三阶段训练。
+            </figcaption>
+          </figure>
+
+          <p>
+            Fig. 2 上半条展示了推理形态：短视频先经 Tokenizer 编码成紫色虚线框的离散物品 token（itemic tokens，如 <code>&lt;item_a_1&gt;&lt;item_b_1&gt;&lt;item_c_1&gt;</code>），与灰色框的自然语言提示混排送入 OneRec-Think。模型先输出 <code>&lt;think&gt;</code>，用文字夹杂物品 token 写完思考，最后再解码出目标视频的语义 token。
+          </p>
+          <p>
+            底部的 <strong>(a) Stage 1 · 物品语义对齐</strong> 负责让 LLM 读懂新扩进词表的物品 token，统一用 Next-Token Prediction 训练四类任务：图文交错的用户画像描述、序列下一个物品预测、由物品 token 反写详细文本的描述生成，以及通用语料预训练。训练分两步走，先冻结大模型只热身新 token 向量，再放开全参数联调。
+          </p>
+          <p>
+            <strong>(b) Stage 2 · 推理激活</strong> 用来抗工业序列噪声，思路是“先看重点写范文，再回原序列练本事”。先拿目标视频从长历史里检索出最相关的 Top-$k$ 条行为，提示已对齐的模型看着精简历史和答案生成理由 $\bm{\tau}$；微调时再把<strong>完整含噪历史</strong>塞回去，同时监督模型生成 $\bm{\tau}$ 与目标物品 token，逼它自己从杂乱流水里拎出主线。
+          </p>
+          <p>
+            <strong>(c) Stage 3 · 推理增强</strong> 解决推荐场景下 RL 奖励几乎全 0 的问题。如果每条推理轨迹只解码 1 个视频、全中才得分，GRPO 组内很难拉开差距。如图右下所示，模型在每条采样推理 $\bm{\tau}$ 后执行宽度为 $K$ 的束搜索得到候选集 $\mathcal{B}$，取其中逐层命中目标 token 最多的一条打分：
+          </p>
+          $$\begin{aligned}
+          \mathcal{B} &= \operatorname{BeamSearch}\!\left(P(\bm{s}_{v_{n+1}} \mid \bm{H}, \bm{\tau}; \theta),\, K\right) \\[6pt]
+          \mathcal{R}_{\text{Rollout-Beam}} &= \max_{\hat{\bm{s}}_{v_{n+1}} \in \mathcal{B}} \sum_{l=1}^{L} \mathbb{I}\!\left(\hat{s}_{v_{n+1}}^{l} = s_{v_{n+1}}^{l}\right)
+          \end{aligned}$$
+          <p>
+            上式第一行展开多个合理候选，贴合用户偏好的“一因多果”；第二行按语义 token 的逐位重合度给台阶分，既把反馈变稠密，也让训练评估方式和线上束搜索解码保持一致，随后送入 GRPO 优化策略。
+          </p>
+          <p>
+            落到线上服务时，直接现场吐长段文本会爆延迟。论文采用 <strong>Think-Ahead</strong> 两段式部署：由完整的 OneRec-Think 在<strong>离线</strong>提前算好推理文本和目标视频的前几层 token（如前两位，锁定宽泛意图）；等用户实时刷流时，在线实时更新的 OneRec 直接以它们为受限前缀，快速补齐最后一位 token。
+          </p>
+
+          <!-- 4. Rec-R1 -->
+          <h3 id="rec-r1" data-toc-text="4. Rec-R1">4. Rec-R1</h3>
+          <p class="paper-fulltitle">Rec-R1: Bridging Generative Large Language Models and User-Centric Recommendation Systems via Reinforcement Learning</p>
+          <div class="paper-meta">
+            <span class="meta-pill">UIUC · TMLR '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2503.24289" target="_blank" rel="noopener">arXiv:2503.24289v4</a></span>
+            <span class="meta-pill">黑盒闭环 RL · 指标即奖励</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>用 LLM 给推荐系统做改写或增强时，直接 Prompting 冻结参数，无法根据业务效果自我改进。</li>
+              <li>用 GPT-4o 合成数据做 SFT 不仅 API 成本高，最大似然模仿还把学生上限死锁在教师分布上——而教师本身并未针对下游检索器优化。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            把 LLM 与冻结的黑盒推荐系统连成闭环 RL，无需教师蒸馏数据、也不改下游模型结构，直接拿真实检索/排序指标做规则奖励跑 GRPO。在 ESCI 搜索上，3B 模型配最基础的 BM25 就把 NDCG@100 最高拉升 21.45 点，同时避免 SFT 导致的通用指令遵循能力掉点（IFEval 差距超 27 分）。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/rec_r1_arch.png" alt="Rec-R1 官方架构图 Figure 3" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Rec-R1 Fig. 3</strong>：Prompting、基于闭源模型蒸馏的 SFT 与 Rec-R1 闭环强化学习三种范式对比。
+            </figcaption>
+          </figure>
+
+          <p>
+            Fig. 3 从左到右直接对比了三条路线。<strong>(a) Prompting</strong> 冻住蓝色大模型，单向吐文本给右侧推荐系统，全程不训练；<strong>(b) SFT</strong> 虽能微调大模型，但数据来自上方闭源教师，中间标着“没有来自 RecSys 的反馈”；<strong>(c) Rec-R1</strong> 去掉教师，把右侧推荐系统的指标沿上方箭头回传成 <code>Reward Signal</code>，通过 RL 闭环更新大模型。
+          </p>
+          <p>
+            相比 SFT 只最小化与静态教师策略的 KL 散度，Rec-R1 直接对齐最终业务目标：记推荐输入（搜索词、用户历史或候选列表）为 $s$，LLM 生成文本为 $a$，下游黑盒系统给出的指标评分为 $f(a \mid s)$，直接优化期望收益：
+          </p>
+          $$\max_{\theta}\; \mathbb{E}_{s \sim p(s),\, a \sim \pi_{\theta}(a \mid s)}\!\left[f(a \mid s)\right]$$
+          <p>
+            策略更新采用 <strong>GRPO</strong>，引导模型先在 <code>&lt;think&gt;</code> 内分析意图，再在 <code>&lt;answer&gt;</code> 里输出结构化 JSON。奖励直接由可计算的业务指标（如 NDCG、Recall）加格式约束组成，不另训奖励模型，既省显存也降低钻奖励空子的风险。
+          </p>
+          <p>
+            因为不读取下游模型的梯度或内部参数，Rec-R1 像外挂插件一样适配三类典型任务：
+          </p>
+          <ul>
+            <li><strong>商品搜索（Query Rewriting）</strong>：把口语化或简短搜词改写成更易召回的布尔查询式，送进 BM25 或稠密检索器 BLAIR，直接拿 NDCG@100 当奖励。</li>
+            <li><strong>序列推荐</strong>：读入用户历史购买记录，生成描述“下一件可能买什么”的属性与场景文本，交给下游检索器查库并回传命中指标。</li>
+            <li><strong>商品重排（Re-ranking）</strong>：输入查询词与初排候选商品列表，由 LLM 推理后直接给出重排顺序，按重排列表的 NDCG 结算奖励。</li>
+          </ul>
+
+          <!-- 5. RecZero -->
+          <h3 id="reczero" data-toc-text="5. RecZero">5. RecZero</h3>
+          <p class="paper-fulltitle">Think before Recommendation: Autonomous Reasoning-enhanced Recommender</p>
+          <div class="paper-meta">
+            <span class="meta-pill">阿里 &amp; NUS · NeurIPS '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2510.23077" target="_blank" rel="noopener">arXiv:2510.23077v1</a></span>
+            <span class="meta-pill">结构化模板 · 纯 RL 推演</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            面向评分预测的推理推荐多走“教师造数据 → 训多个学生模型分别提取画像、写理由、打分”的蒸馏路线，不仅阶段割裂、成本高昂，通用教师还缺乏推荐领域知识，学生也容易只学到表面话术而泛化受限。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            <ol>
+              <li>参照 DeepSeek-R1-Zero / R1，提出纯 RL 单模型 <strong>RecZero</strong> 与“少量冷启动 SFT + RL”混合版 <strong>RecOne</strong>，用四个固定 XML 标签把分析与打分耦合在一次输出里联合优化。</li>
+              <li>用连续绝对误差替代 0/1 精确命中奖励，促使模型自然学会直接输出小数评分；在 Amazon-Music 上，RecZero 仅用最强 SFT 基线 12% 的标注就把 MAE 降低 21.5%。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/reczero_arch.png" alt="RecZero 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>RecZero Fig. 2</strong>：上方为单模型纯 RL 框架 RecZero 的四步结构化思考闭环，下方为带教师纠偏冷启动数据的混合框架 RecOne。
+            </figcaption>
+          </figure>
+
+          <p>
+            Fig. 2 分成三块：左侧灰色栏把用户画像/历史/评论、商品元数据/评论与指令拼成输入 $x$；上方虚线框是<strong>纯 RL 的 RecZero</strong>，不要任何教师，让单个 LLM 按四步模板采样输出，吃规则奖励更新自身；下方虚线框是<strong>混合版 RecOne</strong>，先借冻结的教师大模型造少量推理轨迹做 SFT 热身，再接进右下角的 RecZero 流程继续做 RL。
+          </p>
+          <p>
+            上方 <strong>RecZero</strong> 的第一个抓手是结构化模板：强制模型在一轮生成里依次填完四个标签——先在 <code>&lt;analyze user&gt;</code> 里归纳用户好恶，再在 <code>&lt;analyze item&gt;</code> 里提炼商品卖点与槽点（如图中洗发水“草本清爽但偏干”），接着在 <code>&lt;match&gt;</code> 里评估两者是否合拍，最后在 <code>&lt;rate&gt;</code> 里打分。四步串成一体后，末端评分奖励能同步校准前面的偏好提炼。
+          </p>
+          <p>
+            第二个抓手是连续的规则奖励。总奖励等于格式奖励 $R_{\text{format}}$（四个标签合规且无乱码得 $+0.5$，否则 $-0.5$）加上基于误差距离的答案奖励 $R_{\text{answer}}$：
+          </p>
+          $$R_{\text{answer}} = 1 - \frac{|y - \hat{y}|}{\text{max\_error}}$$
+          <p>
+            在 1 到 5 分制下 $\text{max\_error} = 4$。相比“猜中整数才给分”的二元奖励会逼模型激进押注整数，连续误差让 LLM 不用再做额外的 logit 加权换算，自己就会直接输出小数评分来拿更高回报；随后按同组 $G$ 条轨迹的奖励跑标准 GRPO 更新。
+          </p>
+          <p>
+            下方 <strong>RecOne</strong> 用来加速冷启动。纯 RL 的 RecZero 在前 20 步往往先忙着凑格式分，评分误差甚至会短暂上升。RecOne 于是抽一小批样本让冻结的教师模型（如 DeepSeek-R1）先猜：猜中真实评分（绿色对勾）就直接收录轨迹 $\hat{r}$；猜错了（红色叉号）就把真实标签 $y$ 一并喂回教师，让它反推一条能重新命中 $y$ 的纠偏轨迹 $\hat{r}^{\text{rat}}$：
+          </p>
+          $$\begin{aligned}
+          D_{\text{align}} &= \{(x,\, \hat{r} \oplus y) \mid \hat{y} = y\} \\[6pt]
+          D_{\text{misalign}} &= \{(x,\, \hat{r}^{\text{rat}} \oplus y) \mid \hat{y} \neq y \land \hat{y}^{\text{rat}} = y\}
+          \end{aligned}$$
+          <p>
+            把两份数据合并做一轮冷启动 SFT，让学生起步就懂格式和基本推荐逻辑，再进入 RecZero 的 GRPO 强化训练，收敛速度与最终误差均明显优于纯 RL 或纯 SFT。
+          </p>
+
+          <!-- 6. Rank-GRPO -->
+          <h3 id="rank-grpo" data-toc-text="6. Rank-GRPO">6. Rank-GRPO</h3>
+          <p class="paper-fulltitle">Rank-GRPO: Training LLM-based Conversational Recommender Systems with Reinforcement Learning</p>
+          <div class="paper-meta">
+            <span class="meta-pill">Netflix &amp; UVA · ICLR '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2510.20150" target="_blank" rel="noopener">arXiv:2510.20150v5</a></span>
+            <span class="meta-pill">排序粒度 RL · 因果归因</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>让 0.5B–3B 小尺寸 LLM 做对话式推荐、直接生成电影列表时，常编造平台片库外的“幻觉片”、格式不合规，且列表越往后推荐质量掉得越厉害。</li>
+              <li>把标准 GRPO 直接套在排序列表上存在错位：整榜总分平摊给每个 token，导致后排烂片白蹭前排好片的功劳；而一个电影名含多个 token，按 token 算权重太碎、按整串序列算又太粗。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            提出两阶段框架 <strong>ConvRec-R1</strong>：Stage 1 用 <strong>Remap–Reflect–Adjust</strong> 把教师列表校准回平台片库并去热门偏置做 SFT 热身（库内率迅速超 99%）；Stage 2 提出 <strong>Rank-GRPO</strong>，把回报、优势和重要性比率全部统一到“单个排序坑位（rank）”粒度，切掉前排向后排的非因果归因。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/rank_grpo_fig3.png" alt="Rank-GRPO 官方训练动态图 Figure 3" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Rank-GRPO Fig. 3</strong>：Reddit-v2 离线策略（off-policy）训练动态——左、中为两种坑位回报在各排名的奖励变化，右为验证集 NDCG 与 GRPO / GSPO 对比（原论文无架构示意图）。
+            </figcaption>
+          </figure>
+
+          <p>
+            Stage 1 先解决热身数据问题。GPT-4o 直接对着电影对话给出的列表常含库外片且偏爱热门片，作者用三步 <strong>Remap–Reflect–Adjust</strong> 做离线清洗：<strong>Remap</strong> 按语义相似度把教师推荐映射回目标片库 $\mathcal{C}$ 得分；<strong>Reflect</strong> 再让教师当裁判，结合对话语境给高分候选打分重排；<strong>Adjust</strong> 对照训练集真实曝光学一组线性校正系数，压掉残余热门偏置，取 Top-$N$ 做 SFT 先把库内率和“片名 + 年份”格式稳住。
+          </p>
+          <p>
+            Stage 2 的核心 <strong>Rank-GRPO</strong> 把优化动作单位重新定义为<strong>第 $k$ 个坑位的整部电影 $y_i^{(k)}$</strong>。由于不同电影名的 token 长度不一，作者对第 $k$ 部电影内所有 token 的生成概率取<strong>几何平均</strong>作为该坑位的有效概率 $\bar{\pi}_\theta$，据此计算坑位级重要性比率 $w_{i,k}(\theta)$，并在同组 $G$ 条列表的<strong>同一排名 $k$</strong> 内做标准化得到优势 $\hat{A}_{i,k}$：
+          </p>
+          $$\begin{aligned}
+          \bar{\pi}_{\theta}(y_{i}^{(k)} \mid x) &= \exp\!\left(\frac{1}{|y_{i}^{(k)}|}\sum_{t=1}^{|y_{i}^{(k)}|}\log \pi_{\theta}(y_{i,k,t} \mid x, y_{i,k, \lt t})\right) \\[6pt]
+          w_{i,k}(\theta) &= \frac{\bar{\pi}_{\theta}(y_{i}^{(k)} \mid x)}{\bar{\pi}_{\theta_{\text{old}}}(y_{i}^{(k)} \mid x)} \\[6pt]
+          \hat{A}_{i,k} &= \frac{r(x, y_{i}^{(k)}) - \operatorname{mean}_{i'}[r(x, y_{i'}^{(k)})]}{\operatorname{std}_{i'}[r(x, y_{i'}^{(k)})]}
+          \end{aligned}$$
+          <p>
+            在奖励设计上，因为模型从第 1 名往第 $N$ 名生成，第 $k$ 名根本影响不了前 $k-1$ 名，Rank-GRPO 直接掩码掉 $\text{DCG}@N$ 里的前 $k-1$ 项非因果部分，提出对数衰减与指数衰减两种坑位回报：
+          </p>
+          $$\begin{aligned}
+          r_{\log}(x, y_{i}^{(k)}) &= \sum_{j=k}^{N} \frac{\text{rel}_{j}}{\log_{2}(j+1)} \\[6pt]
+          r_{\exp_{\Gamma}}(x, y_{i}^{(k)}) &= \sum_{j=k}^{N} \frac{\text{rel}_{j}}{\Gamma^{\,j-k}}
+          \end{aligned}$$
+          <p>
+            其中重复出现、不相关或库外电影的相关度 $\text{rel}_j$ 均记为 0，提前结束或超出 $N$ 条还会额外扣分。当折扣因子 $\Gamma \to \infty$ 时（记作 $\exp_{\infty}$），第 $k$ 位只对当前自己那部电影是否命中负责，信号最干净稳定。
+          </p>
+          <p>
+            回头看 <strong>Fig. 3</strong> 的 off-policy 训练曲线（上排 Qwen2.5-0.5B，下排 Llama3.2-3B）：最右两张验证集曲线里，两种 Rank-GRPO（深色线）在 <code>NDCG@5</code> 和 <code>NDCG@20</code> 上都稳压标准 GRPO 与序列级 GSPO，且列表越长优势越明显。
+          </p>
+          <p>
+            中间两张 $\exp_{\infty}$ 的分坑位奖励曲线还出现了一个有趣现象：后排坑位（深色的 rank 15、20）奖励<strong>先升后降</strong>，而前排（浅色的 rank 1、2、5）持续走高——说明模型在 RL 中自发学出了类似“先召回、再重排”的行为，先把好片放进列表，再逐步挪到前排。
+          </p>
+
+          <!-- 7. ReaRec -->
+          <h3 id="rearec" data-toc-text="7. ReaRec">7. ReaRec</h3>
+          <p class="paper-fulltitle">Think Before Recommend: Unleashing the Latent Reasoning Power for Sequential Recommendation</p>
+          <div class="paper-meta">
+            <span class="meta-pill">人大 &amp; 阿里 · TKDE '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2503.22675" target="_blank" rel="noopener">arXiv:2503.22675v3</a></span>
+            <span class="meta-pill">隐状态自回归 · 推理时计算</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            传统序列推荐（如 SASRec）拿到历史行为后只做一次前向、取最后位置的隐状态就去匹配物品，计算深度固定，对交互稀疏的用户和长尾商品建模不足；而如果硬套文本 CoT，纯 ID 序列既没有现成推理文本可监督，也扛不住逐字生成的线上延迟。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            率先把推理时计算（inference-time scaling）引入普通序列推荐：把编码器末尾输出的隐向量自回归地喂回输入端多算 $K$ 步，用专属位置向量区分“读历史”与“做思考”，再配 <strong>ERL</strong> / <strong>PRL</strong> 两种轻量训练策略防止多步思考退化成重复抄写（仅增 3.51% 推理延迟即获 7.49% 平均指标提升）。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/rearec_arch.png" alt="ReaRec 官方架构图 Figure 3" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>ReaRec Fig. 3</strong>：左上为隐状态自回归反馈主干，右上为集成推理学习（ERL），下方为渐进推理学习（PRL）与噪声对比学习（RCL）。
+            </figcaption>
+          </figure>
+
+          <p>
+            Fig. 3 分为三大区域：左上角是架构无关的主干 <strong>ReaRec Framework</strong>，把一次前向拉长成 $K$ 步隐式循环；右上角是第一种训练策略 <strong>ERL</strong>，把每步思考状态做均值集成并用 KL 散度拉出差异；下半部分是第二种策略 <strong>PRL</strong>，右侧逐层降温让预测分布越来越尖锐，左侧加高斯噪声做对比学习防误差滚雪球。
+          </p>
+          <p>
+            先看左上角主干。前 $n$ 个位置照常输入黄色物品向量与紫色普通位置向量；跑完后不直接预测，而是把顶层吐出的绿色隐状态 $\mathbf{h}_{n+i-1}^{L}$ 绕回输入端再算 $K$ 步。为了不让模型把“思考状态”当成“真实历史物品”，每步回喂都加上一个独立的橙色<strong>推理位置向量（RPE）</strong> $\mathbf{p}_{i}^{R}$：
+          </p>
+          $$\mathbf{h}_{n+i}^{0} = \mathbf{h}_{n+i-1}^{L} + \mathbf{p}_{i}^{R}$$
+          <p>
+            整套改动只多了 $K$ 个可学习向量，参数开销几乎为零；线上推理时借助 <strong>KV Cache</strong> 缓存好历史物品的键值对，只需对追加的 $K$ 步（如 $K=2$）做轻量增量计算。
+          </p>
+          <p>
+            由于中间步骤没有真实标签，直接只监督最后一步很容易让模型偷懒“把同一步向量连抄 $K$ 遍”。右上角 <strong>ERL（集成推理学习）</strong> 把所有绿色思考状态 $\mathbf{r}_0, \dots, \mathbf{r}_K$ 视为用户的多视角表示，做均值池化后算推荐损失 $\mathcal{L}_{\text{Rec}}$，同时最大化任意两步预测分布的 KL 散度，逼迫每步挖出不同维度的兴趣：
+          </p>
+          $$\mathcal{L}_{\text{ERL}} = \mathcal{L}_{\text{Rec}} - \lambda \sum_{i=0}^{K-1}\sum_{j=i+1}^{K} \operatorname{KL}\!\left(\hat{y}^{(i)} \,\|\, \hat{y}^{(j)}\right)$$
+          <p>
+            下半部分的 <strong>PRL（渐进推理学习）</strong> 则走“先宽后窄”的课程思路。看最右侧温度条：第 $k$ 步采用随步数指数下降的温度 $\tau_k$（衰减底数 $\alpha \gt 1$），并<strong>对每一步单独算交叉熵推荐损失</strong>：
+          </p>
+          $$\begin{aligned}
+          \tau_{k} &= \tau \cdot \alpha^{K-k} \\[6pt]
+          \hat{y}^{(k)} &= \operatorname{softmax}\!\left(\mathbf{r}_{k} \cdot \mathbf{E}^{\top} / \tau_{k}\right)
+          \end{aligned}$$
+          <p>
+            前期温度高，预测分布（绿色曲线）平缓，方便广撒网探索兴趣；越往后温度越低，分布越聚焦并逐步贴近真实的红色分布，推理时直接取最后一步 $\mathbf{r}_K$ 即可。
+          </p>
+          <p>
+            为防前一步想偏把后面全带沟里，左下角 <strong>RCL（推理感知对比学习）</strong> 往回喂的推理向量里注入随机高斯噪声 $\tilde{\mathbf{h}}_{n+i}^{0} = \mathbf{h}_{n+i}^{0} + \bm{\epsilon}$（图底带竖纹的胶囊）来模拟累积误差，再用 InfoNCE 把加噪后的各步输出 $\tilde{\mathbf{r}}_k$ 与同序列干净的 $\mathbf{r}_k^{+}$ 拉近，让模型在潜空间里练出抗偏纠错能力。
+          </p>
+
+          <!-- 8. LatentR3 -->
+          <h3 id="latentr3" data-toc-text="8. LatentR³">8. LatentR³</h3>
+          <p class="paper-fulltitle">Reinforced Latent Reasoning for LLM-based Recommendation</p>
+          <div class="paper-meta">
+            <span class="meta-pill">NUS &amp; 中科大 · ICLR '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2505.19092" target="_blank" rel="noopener">arXiv:2505.19092v2</a></span>
+            <span class="meta-pill">LatentRATT · 连续空间 RL</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            在 LLM 推荐里，显式 CoT 既受限于高昂的生成延迟，又很难收集到高质量标注数据；而通用领域现有的隐式推理方法仍需要先拿显式 CoT 文本做蒸馏，同样没有摆脱标注依赖。
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            实现训练与推理双阶段<strong>完全零 CoT 数据</strong>的 LLM 隐式推理：只在顶层外挂一层轻量注意力 <strong>LatentRATT</strong> 生成高密度的连续思考 token（甚至 $N=1$ 步就见效）；先做 SFT 热身防塌缩，再用面向连续空间改造的 <strong>LR-GRPO</strong> 做纯 RL 探索。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/latentr3_arch.svg" alt="LatentR3 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>LatentR³ Fig. 1</strong>：左侧为外挂 LatentRATT 的连续思考 token 生成结构，右侧为 SFT 热身与 LR-GRPO 两阶段训练策略。
+            </figcaption>
+          </figure>
+
+          <p>
+            Fig. 1 左右分栏：左侧画出推理结构，在 LLM 顶层加了一层专门的注意力模块 <strong>LatentRATT</strong>，自回归产出绿色连续思考向量 $r_1, r_2, r_3$ 并回填到底部输入端；右侧是两阶段训练——上方 <code>Stage 1</code> 联调 LLM 与 LatentRATT 做热身，下方 <code>Stage 2</code> 冻住蓝色 LLM 主干、只训 LatentRATT，用 <strong>LR-GRPO</strong> 做强化学习。
+          </p>
+          <p>
+            如果像普通做法那样把 LLM 末层隐状态直接塞回输入层，输出分布和词嵌入空间往往对不上号。因此左侧新增 <code>LatentRATT</code> 作为专职“思考生成器兼空间对齐层”，每次读入当前所有末层隐状态并取最后一个位置作为第 $i$ 个思考向量 $r_i \in \mathbb{R}^{d}$：
+          </p>
+          $$\begin{aligned}
+          \bm{H}_{i-1} &= \operatorname{LLM}^{-1}(x, r_{1}, \dots, r_{i-1}) \\[6pt]
+          r_{i} &= \operatorname{LatentRATT}(\bm{H}_{i-1})[-1]
+          \end{aligned}$$
+          <p>
+            生成 $N$ 个思考向量拼成 $r = [r_1, \dots, r_N]$ 后，连同原始提示词 $x$ 一起送回 LLM 预测下一个物品的文本标题。
+          </p>
+          <p>
+            因为没有任何中间过程监督，直接在高维连续空间从零跑 RL 极易发散。所以右侧 <strong>Stage 1</strong> 先放开 LLM 和 LatentRATT 全部参数，只用目标物品标题 $y$ 算标准下一词预测损失 $L_{\text{warm}}$，把隐式思考初始化到靠谱区域。
+          </p>
+          <p>
+            进入 <strong>Stage 2（LR-GRPO）</strong> 后，作者对照图右下从左到右的三个环节，把面向离散文本的 GRPO 改造成连续空间版本。第一步是<strong>高斯加噪采样</strong>：保留原始输出作为 $r^{1} = r$，其余 $K-1$ 个样本通过重参数化叠加高斯噪声 $r^{k} = r + \epsilon$（$\epsilon \sim \mathcal{N}(0, \sigma^{2})$）来探索周边思考方向。
+          </p>
+          <p>
+            第二步是<strong>困惑度代理奖励（PPL Reward）</strong>。原版 GRPO 必须为每条思考自回归解码完整个答案才能判对错，训练极慢；这里把 <code>Prompt + 思考向量 + 真实标题</code> 拼起来一次前向，直接取真实答案困惑度的相反数作为连续奖励：
+          </p>
+          $$s^{k} = -\exp\!\left(-\frac{1}{|y|}\sum_{i=1}^{|y|}\log \pi_{\theta}(y_{i} \mid x, r^{k}, y_{ \lt i})\right)$$
+          <p>
+            第三步是<strong>Batch 级相对优势</strong>。连续 PPL 奖励下，如果某条样本特别难、组内 $K$ 条思考全都很差，减组内均值仍会把“矮子里拔将军”的那条抬成正优势。因此作者改拿<strong>整个 batch 内所有组未加噪样本 $s^{1}$ 的均值 $\bar{s}_{\text{batch}}$</strong> 作基线：
+          </p>
+          $$A^{k} = \frac{s^{k} - \bar{s}_{\text{batch}}}{\left\|\mathbf{S}_{\text{batch}} - \bar{s}_{\text{batch}}\right\|}$$
+          <p>
+            最后更新策略时冻结 LLM（图中蓝色雪花）、只更新极轻量的 <code>LatentRATT</code>，既大幅省下训练开销，也让原 GRPO 里的 KL 正则项在实现中自然归零。
+          </p>
+
+          <!-- 9. LARES -->
+          <h3 id="lares" data-toc-text="9. LARES">9. LARES</h3>
+          <p class="paper-fulltitle">LARES: Latent Reasoning for Sequential Recommendation</p>
+          <div class="paper-meta">
+            <span class="meta-pill">人大 &amp; 美团 · arXiv '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2505.16865" target="_blank" rel="noopener">arXiv:2505.16865v2</a></span>
+            <span class="meta-pill">深度循环推理 · SPT + RPT</span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>纯 ID 序列推荐由于交互数据稀疏，靠单纯堆大参数量很难复现大模型的 Scaling 收益。</li>
+              <li>以 ReaRec 为代表的自回归隐式推理每多算一步只在末尾追加并更新 <strong>1 个</strong>新位置，对整条历史序列的算力利用仍不够充分。</li>
+            </ol>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Insight：</strong>
+            借鉴深度循环 Transformer 思路，让同一个参数共享的 <code>core-block</code> 反复迭代刷新<strong>整条输入序列的所有 token</strong>，零参数增幅地提高单参数计算密度并支持任意推理深度；再用“双对齐自监督预训练（SPT）+ 排序指标强化后训练（RPT）”两阶段激发潜空间探索。
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/recsys-reasoning/lares_arch.png" alt="LARES 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>LARES Fig. 1</strong>：上半为深度循环主干（pre-block $\mathcal{A}$ 与循环 core-block $\mathcal{C}$）及双对齐预训练（SPT），下半为基于排序指标的强化后训练（RPT）。
+            </figcaption>
+          </figure>
+
+          <p>
+            Fig. 1 上下两栏分别对应两个训练阶段。上半栏 <strong>(1) SPT</strong> 画出深度循环结构：历史序列 $S_u$ 先过一次蓝色 <code>pre-block</code> $\mathcal{A}$，再反复穿过青色共享 <code>core-block</code> $\mathcal{C}$（顶部长弧线把 $\mathcal{A}$ 的输出作为残差送进每一轮），同时用 $\mathcal{L}_{\text{TLA}}$ 和 $\mathcal{L}_{\text{SLA}}$ 约束思考轨迹；下半栏 <strong>(2) RPT</strong> 让策略模型采样 $G$ 条轨迹，按全库排序指标打分并走 GRPO 更新。
+          </p>
+          <p>
+            先看上半栏的<strong>深度循环推理</strong>。序列的物品向量与位置向量之和先经 $\mathcal{A}$ 映射到初始潜表示 $\bm{H}$；再以随机高斯矩阵 $\bm{T}_{0} \sim \mathcal{N}(0, \sigma_{1}^{2}\bm{I})$ 为起点，每轮把上一轮的<strong>全序列</strong>思考矩阵 $\bm{T}_{i-1}$ 与原始 $\bm{H}$ 融合并做 LayerNorm 后送入共享的 $\mathcal{C}$ 迭代 $k$ 次：
+          </p>
+          $$\begin{aligned}
+          \bm{H} &= \mathcal{A}(\bm{E}_{u} + \bm{E}_{p}) \\[6pt]
+          \bm{T}_{i} &= \mathcal{C}\!\left(\operatorname{LN}\!\left(f(\bm{T}_{i-1}, \bm{H})\right)\right), \quad i \in \{1, \dots, k\}
+          \end{aligned}$$
+          <p>
+            每步重新注入 $\bm{H}$ 相当于残差锚点，避免循环变深后遗忘原始历史或梯度消失。为了让模型推理时能灵活伸缩步数，训练期每批的迭代深度 $k$ 从带长尾的对数正态-泊松分布随机采样（上限截断至 $3\bar{k}$），测试时统一跑 $\bar{k}+1$ 步，取末尾位置 $\bm{p} = \bm{T}_{k}[-1]$ 匹配物品表。
+          </p>
+          <p>
+            为弥补隐式循环缺少中间监督的问题，<strong>SPT 阶段</strong>在推荐交叉熵 $\mathcal{L}_{\text{Rec}}$ 之外加了两个 InfoNCE 对比对齐目标：
+          </p>
+          <ul>
+            <li><strong>轨迹级对齐（TLA）</strong>：拿目标物品相同的两条序列（或同一序列经不同随机初始化与 dropout 的两次前向）跑<strong>相同步数</strong> $k$，拉近它们的最终输出 $\bm{p}$ 与 $\hat{\bm{p}}$。作者特意保持步数一致，避免强行拉短链对齐长链反而导致思考退化。</li>
+            <li><strong>步骤级对齐（SLA）</strong>：如图上半栏底部的虚线双箭头所示，从 $\{1, \dots, k-1\}$ 中均匀随机抽一步 $\bm{t}_b$，与最终步 $\bm{t}_k$ 对齐，约束中间思考方向不中途跑飞。</li>
+          </ul>
+          <p>
+            预训练后进入下半栏的 <strong>RPT（强化后训练）</strong>：借助随机初始状态 $\bm{T}_0$ 与 dropout 为同一序列展开 $G$ 条潜空间轨迹，把各自末尾向量 $\bm{p}_1, \dots, \bm{p}_G$ 与物品表 $\bm{E}$ 相乘排序，直接拿 $\text{NDCG}@k$ 或 $\text{Recall}@k$ 当作奖励 $r_i$ 做组内标准化。
+          </p>
+          <p>
+            由于潜空间没有离散词表概率，无法直接套用标准 GRPO 的轨迹概率 $\pi(y_i \mid x)$。LARES 将其改写为每一步思考直接推荐出真实目标物品 $v_{n+1}$ 的概率连乘：
+          </p>
+          $$\pi(v_{n+1} \mid S_{u}) = \prod_{j=1}^{k} \pi(v_{n+1} \mid S_{u}, \bm{t}_{i,j})$$
+          <p>
+            此外，为免极难样本在有限次 rollout 里全得 0 分白耗算力，RPT 先做了一轮难度过滤：只保留预训练模型三次独立推理中，至少有一次能把目标物品排进 Top-100 的样本。
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <script src="../assets/katex/katex.min.js"></script>
+    <script src="../assets/katex/auto-render.min.js"></script>
+    <script src="./notes.js"></script>
+    <script src="../assets/app.js"></script>
+  </body>
+</html>
