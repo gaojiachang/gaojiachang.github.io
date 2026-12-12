@@ -327,7 +327,7 @@
             <strong class="m-tag">Insight：</strong>
             <ol>
               <li>用无序并行的多专家码本（MPQ）替换层级残差码本，每步动态挑置信度最高的维度来走，把单链解码打开成灵活的组合推理空间。</li>
-              <li>训练期用未来多步行为窗口与一致性奖励做 GRPO 对齐，推理期监测每步类目分布漂移并及时剪枝回退；阿里线上广告平台 A/B 测得广告收入提升 5.60%、CTR 提升 1.81%。</li>
+              <li>训练期用未来多步行为窗口与一致性奖励做 GRPO 对齐，推理期监测每步类目分布漂移并及时剪枝回退。</li>
             </ol>
           </div>
 
@@ -400,7 +400,7 @@
             <strong class="m-tag">Insight：</strong>
             <ol>
               <li>把离散物品语义 token 扩进 LLM 词表，经“语义对齐 → 去噪剪枝激活推理 → Rollout-Beam 强化学习”三阶段训练，让模型在 <code>&lt;think&gt;</code> 内用文字与物品语义 token 交错推理。</li>
-              <li>上线采用 <strong>Think-Ahead</strong> 离在线拆分架构，离线预生成推理过程与前几位粗粒度 token，在线低延迟补全末位 token；快手 A/B 带来 APP 停留时长 +0.159%。</li>
+              <li>上线采用 <strong>Think-Ahead</strong> 离在线拆分架构，离线预生成推理过程与前几位粗粒度 token，在线低延迟补全末位 token。</li>
             </ol>
           </div>
 
@@ -468,7 +468,7 @@
 
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
-            把 LLM 与冻结的黑盒推荐系统连成闭环 RL，无需教师蒸馏数据、也不改下游模型结构，直接拿真实检索/排序指标做规则奖励跑 GRPO。在 ESCI 搜索上，3B 模型配最基础的 BM25 就把 NDCG@100 最高拉升 21.45 点，同时避免 SFT 导致的通用指令遵循能力滑坡（IFEval 差距超 27 分）。
+            把 LLM 与冻结的黑盒推荐系统连成闭环 RL，无需教师蒸馏数据、也不改下游模型结构，直接拿真实检索/排序指标做规则奖励跑 GRPO，既突破 SFT 的教师上限，又避免 SFT 带来的通用指令遵循能力退化。
           </div>
 
           <figure class="paper-fig">
@@ -517,7 +517,7 @@
             <strong class="m-tag">Insight：</strong>
             <ol>
               <li>参照 DeepSeek-R1-Zero / R1，提出纯 RL 单模型 <strong>RecZero</strong> 与“少量冷启动 SFT + RL”混合版 <strong>RecOne</strong>，用四个固定 XML 标签把分析与打分耦合在一次输出里联合优化。</li>
-              <li>用连续绝对误差替代 0/1 精确命中奖励，促使模型自然学会直接输出小数评分；在 Amazon-Music 上，RecZero 仅用最强 SFT 基线 12% 的标注就把 MAE 降低 21.5%。</li>
+              <li>用连续绝对误差替代 0/1 精确命中奖励，促使模型自然学会直接输出小数评分，兼顾数据效率与预测精度。</li>
             </ol>
           </div>
 
@@ -577,7 +577,7 @@
 
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
-            提出两阶段框架 <strong>ConvRec-R1</strong>：Stage 1 用 <strong>Remap–Reflect–Adjust</strong> 把教师列表校准回平台片库并去热门偏置做 SFT 热身（库内率迅速超 99%）；Stage 2 提出 <strong>Rank-GRPO</strong>，把回报、优势和重要性比率全部统一到“单个排序坑位（rank）”粒度，切掉前排向后排的非因果归因。
+            提出两阶段框架 <strong>ConvRec-R1</strong>：Stage 1 用 <strong>Remap–Reflect–Adjust</strong> 把教师列表校准回平台片库并去热门偏置做 SFT 热身；Stage 2 提出 <strong>Rank-GRPO</strong>，把回报、优势和重要性比率全部统一到“单个排序坑位（rank）”粒度，切掉前排向后排的非因果归因。
           </div>
 
           <figure class="paper-fig">
@@ -644,7 +644,7 @@
 
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
-            率先把推理时计算（inference-time scaling）引入普通序列推荐：把编码器末尾输出的隐状态自回归地喂回输入端多算 $K$ 步，用专属位置向量区分“读历史”与“做推理”，再配 <strong>ERL</strong> / <strong>PRL</strong> 两种轻量训练策略防止多步推理退化成重复抄写（仅增 3.51% 推理延迟即获 7.49% 平均指标提升）。
+            率先把推理时计算（inference-time scaling）引入普通序列推荐：把编码器末尾输出的隐状态自回归地喂回输入端多算 $K$ 步，用专属位置向量区分“读历史”与“做推理”，再配 <strong>ERL</strong> / <strong>PRL</strong> 两种轻量训练策略防止多步推理退化成重复抄写。
           </div>
 
           <figure class="paper-fig">
