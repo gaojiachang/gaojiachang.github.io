@@ -32,7 +32,8 @@ Turn a user-supplied **title** (optional `**emphasized**` spans) and **paper lis
   - If an arXiv LaTeXML inline `<svg>` (often TikZ) contains `<foreignObject>`, **do not use it**; crop the figure from the official arXiv PDF via `pymupdf` (`show_pdf_page` + `get_svg_image(text_as_path=1)`) for a pure self-contained vector SVG, or render a 300-DPI PNG.
   - Downsample ultra-wide PNGs (>2400px wide, e.g. 4000–5000px multi-MB exports) to ~2000px wide for fast page load and crisp screenshot export.
 - Wrap every `<img>` in `<figure class="paper-fig"><div class="fig-canvas"><img ... loading="lazy" /></div><figcaption>...</figcaption></figure>` so dark mode preserves crisp white diagram backgrounds. Use `.fig-narrow` for secondary/narrow diagrams.
-- **Caption rule**: Format strictly as `<strong>Paper Fig. X</strong>：简明说明`.
+- **Caption rule**: Format strictly as `<strong>Paper Fig. X</strong>：全图宏观导览`.
+  - Put the **whole-figure spatial walkthrough** (colored regions / left-to-right / top-to-bottom overview mapping diagram labels to modules) directly inside `<figcaption>`, so the prose underneath can jump straight into the first module without repeating what the figure looks like.
   - **NEVER** include `点击放大` (zoom works silently on click).
   - **NEVER** include `(arXiv:xxxx)` or `, arXiv:xxxx` in captions (arXiv link belongs only once in `.paper-meta`).
 
@@ -57,13 +58,19 @@ Copy the clean skeleton from [html-template.md](./references/html-template.md) a
      3. `<div class="paper-meta">` with **3 short `.meta-pill`s** (org/venue, clickable arXiv link, short core-idea tag — keep each brief enough to stay single-line in 640px screenshot export).
      4. **`Motivation：` strip** (`.motive-box`, `<strong class="m-tag">Motivation：</strong>` — always English `Motivation：`, never `动机：` or `a. 动机：`).
      5. **`Insight：` strip** (`.motive-box`, `<strong class="m-tag">Insight：</strong>`, directly below `Motivation：` with `-8px` top margin; must complement `Motivation：` without repeating its opening sentence).
-     6. Official architecture `<figure class="paper-fig">` — **NO** `模型结构` / `b. 模型结构精读（对照 Figure ...）` subheading before the figure, and **NO** dashed `.flow-strip` pill flowchart underneath.
-     7. **Architecture prose** (main focus): First give **2–3 plain sentences walking straight across the official figure** (colored regions / left-to-right flow) so the reader can map text to diagram immediately; then cover **only the main backbone shown in the figure + 1–2 headline innovations**. For long engineering/system reports (e.g., 30–50 pages), deliberately cut deep unpictured subsections instead of cramming them into dense prose.
+     6. Official architecture `<figure class="paper-fig">` — place the whole-figure spatial map directly inside `<figcaption>` (see §2 Caption rule); **NO** `模型结构` / `b. 模型结构精读（对照 Figure ...）` subheading before the figure, and **NO** dashed `.flow-strip` pill flowchart underneath.
+     7. **Architecture prose** (main focus): Organize each paper's body into **2–4 crisp native `<h4>` subsections** by logical module/stage (sidebar TOC ignores `<h4>`, and screenshot pagination binds `<h4>` to the block below it). Inside each `<h4>`, divide formatting roles cleanly: brief `<p>` for context/bridge, `<ol>` for figure-grounded steps, `<ul>` for parallel conclusions/rules/rewards. Do **not** repeat the whole-figure spatial overview already written in `<figcaption>`; cover **only the main backbone shown in the figure + 1–2 headline innovations**. For long engineering/system reports (e.g., 30–50 pages), deliberately cut deep unpictured subsections instead of cramming them into dense prose.
 5. **STOP after the last paper.**
    - **DO NOT ADD** a `三、演进脉络与选型速记` / summary / cheatsheet section at the end.
 
 ### 4. Writing Style & Pitfalls Checklist
-- **Flowing concise prose, zero AI card boxes**: Never split model architecture with `.part-card`, `.block-parts`, `.takeaway-box`, bordered boxes, or divider lines. Use tight, cohesive 2–4 line paragraphs (`<p>`).
+- **Clear visual hierarchy, zero AI card boxes**: Never split model architecture with `.part-card`, `.block-parts`, `.takeaway-box`, bordered boxes, or divider lines. Instead of dumping 6–8 flat `<p>` paragraphs in a row, use **2–4 native `<h4>` subheadings** per paper and concise 2–4 line `<p>` / `<ol>` / `<ul>` blocks.
+- **No sudden leaps — define before using**:
+  - **Symbols & equations**: Introduce every key matrix, variable, and mapping (e.g., $W_r \to \mathbf{e}_i^r = E_r(\mathbf{v}_i)$) *before* the display equation where it appears, and explain the intuitive/geometric meaning right after. Never drop undefined symbols into a formula.
+  - **Concepts & conclusions**: Before giving a finding or trade-off about a mechanism (e.g., "filtering isn't strictly better"), first state *why* that mechanism exists and *what* options were compared.
+- **Terminology consistency & natural Chinese**:
+  - Pick **one** consistent Chinese term per core concept across a paper/note and never drift mid-section (e.g., stick to `推理过程` rather than alternating randomly between `理由` and `推理`; stick to one term for `隐式推理状态` / `排序坑位`).
+  - Avoid awkward compressed calques (e.g., prefer `连同推理过程一起微调` over `带理由微调`).
 - **One topic/module per paragraph**: Start a new `<p>` whenever the subject switches to a different diagram component (e.g., shared `Experiment Journal` → `Online Agent`), stage, or angle (e.g., positive trajectory → reward-hacking case). Keep each `<p>` / `<li>` readable (roughly ≤ 200–240 visible characters); avoid embedding display `$$...$$` inside tall `<li>` items—promote them to sibling `<p>` + `$$...$$` blocks instead.
 - **Focus on architecture, drop noise**: Omit peripheral training tricks (e.g., multi-epoch parameter resets), unpictured minor sub-modules (internal weight tables, schema linters, secondary ablation tiers), and trailing benchmark/A/B score dumps unless a single compact number directly proves a point inside `Insight`.
 - **Break lines wherever items are parallel**:

@@ -239,16 +239,17 @@ Copy this clean skeleton for every new `notes/<slug>.html`. It omits legacy unus
               <img src="../images/SLUG/paper_a_arch.svg" alt="PaperA 官方架构图 Figure 2" loading="lazy" />
             </div>
             <figcaption>
-              <strong>PaperA Fig. 2</strong>：不含 arXiv 编号与“点击放大”的简明图注。
+              <strong>PaperA Fig. 2</strong>：按区域简明导览全图（左/右或上/下各模块分工），不含 arXiv 编号与“点击放大”。
             </figcaption>
           </figure>
 
-          <p>连贯简洁的模型结构正文，行内公式用 $x \in \mathbb{R}^d$。</p>
+          <h4>模块一：核心结构</h4>
+          <p>先交代关键符号映射（如输入 $\mathbf{x} \in \mathbb{R}^d$ 经 $f(\cdot)$ 得到 $\mathbf{z}$），再给出核心公式：</p>
           $$\begin{aligned}
           \mathbf{z} &= f(\mathbf{x}) \\[6pt]
           \mathbf{y} &= g(\mathbf{z})
           \end{aligned}$$
-          <p>后文按“上式第一行 / 第二行”自然衔接。</p>
+          <p>后文按“上式第一行 / 第二行”自然衔接并点透直觉含义。</p>
         </article>
       </div>
     </main>
