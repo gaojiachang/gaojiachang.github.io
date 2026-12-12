@@ -237,24 +237,31 @@
           <div class="paper-meta">
             <span class="meta-pill">Google · ACL '24</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2408.00802" target="_blank" rel="noopener">arXiv:2408.00802v1</a></span>
-            <span class="meta-pill">CoT 蒸馏 · Rec-SAVER 评测</span>
+            <span class="meta-pill">纯文本 CoT · Rec-SAVER</span>
           </div>
 
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
             <ol>
-              <li>早期大模型推荐多直接让模型吐出评分，缺少中间偏好推导，在需要细琢磨的高投入决策（如商品打分评论）上表现受限。</li>
-              <li>推荐理由高度主观，不像数学题那样有唯一标准解题步骤，缺乏低成本、不依赖人工的推理质量自动评测手段。</li>
+              <li>CoT 在数学题上有效，是因为数学有客观推理步骤；推荐里的偏好高度主观，强行让大模型“先写理由再决策”到底管不管用，早期并无系统验证。</li>
+              <li>推荐理由没有唯一“标准答案”，靠人工审阅又太贵，缺少低成本、能与人类判断对齐的推理质量自动评测方法。</li>
             </ol>
           </div>
 
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
             <ol>
-              <li>先让教师大模型带温度采样多条 CoT 理由再去蒸馏小模型，允许“同一个评分对应多种合理理由”，兼顾效果与部署成本。</li>
-              <li>提出 <strong>Rec-SAVER</strong> 自验证评测法：先让模型看答案写事后解析，抹掉剧透词后再闭卷重算评分，能推回原分的才收作参考理由。</li>
+              <li>把高决策投入的 1–5 分评分预测当成纯文本实验沙盒，证实无论零样本还是蒸馏到小模型，先做 CoT 推理都能显著提升打分效果（且历史评论文本是关键燃料）。</li>
+              <li>提出 <strong>Rec-SAVER</strong>：既然缺少人工标准答案，就先让大模型看真实评分写事后解析、抹掉剧透词后再闭卷重算，能推回原分的自动收作“代用标准答案”来算 NLG 指标。</li>
             </ol>
           </div>
+
+          <p>
+            先交代一下时代和底座背景：这篇发表于 2024 年初（SID 生成式推理与 DeepSeek-R1 兴起之前），属于早期<strong>纯文本 LLM4Rec</strong> 的开山探路工作——没有 Item ID、没有 SID，也没有候选召回池，而是直接把用户历史买过的商品信息、评分与文字评论，连同待预测新商品的属性拼成自然语言提示词，让模型预测 1 到 5 分的评分。
+          </p>
+          <p>
+            作者特意选评分预测而非点击预测，是因为相比随手一点的短视频，购物打星写评论属于高思考投入的显式决策，最适合当沙盒检验“主观偏好能不能靠 CoT 变准”。零样本实验（PaLM 2-M）很快给出第一个结论：让模型先输出理由 $\hat{\mathbf{s}}_{u,i}$ 再打分 $\hat{\mathbf{r}}_{u,i}$，明显优于直接吐分数；但一旦删掉历史里的文字评论（只留数字评分），CoT 的收益几乎归零，说明评论文本才是大模型做偏好推理的燃料。
+          </p>
 
           <figure class="paper-fig fig-narrow">
             <div class="fig-canvas">
@@ -266,13 +273,10 @@
           </figure>
 
           <p>
-            论文聚焦 1 到 5 分的评分预测任务：把用户历史买过的商品信息、评分和文字评论，连同待预测的新商品属性拼成提示词，要求模型先写推理理由 $\hat{\mathbf{s}}_{u,i}$ 再输出评分 $\hat{\mathbf{r}}_{u,i}$。
+            验证完零样本有效后，下一步要回答“这套推理能力能不能低成本迁给小模型”。Fig. 3 从上到下给出蒸馏流程：先给教师大模型设解码温度 $T \gt 0$，对同一对用户-商品采样 $M$ 组“理由 + 预测分”；中间绿色分支可按需拿预测分比对真实标签做过滤；底部再把理由配对<strong>真实评分标签</strong>（而非教师猜的分），拿去微调小模型（Flan-T5，80M–3B）。
           </p>
           <p>
-            线上直接拿超大模型跑零样本 CoT 成本太高，Fig. 3 给出从上到下的蒸馏链路：先给教师大模型（如 PaLM 2）设温度 $T \gt 0$，对同一对用户-商品采样 $M$ 组“理由 + 预测分”。中间绿色分支按需拿预测分对照真实标签做过滤，底部再把筛出的理由配对<strong>真实评分标签</strong>（而非模型猜的分）去微调小模型（Flan-T5）。
-          </p>
-          <p>
-            实验表明，因为用户打同一个分往往有多种合理解释，为每条样本采样多条不同路径（如 $M=8$）能明显帮小模型学得更稳；过滤策略则可选不过滤、只留 5 分类完全猜对的，或只留正负倾向（以 3 分为界）一致的理由。
+            微调结果同样证实，带理由微调在各项指标上稳压只训打分的小模型，且采样多条不同路径（如 $M=8$）贴合“同一个评分对应多种合理理由”的特点，效果更稳。有意思的是，过滤并非越严越好：在数据更敏感的 Beauty 域，只留 5 分类全中的严格过滤会丢掉过多样本反而掉点；而在大模型先验更强的 Movies/TV 域，允许误差 1 分以内的宽松过滤表现最好。
           </p>
 
           <figure class="paper-fig">
@@ -280,18 +284,18 @@
               <img src="../images/recsys-reasoning/google_cot_recsaver.svg" alt="Leveraging LLM Reasoning 官方架构图 Figure 4" loading="lazy" />
             </div>
             <figcaption>
-              <strong>Leveraging LLM Reasoning Fig. 4</strong>：Rec-SAVER 自动生成参考理由、自验证过滤与候选理由评测框架。
+              <strong>Leveraging LLM Reasoning Fig. 4</strong>：Rec-SAVER 自动生成代用参考理由、闭卷自验证与候选理由评测框架。
             </figcaption>
           </figure>
 
           <p>
-            为了评测生成理由到底好不好，Fig. 4 上半框的 <strong>Rec-SAVER</strong> 设计了两步“开卷写解析，闭卷做验算”：第一次调用把真实评分一起喂给 LLM，采样 $N$ 条事后解释 $\hat{\mathbf{g}}_{u,i}^{n}$；接着先剔除含 <code>a rating of</code>、<code>stars</code>、<code>scores</code> 等直接剧透分数的句子。
+            第二个核心问题是怎么自动评测理由好不好：平时拿 BLEU、BERTScore 评生成文本，前提是手里得有“标准参考答案”，可推荐理由根本没有人工标准解。Fig. 4 上半框的 <strong>Rec-SAVER</strong> 于是走了一步“开卷写参考 → 闭卷验真伪”来自动造参考集：第一次调用把真实评分一起喂给 LLM，采样 $N$ 条事后解释 $\hat{\mathbf{g}}_{u,i}^{n}$，并先剔除含 <code>a rating of</code>、<code>stars</code>、<code>scores</code> 等剧透答案的句子。
           </p>
           <p>
-            第二次调用只把历史记录、新商品和洗过的解释喂回同一个 LLM，让它闭卷重新打分 $\tilde{\mathbf{r}}_{u,i}^{n}$。只有重新算回来的分数严格等于真实评分（$\tilde{\mathbf{r}}_{u,i}^{n} = \mathbf{r}_{u,i}$），这条解释才会进入已验证参考集 $\hat{\mathcal{G}}$。
+            紧接着第二次调用不给看真实评分，只把用户历史、新商品和洗过的解释喂回同一个 LLM，让它闭卷重新打分 $\tilde{\mathbf{r}}_{u,i}^{n}$。背后的直觉很朴素：如果一条解释真说清了用户的喜好，模型光靠它就能算回原分——只有满足 $\tilde{\mathbf{r}}_{u,i}^{n} = \mathbf{r}_{u,i}$ 的解释，才会收进已验证的“代用标准答案集” $\hat{\mathcal{G}}$。
           </p>
           <p>
-            下半框评测待测模型时，不提供真实评分，只拿它生成的候选理由去和参考集 $\hat{\mathcal{G}}$ 比对。与人工打分对齐后发现，BLEU、ROUGE 等词面指标更贴近忠实度（是否编造事实），而 METEOR、BERTScore 更贴近逻辑连贯度。
+            有了这批参考集，下半框评测待测模型就水到渠成：闭卷让待测模型生成候选理由，直接和 $\hat{\mathcal{G}}$ 算文本相似度。人工评测对齐实验证实，经过自验证的参考集与人类打分相关性更高；其中 BLEU、ROUGE 等词面指标更贴近忠实度（有没有胡编商品信息），而 METEOR、BERTScore 更贴近逻辑连贯度。
           </p>
 
           <!-- 2. REG4Rec -->
