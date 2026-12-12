@@ -256,13 +256,16 @@
             </ol>
           </div>
 
+          <h4>背景与零样本验证：主观偏好能不能靠 CoT 变准？</h4>
           <p>
-            先交代一下时代和底座背景：这篇发表于 2024 年初（SID 生成式推理与 DeepSeek-R1 兴起之前），属于早期<strong>纯文本 LLM4Rec</strong> 的开山探路工作——没有 Item ID、没有 SID，也没有候选召回池，而是直接把用户历史买过的商品信息、评分与文字评论，连同待预测新商品的属性拼成自然语言提示词，让模型预测 1 到 5 分的评分。
+            这篇发表于 2024 年初（SID 生成式推理与 DeepSeek-R1 兴起之前），属于早期<strong>纯文本 LLM4Rec</strong> 探路工作——没有 Item ID、没有 SID，也没有候选召回池，而是把用户历史买过的商品信息、评分与文字评论，连同新商品属性拼成自然语言提示词，预测 1–5 分评分。选评分预测是因为相比随手点击，打星写评论属于高思考投入的显式决策，适合当沙盒检验 CoT 效果。
           </p>
-          <p>
-            作者特意选评分预测而非点击预测，是因为相比随手一点的短视频，购物打星写评论属于高思考投入的显式决策，最适合当沙盒检验“主观偏好能不能靠 CoT 变准”。零样本实验（PaLM 2-M）很快给出第一个结论：让模型先输出推理过程 $\hat{\mathbf{s}}_{u,i}$ 再打分 $\hat{\mathbf{r}}_{u,i}$，明显优于直接吐分数；但一旦删掉历史里的文字评论（只留数字评分），CoT 的收益几乎归零，说明评论文本才是大模型做偏好推理的燃料。
-          </p>
+          <ul>
+            <li><strong>先推理再打分显著有效</strong>：零样本实验（PaLM 2-M）中，让模型先输出推理过程 $\hat{\mathbf{s}}_{u,i}$ 再给评分 $\hat{\mathbf{r}}_{u,i}$，明显优于直接吐分数。</li>
+            <li><strong>文字评论是核心燃料</strong>：一旦删掉历史里的文字评论（只留数字评分），CoT 收益几乎归零，说明评论文本才是大模型做偏好推理的依据。</li>
+          </ul>
 
+          <h4>小模型微调：多路径 CoT 蒸馏与过滤</h4>
           <figure class="paper-fig fig-narrow">
             <div class="fig-canvas">
               <img src="../images/recsys-reasoning/google_cot_ft.svg" alt="Leveraging LLM Reasoning 官方架构图 Figure 3" loading="lazy" />
@@ -271,17 +274,21 @@
               <strong>Leveraging LLM Reasoning Fig. 3</strong>：教师大模型多路径推理采样、可选过滤与小模型微调蒸馏流程。
             </figcaption>
           </figure>
+          <p>为低成本把推理能力迁给小模型（Flan-T5，80M–3B），Fig. 3 从上到下分三步蒸馏：</p>
+          <ol>
+            <li><strong>多路径采样</strong>：给教师大模型设解码温度 $T \gt 0$，对同一对用户-商品采样 $M$ 组“推理过程 + 预测分”。</li>
+            <li><strong>可选过滤（绿色分支）</strong>：因为教师偶尔猜偏，可按预测分与真实分的差距筛除错误推理；论文对比了完全不过滤、允许误差 1 分以内、严格猜中 1–5 分三档。</li>
+            <li><strong>配对真实标签微调</strong>：把留下的推理过程配对<strong>真实评分标签</strong>（而非教师猜的分），联合微调小模型。</li>
+          </ol>
+          <ul>
+            <li><strong>蒸馏与多路径收益</strong>：让小模型连同推理过程一起微调，在各项指标上稳压只训打分的版本；采多条路径（如 $M=8$）贴合“同一评分背后可有多种思考角度”，比单条更稳。</li>
+            <li><strong>过滤并非越严越好</strong>：在依赖更多样本喂养的 Beauty 域，严格过滤砍掉太多数据反而掉点；而在大模型常识更足的 Movies/TV 域，允许误差 1 分的宽松过滤效果最好。</li>
+          </ul>
 
+          <h4>Rec-SAVER：没有标准答案时，怎么自动评测推理？</h4>
           <p>
-            验证完零样本有效后，下一步要回答“这套推理能力能不能低成本迁给小模型”。Fig. 3 从上到下给出蒸馏流程：先给教师大模型设解码温度 $T \gt 0$，对同一对用户-商品采样 $M$ 组“推理过程 + 预测分”；因为教师偶尔会猜偏，中间绿色分支可按需把猜错的推理筛掉（即图中的过滤）；底部再把留下的推理过程配对<strong>真实评分标签</strong>（而非教师猜的分），拿去微调小模型（Flan-T5，80M–3B）。
+            平时用 BLEU、BERTScore 评生成质量，前提是手里有“标准参考答案”，但推荐推理没有人工标准解。Fig. 4 的 <strong>Rec-SAVER</strong> 靠“开卷写参考 → 闭卷验真伪”自动造出一批靠谱的代用参考集：
           </p>
-          <p>
-            微调结果同样证实，让小模型连同推理过程一起微调，在各项指标上稳压只训打分的版本；同时采样多条推理路径（如 $M=8$）贴合“同一个评分背后可能有多种思考角度”的特点，比单条路径更稳。
-          </p>
-          <p>
-            至于中间那步“过滤”，作者按预测分与真实分的偏差对比了三档做法：完全不过滤、允许相差 1 分以内的宽松过滤，以及必须严格猜中 1–5 分的精确过滤。结果过滤并非越严越好：在依赖更多训练样本的 Beauty 域，严格过滤筛掉太多样本反而掉点；而在大模型常识更足的 Movies/TV 域，宽松过滤表现最好。
-          </p>
-
           <figure class="paper-fig">
             <div class="fig-canvas">
               <img src="../images/recsys-reasoning/google_cot_recsaver.svg" alt="Leveraging LLM Reasoning 官方架构图 Figure 4" loading="lazy" />
@@ -290,15 +297,13 @@
               <strong>Leveraging LLM Reasoning Fig. 4</strong>：Rec-SAVER 自动生成代用参考推理、闭卷自验证与候选推理评测框架。
             </figcaption>
           </figure>
-
+          <ol>
+            <li><strong>开卷写事后解释（上半框左）</strong>：把真实评分一并喂给 LLM，采样 $N$ 条事后解释 $\hat{\mathbf{g}}_{u,i}^{n}$，并洗掉含 <code>a rating of</code>、<code>stars</code>、<code>scores</code> 等剧透答案的句子。</li>
+            <li><strong>闭卷自验证筛选（上半框右）</strong>：隐藏真实评分，把历史、新商品和洗过的解释喂回同一 LLM 重新打分 $\tilde{\mathbf{r}}_{u,i}^{n}$；只有严格算回原分（$\tilde{\mathbf{r}}_{u,i}^{n} = \mathbf{r}_{u,i}$）的解释，才收入代用参考集 $\hat{\mathcal{G}}$。</li>
+            <li><strong>比对参考集打分（下半框）</strong>：闭卷让待测模型生成候选推理，直接与 $\hat{\mathcal{G}}$ 计算文本相似度。</li>
+          </ol>
           <p>
-            第二个核心问题是怎么自动评测推理好不好：平时拿 BLEU、BERTScore 评生成文本，前提是手里得有“标准参考答案”，可推荐推理根本没有人工标准解。Fig. 4 上半框的 <strong>Rec-SAVER</strong> 于是走了一步“开卷写参考 → 闭卷验真伪”来自动造参考集：第一次调用把真实评分一起喂给 LLM，采样 $N$ 条事后解释 $\hat{\mathbf{g}}_{u,i}^{n}$，并先剔除含 <code>a rating of</code>、<code>stars</code>、<code>scores</code> 等剧透答案的句子。
-          </p>
-          <p>
-            紧接着第二次调用不给看真实评分，只把用户历史、新商品和洗过的解释喂回同一个 LLM，让它闭卷重新打分 $\tilde{\mathbf{r}}_{u,i}^{n}$。背后的直觉很朴素：如果一条解释真说清了用户的喜好，模型光靠它就能算回原分——只有满足 $\tilde{\mathbf{r}}_{u,i}^{n} = \mathbf{r}_{u,i}$ 的解释，才会收进已验证的“代用参考集” $\hat{\mathcal{G}}$。
-          </p>
-          <p>
-            有了这批参考集，下半框评测待测模型就水到渠成：闭卷让待测模型生成候选推理，直接和 $\hat{\mathcal{G}}$ 算文本相似度。人工评测对齐实验证实，经过自验证的参考集与人类打分相关性更高；其中 BLEU、ROUGE 等词面指标更贴近忠实度（有没有胡编商品信息），而 METEOR、BERTScore 更贴近逻辑连贯度。
+            人工评测对齐实验证实，经自验证筛出的参考集与人类打分相关性更高；其中 BLEU、ROUGE 等词面指标更贴近<strong>忠实度</strong>（有没有胡编商品信息），而 METEOR、BERTScore 更贴近<strong>逻辑连贯度</strong>。
           </p>
 
           <!-- 2. REG4Rec -->
