@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=3b50aef" />
+    <link rel="stylesheet" href="../assets/style.css?v=e7d6c5c" />
     <style>
       .title-em {
         font-weight: 700;
@@ -377,6 +377,9 @@
           <h4>推理期反思剪枝（CORP）</h4>
           <p>
             对应图左下 <strong>(c)</strong>：线上束搜索每隔 $s$ 步就检查一次类目分布漂移。若 $\operatorname{JS}(\tilde{p}_i \| \tilde{p}_{i+s})$ 超过阈值，说明路径中途画风突变（如图中下方从高跟鞋跳到扳手），立即剪掉该分支并回退重生成，只保留像上方毛线帽与手套那样语义一致的候选。
+          </p>
+          <p>
+            <strong>辨析</strong>：剥开论文的推理叙事来看，REG4Rec 并未在生成目标物品前额外增加 <code>&lt;think&gt;</code> 思考 token 或潜空间迭代步——它所谓的“推理路径”本质上是单个商品 $M$ 个无序语义 token 的逐位解码过程，而 CORP 则是外挂在束搜索上的规则阈值剪枝（类似约束解码），与模型经 RL 内生习得的 CoT 反思或隐式多步推理距离较远，更准确地说是一套“并行无序码本 + 规则剪枝”的生成式召回方案。
           </p>
 
           <!-- 3. OneRec-Think -->
@@ -814,7 +817,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=3b50aef"></script>
-    <script src="../assets/app.js?v=3b50aef"></script>
+    <script src="./notes.js?v=e7d6c5c"></script>
+    <script src="../assets/app.js?v=e7d6c5c"></script>
   </body>
 </html>
