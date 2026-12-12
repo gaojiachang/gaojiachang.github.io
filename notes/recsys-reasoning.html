@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=8e47ae3" />
+    <link rel="stylesheet" href="../assets/style.css?v=dc93758" />
     <style>
       .title-em {
         font-weight: 700;
@@ -344,11 +344,11 @@
             Fig. 2 按阶段拆成四块：左上角灰色 <strong>(a)</strong> 把商品编成无序的并行语义 token；右上角 <strong>(b)</strong> 是训练流程，左半用置信度动态拼出多条推理路径（CRSS），右半引入未来点击窗口（MSRA）并用四类奖励做 GRPO 优化（PARS）；右下角蓝色是 Transformer 编码器-解码器主干；左下角橙色 <strong>(c)</strong> 负责推理时砍掉前后矛盾的路径（CORP）。
           </p>
           <p>
-            先看 <strong>(a) 并行量化码本（MPQ）</strong>。商品 $i$ 拼接好的多模态与行为特征 $\mathbf{v}_i$ 不再逐层做残差相减，而是并行送进 $M$ 个自编码器专家 $\{E_r\}_{r=1}^{M}$，各在独立码本里取最近码字 $\mathbf{z}_i^r$（对应颜色、品牌、价格等维度），再经 Router 门控加权求和得 $\mathbf{q}_i = \sum_{r=1}^{M} h^r(\mathbf{v}_i)\mathbf{z}_i^r$ 并重构输入：
+            先看 <strong>(a) 并行量化码本（MPQ）</strong>。商品 $i$ 拼接好的多模态与行为特征 $\mathbf{v}_i$ 不再逐层做残差相减，而是并行送进 $M$ 个自编码器专家 $\{E_r\}_{r=1}^{M}$——每个专家通过各自的编码投影矩阵 $W_r$ 将 $\mathbf{v}_i$ 映射到专属潜向量 $\mathbf{e}_i^r = E_r(\mathbf{v}_i)$，再在对应码本里找最近码字 $\mathbf{z}_i^r$，经 Router 门控加权求和得 $\mathbf{q}_i = \sum_{r=1}^{M} h^r(\mathbf{v}_i)\mathbf{z}_i^r$ 并重构输入：
           </p>
           $$\mathcal{L} = \left\|\mathbf{v}_{i} - \operatorname{decoder}(\mathbf{q}_{i})\right\|_{2}^{2} + \alpha \left\|\bar{W}^{\top}\bar{W} - \mathbf{I}\right\|_{F}^{2}$$
           <p>
-            第二项对拼接并按列 L2 归一化的投影矩阵 $\bar{W}$ 做正交约束，逼迫不同码本各管一个语义侧面，减少信息重叠。
+            第二项把 $M$ 个专家的投影矩阵横向拼接、按列做 L2 归一化得到单位列矩阵 $\bar{W} = \operatorname{norm}([W_1, \dots, W_M])$。此时 $\bar{W}^{\top}\bar{W}$ 的非对角元素正是不同投影方向之间的余弦相似度，减去单位矩阵 $\mathbf{I}$ 后最小化平方 Frobenius 范数，就是在逼迫跨码本的投影方向尽量两两正交，各自负责颜色、品牌、价格等互不重叠的语义侧面。
           </p>
           <p>
             进入 <strong>(b) 左侧的置信度动态选步（CRSS）</strong>。图中四排色块代表 4 个码本，打斜线表示已用过。解码不再死板地按“码本 1 到 4”吐词，而是每步在剩余活跃码本里同时打分，优先输出把握最大的 token——用户认准品牌就先锁品牌，在意颜色就先锁颜色。
@@ -778,7 +778,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=8e47ae3"></script>
-    <script src="../assets/app.js?v=8e47ae3"></script>
+    <script src="./notes.js?v=dc93758"></script>
+    <script src="../assets/app.js?v=dc93758"></script>
   </body>
 </html>
