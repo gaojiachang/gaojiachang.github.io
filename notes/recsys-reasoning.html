@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=c1c9ec2" />
+    <link rel="stylesheet" href="../assets/style.css?v=c843cee" />
     <style>
       .title-em {
         font-weight: 700;
@@ -273,10 +273,13 @@
           </figure>
 
           <p>
-            验证完零样本有效后，下一步要回答“这套推理能力能不能低成本迁给小模型”。Fig. 3 从上到下给出蒸馏流程：先给教师大模型设解码温度 $T \gt 0$，对同一对用户-商品采样 $M$ 组“推理过程 + 预测分”；中间绿色分支可按需拿预测分比对真实标签做过滤；底部再把推理过程配对<strong>真实评分标签</strong>（而非教师猜的分），拿去微调小模型（Flan-T5，80M–3B）。
+            验证完零样本有效后，下一步要回答“这套推理能力能不能低成本迁给小模型”。Fig. 3 从上到下给出蒸馏流程：先给教师大模型设解码温度 $T \gt 0$，对同一对用户-商品采样 $M$ 组“推理过程 + 预测分”；因为教师偶尔会猜偏，中间绿色分支可按需把猜错的推理筛掉（即图中的过滤）；底部再把留下的推理过程配对<strong>真实评分标签</strong>（而非教师猜的分），拿去微调小模型（Flan-T5，80M–3B）。
           </p>
           <p>
-            微调结果同样证实，让小模型连同推理过程一起微调，在各项指标上稳压只训打分的版本，且采样多条推理路径（如 $M=8$）贴合“同一个评分背后可能有多种思考角度”的特点，效果更稳。有意思的是，过滤并非越严越好：在数据更敏感的 Beauty 域，只留 5 分类全中的严格过滤会丢掉过多样本反而掉点；而在大模型先验更强的 Movies/TV 域，允许误差 1 分以内的宽松过滤表现最好。
+            微调结果同样证实，让小模型连同推理过程一起微调，在各项指标上稳压只训打分的版本；同时采样多条推理路径（如 $M=8$）贴合“同一个评分背后可能有多种思考角度”的特点，比单条路径更稳。
+          </p>
+          <p>
+            至于中间那步“过滤”，作者按预测分与真实分的偏差对比了三档做法：完全不过滤、允许相差 1 分以内的宽松过滤，以及必须严格猜中 1–5 分的精确过滤。结果过滤并非越严越好：在依赖更多训练样本的 Beauty 域，严格过滤筛掉太多样本反而掉点；而在大模型常识更足的 Movies/TV 域，宽松过滤表现最好。
           </p>
 
           <figure class="paper-fig">
@@ -770,7 +773,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=c1c9ec2"></script>
-    <script src="../assets/app.js?v=c1c9ec2"></script>
+    <script src="./notes.js?v=c843cee"></script>
+    <script src="../assets/app.js?v=c843cee"></script>
   </body>
 </html>
