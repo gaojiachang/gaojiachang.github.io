@@ -11,7 +11,7 @@ window.NOTES = [
     titleHtml: "当推荐开始 <strong>Reasoning</strong>：从 CoT 到隐式推理",
     file: "recsys-reasoning.html",
     createdAt: "2026-12-10 17:52",
-    keywords: "Reasoning 推理 CoT 思维链 隐式推理 Latent Reasoning 推荐系统 GRPO RL Rec-SAVER REG4Rec OneRec-Think Think-Ahead Rec-R1 RecZero RecOne Rank-GRPO ConvRec-R1 ReaRec LatentR3 LARES 生成式推荐 序列推荐",
+    keywords: "Reasoning 推理 CoT 思维链 隐式推理 Latent Reasoning 推荐系统 GRPO RL Rec-SAVER REG4Rec OneRec-Think Think-Ahead RecZero RecOne ReaRec LatentR3 LARES 生成式推荐 序列推荐",
   },
   {
     title: "搜广推 × RSI：Agent驱动推荐系统自进化",
