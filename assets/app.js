@@ -1438,6 +1438,51 @@
         shell.classList.add("has-toc");
         shell.insertBefore(tocNav, shell.firstChild);
 
+        var contentEl = tocNav.nextElementSibling || prose;
+        var tocMql = window.matchMedia("(max-width: 1119px)");
+        var wasStacked = tocMql.matches;
+        var lastWidth = window.innerWidth;
+        var isAdjustingScroll = false;
+        var adjustRaf = 0;
+        var scrollAnchor = { mode: "top", el: null, top: 0 };
+        var ANCHOR_SELECTOR =
+          "h1, h2, h3, h4, p, li, figure, .motive-box, .katex-display, pre, blockquote, table";
+
+        var captureScrollAnchor = function () {
+          if (isAdjustingScroll || window.innerWidth !== lastWidth) return;
+          if (window.scrollY < 24) {
+            scrollAnchor = { mode: "top", el: null, top: 0 };
+            return;
+          }
+          var navOffset = 74;
+          if (tocMql.matches && contentEl.getBoundingClientRect().top > navOffset) {
+            scrollAnchor = { mode: "toc", el: null, top: 0 };
+            return;
+          }
+          var blocks = contentEl.querySelectorAll(ANCHOR_SELECTOR);
+          for (var i = 0; i < blocks.length; i++) {
+            var rect = blocks[i].getBoundingClientRect();
+            if (rect.height > 0 && rect.bottom > navOffset) {
+              scrollAnchor = { mode: "el", el: blocks[i], top: rect.top };
+              return;
+            }
+          }
+        };
+
+        var instantScrollTo = function (targetY) {
+          var root = document.documentElement;
+          var prevBehavior = root.style.scrollBehavior;
+          isAdjustingScroll = true;
+          root.style.scrollBehavior = "auto";
+          window.scrollTo(0, Math.max(0, targetY));
+          root.style.scrollBehavior = prevBehavior;
+          if (adjustRaf) cancelAnimationFrame(adjustRaf);
+          adjustRaf = requestAnimationFrame(function () {
+            isAdjustingScroll = false;
+            adjustRaf = 0;
+          });
+        };
+
         var onScrollToc = function () {
           var current = links[0];
           var offset = 110;
@@ -1451,8 +1496,36 @@
           links.forEach(function (item) {
             item.link.classList.toggle("active", item === current);
           });
+          captureScrollAnchor();
         };
+
+        var syncScrollOnResize = function () {
+          var curWidth = window.innerWidth;
+          var isStacked = tocMql.matches;
+          if (curWidth === lastWidth && isStacked === wasStacked) return;
+
+          if (scrollAnchor.mode === "el" && scrollAnchor.el && scrollAnchor.el.isConnected) {
+            var delta = scrollAnchor.el.getBoundingClientRect().top - scrollAnchor.top;
+            if (Math.abs(delta) >= 1) {
+              instantScrollTo(window.scrollY + delta);
+            }
+          } else if (scrollAnchor.mode === "toc" && wasStacked && !isStacked) {
+            instantScrollTo(0);
+            scrollAnchor = { mode: "top", el: null, top: 0 };
+          }
+
+          lastWidth = curWidth;
+          wasStacked = isStacked;
+          onScrollToc();
+        };
+
         window.addEventListener("scroll", onScrollToc, { passive: true });
+        window.addEventListener("resize", syncScrollOnResize, { passive: true });
+        if (tocMql.addEventListener) {
+          tocMql.addEventListener("change", syncScrollOnResize);
+        } else if (tocMql.addListener) {
+          tocMql.addListener(syncScrollOnResize);
+        }
         onScrollToc();
       }
 
