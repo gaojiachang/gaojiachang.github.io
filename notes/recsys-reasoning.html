@@ -23,7 +23,7 @@
       /* Taxonomy / group cards */
       .group-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
         margin: 16px 0 22px;
       }
@@ -183,12 +183,12 @@
 
         <article class="prose">
           <p>
-            传统推荐模型大多是一步前向的“直觉打分”或直接吐出下一个物品 ID，遇到复杂意图、长尾兴趣或对话式需求时，缺少“先想再推”的中间步骤。受大模型推理（Reasoning）与强化学习后训练启发，近期 Google、Netflix、快手等机构陆续把推理引入推荐系统；本文整理 9 篇代表工作，看这一方向如何从显式思维链（CoT）走向 RL 自主推理，再压缩进低延迟的隐式向量空间。
+            传统推荐模型大多是一步前向的“直觉打分”或直接吐出下一个物品 ID，遇到复杂意图、长尾兴趣或主观偏好时，缺少“先想再推”的中间步骤。受大模型推理（Reasoning）与强化学习后训练启发，近期 Google、阿里、快手等机构陆续把推理引入推荐系统；本文整理 7 篇代表工作，看这一方向如何从显式思维链（CoT）与强化学习推演，一步步压缩进低延迟的隐式向量空间。
           </p>
 
           <h2 id="comparison" data-toc-text="一、横向对比">一、横向对比</h2>
 
-          <h3 id="common-similarities" data-toc-text="共同相同点">（1）九篇论文的共同相同点</h3>
+          <h3 id="common-similarities" data-toc-text="共同相同点">（1）七篇论文的共同相同点</h3>
           <ul>
             <li>
               <strong>打破单步直出，用推理换效果</strong>：不再把历史序列一步映射到评分或目标物品，而是额外分配中间计算步（自然语言推理过程、离散语义 token 或连续隐向量），在决策前先整理用户偏好。
@@ -197,34 +197,27 @@
               <strong>共同瓶颈是缺少“标准推理过程”</strong>：与数学题不同，用户偏好高度主观，线上日志只留下点击、购买或评分结果，并不记录喜欢的原因；各篇都在想办法在缺过程标注时构造、对齐或绕开推理监督。
             </li>
             <li>
-              <strong>密集转向 GRPO 类无价值网络 RL</strong>：除早期 CoT 蒸馏和 ReaRec 外，其余 6 篇均引入 GRPO 或其改版，省去昂贵的 Critic 网络，直接拿 NDCG、Recall、评分误差或困惑度等可计算规则信号驱动推理探索。
+              <strong>密集转向 GRPO 类无价值网络 RL</strong>：除早期 CoT 蒸馏和 ReaRec 外，其余 5 篇均引入 GRPO 或其改版，省去昂贵的 Critic 网络，直接拿束搜索命中、评分误差、NDCG/Recall 或困惑度等可计算规则信号驱动推理探索。
             </li>
             <li>
-              <strong>普遍直面线上延迟约束</strong>：推荐请求难以每次现场生成长段思维链，因此要么通过离在线拆分预生成前缀、蒸馏小模型，要么干脆把思考压缩进几步隐向量循环里。
+              <strong>普遍直面线上延迟约束</strong>：推荐请求难以每次现场生成长段思维链，因此要么通过离在线拆分预生成前缀、蒸馏小模型，要么干脆把推理压缩进几步隐向量循环里。
             </li>
           </ul>
 
-          <h3 id="group-similarities" data-toc-text="分组相同点">（2）分组相同点：按推理范式划分为三大流派</h3>
+          <h3 id="group-similarities" data-toc-text="分组相同点">（2）分组相同点：按推理范式划分为两大流派</h3>
           <div class="group-grid">
             <div class="group-card">
-              <h4>流派一 · 显式推理路径</h4>
-              <div class="members">Tsai et al. / REG4Rec / OneRec-Think</div>
+              <h4>流派一 · 显式推理（CoT / 语义 Token）</h4>
+              <div class="members">Tsai et al. / REG4Rec / OneRec-Think / RecZero</div>
               <p>
-                把中间推理落成可读的自然语言推理过程或离散语义 token 路径，再基于路径预测评分或物品；可读、可控性强，主要挑战在推理数据噪声与生成延迟。
+                把中间推理落成可读的自然语言推理过程、结构化思考标签或离散语义 token 路径，再基于路径预测评分或物品；从早期教师 CoT 蒸馏一路演进到工业 SID 交错推理与纯 RL 自主推演，可读、可控性强，主要挑战在推理数据噪声与生成延迟。
               </p>
             </div>
             <div class="group-card">
-              <h4>流派二 · RL 驱动自主推理</h4>
-              <div class="members">Rec-R1 / RecZero / Rank-GRPO</div>
-              <p>
-                不再只让小模型死背教师写好的静态模板，而是把检索指标、评分误差或排序位置收益做成规则奖励，靠 RL 闭环优化，突破教师上限并修正归因错位。
-              </p>
-            </div>
-            <div class="group-card">
-              <h4>流派三 · 隐式潜空间推理</h4>
+              <h4>流派二 · 隐式潜空间推理</h4>
               <div class="members">ReaRec / LatentR³ / LARES</div>
               <p>
-                跳过自然语言词表，直接在连续隐向量空间里多步递推或深度循环。既无需 CoT 标注数据，又能用极少步数拉深交互，兼顾线上推理耗时。
+                跳过自然语言词表，直接在连续隐向量空间里多步自回归回喂或深度循环迭代。既彻底摆脱 CoT 标注数据依赖，又能用极少步数拉深特征交互，把额外推理耗时压到线上可承受范围。
               </p>
             </div>
           </div>
@@ -452,58 +445,8 @@
             落到线上服务时，现场生成长段文本会爆延迟。论文采用 <strong>Think-Ahead</strong> 两段式部署：完整的 OneRec-Think 在<strong>离线</strong>算好推理过程与目标视频的前几层粗粒度 token（如前两位）；用户实时刷流时，在线实时更新的 OneRec 以它们为受限前缀，毫秒级补齐末位 token。
           </p>
 
-          <!-- 4. Rec-R1 -->
-          <h3 id="rec-r1" data-toc-text="4. Rec-R1">4. Rec-R1</h3>
-          <p class="paper-fulltitle">Rec-R1: Bridging Generative Large Language Models and User-Centric Recommendation Systems via Reinforcement Learning</p>
-          <div class="paper-meta">
-            <span class="meta-pill">UIUC · TMLR '25</span>
-            <span class="meta-pill"><a href="https://arxiv.org/abs/2503.24289" target="_blank" rel="noopener">arXiv:2503.24289v4</a></span>
-            <span class="meta-pill">黑盒闭环 RL · 指标即奖励</span>
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Motivation：</strong>
-            <ol>
-              <li>用 LLM 给推荐系统做文本改写或增强时，直接 Prompting 冻结参数，无法根据业务效果自我改进。</li>
-              <li>用 GPT-4o 合成数据做 SFT 不仅 API 成本高，最大似然模仿还会把学生上限死锁在教师分布上——而教师本身并未针对下游检索器优化。</li>
-            </ol>
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            把 LLM 与冻结的黑盒推荐系统连成闭环 RL，无需教师蒸馏数据、也不改下游模型结构，直接拿真实检索/排序指标做规则奖励跑 GRPO，既突破 SFT 的教师上限，又避免 SFT 带来的通用指令遵循能力退化。
-          </div>
-
-          <figure class="paper-fig">
-            <div class="fig-canvas">
-              <img src="../images/recsys-reasoning/rec_r1_arch.png" alt="Rec-R1 官方架构图 Figure 3" loading="lazy" />
-            </div>
-            <figcaption>
-              <strong>Rec-R1 Fig. 3</strong>：从左到右对比三种范式——(a) Prompting 冻住蓝色 LLM 单向输出文本、不训练；(b) SFT 拿闭源教师数据微调 LLM，但缺少来自下游推荐系统的反馈；(c) Rec-R1 去掉教师，把下游推荐系统的评测指标沿上方箭头回传为 Reward Signal，通过 RL 闭环更新 LLM。
-            </figcaption>
-          </figure>
-
-          <h4>闭环 RL 优化目标与规则奖励</h4>
-          <p>
-            论文先从理论上指出，SFT 的最大似然训练本质上是在最小化学生策略与静态教师策略 $\pi_g$ 的 KL 散度，效果天花板天然受限于教师。Rec-R1 改用闭环强化学习直接对齐最终业务指标：记推荐输入（搜索词、用户历史或候选列表）为 $s$，LLM 参数化的文本生成策略为 $\pi_{\theta}(a \mid s)$，下游黑盒推荐系统消费生成文本 $a$ 后产出的指标评分为 $f(a \mid s)$，直接最大化期望收益：
-          </p>
-          $$\max_{\theta}\; \mathbb{E}_{s \sim p(s),\, a \sim \pi_{\theta}(a \mid s)}\!\left[f(a \mid s)\right]$$
-          <p>
-            策略更新采用 <strong>GRPO</strong>，要求模型先在 <code>&lt;think&gt;</code> 内展开推理过程，再在 <code>&lt;answer&gt;</code> 里输出结构化 JSON。规则奖励直接由下游指标（如 NDCG、Recall）加格式约束组成，无需另训奖励模型，既省显存也降低钻奖励空子的风险。
-          </p>
-
-          <h4>黑盒即插即用：三类下游任务适配</h4>
-          <p>
-            因为完全不读取下游推荐系统的梯度或内部参数，Rec-R1 像外挂插件一样接入三类任务，并在验证中保留了原模型的通用指令遵循能力：
-          </p>
-          <ul>
-            <li><strong>商品搜索（Query Rewriting）</strong>：把口语化或简短搜词改写成结构更清晰的布尔检索式，送进 BM25 或稠密检索器 BLAIR，直接拿 NDCG@100 当规则奖励。</li>
-            <li><strong>序列推荐</strong>：读入用户历史购买记录，生成描述“下一件可能买什么”的属性与场景文本，交给下游检索器查库并回传命中指标。</li>
-            <li><strong>商品重排（Re-ranking）</strong>：输入查询词与初排候选商品列表，由 LLM 推理后直接给出重排顺序，按重排后的 NDCG 结算奖励。</li>
-          </ul>
-
-          <!-- 5. RecZero -->
-          <h3 id="reczero" data-toc-text="5. RecZero">5. RecZero</h3>
+          <!-- 4. RecZero -->
+          <h3 id="reczero" data-toc-text="4. RecZero">4. RecZero</h3>
           <p class="paper-fulltitle">Think before Recommendation: Autonomous Reasoning-enhanced Recommender</p>
           <div class="paper-meta">
             <span class="meta-pill">阿里 &amp; NUS · NeurIPS '25</span>
@@ -561,78 +504,8 @@
             合并两份数据做一轮冷启动 SFT，让学生起步就懂格式和基本推荐规律，再送入 RecZero 的 GRPO 强化训练，收敛速度与最终误差均明显优于纯 RL 或纯 SFT。
           </p>
 
-          <!-- 6. Rank-GRPO -->
-          <h3 id="rank-grpo" data-toc-text="6. Rank-GRPO">6. Rank-GRPO</h3>
-          <p class="paper-fulltitle">Rank-GRPO: Training LLM-based Conversational Recommender Systems with Reinforcement Learning</p>
-          <div class="paper-meta">
-            <span class="meta-pill">Netflix &amp; UVA · ICLR '26</span>
-            <span class="meta-pill"><a href="https://arxiv.org/abs/2510.20150" target="_blank" rel="noopener">arXiv:2510.20150v5</a></span>
-            <span class="meta-pill">排序坑位 RL · 因果归因</span>
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Motivation：</strong>
-            <ol>
-              <li>让 0.5B–3B 小尺寸 LLM 做对话式推荐、直接生成电影列表时，常编造平台片库外的“幻觉片”、格式不合规，且列表越往后推荐质量掉得越厉害。</li>
-              <li>把标准 GRPO 直接套在排序列表上存在错位：整榜总分平摊给每个 token，导致后排烂片白蹭前排好片的功劳；而一个电影名含多个 token，按 token 算权重太碎、按整串序列算又太粗。</li>
-            </ol>
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            提出两阶段框架 <strong>ConvRec-R1</strong>：Stage 1 用 <strong>Remap–Reflect–Adjust</strong> 把教师列表校准回平台片库并去热门偏置做 SFT 热身；Stage 2 提出 <strong>Rank-GRPO</strong>，把回报、优势和重要性比率全部统一到“单个排序坑位（rank）”粒度，切掉前排向后排的非因果归因。
-          </div>
-
-          <figure class="paper-fig">
-            <div class="fig-canvas">
-              <img src="../images/recsys-reasoning/rank_grpo_fig3.png" alt="Rank-GRPO 官方训练动态图 Figure 3" loading="lazy" />
-            </div>
-            <figcaption>
-              <strong>Rank-GRPO Fig. 3</strong>：Reddit-v2 离线策略（off-policy）训练动态（上排 Qwen2.5-0.5B，下排 Llama3.2-3B）——左、中为 log-decay 与 $\exp_{\infty}$ 两种坑位回报在各排序坑位的奖励曲线，右为验证集 NDCG 与 GRPO / GSPO 对比（原论文无架构示意图）。
-            </figcaption>
-          </figure>
-
-          <h4>Stage 1：Remap–Reflect–Adjust 行为克隆热身</h4>
-          <p>
-            GPT-4o 直接针对电影对话生成的推荐列表常混入库外片且偏爱热门片，无法直接拿来做 SFT。作者先用三步离线清洗把教师列表校准成高质示范：
-          </p>
-          <ol>
-            <li><strong>Remap（映射回片库）</strong>：按语义相似度把教师输出从开放空间投影到目标片库 $\mathcal{C}$ 得分，消除库外幻觉片。</li>
-            <li><strong>Reflect（语境重评）</strong>：再让教师充当裁判，结合对话语境给映射后的高分候选打分重排。</li>
-            <li><strong>Adjust（去热门偏置）</strong>：对照训练集真实曝光学一对线性校正参数压掉残余热门偏置，取 Top-$N$ 按“片名 + 年份”换行拼接做 SFT，先把库内率稳到 99% 以上。</li>
-          </ol>
-
-          <h4>Stage 2：排序坑位级（Rank-Level）GRPO 与因果回报</h4>
-          <p>
-            给定用户对话 $x$，旧策略 $\pi_{\theta_{\text{old}}}$ 采样出 $G$ 条长度为 $N$ 的电影列表 $\{y_i\}_{i=1}^{G}$。Rank-GRPO 把优化动作单位定为第 $i$ 条列表里<strong>第 $k$ 个排序坑位的整部电影 $y_i^{(k)}$</strong>（含 $|y_i^{(k)}|$ 个 token，第 $t$ 个记为 $y_{i,k,t}$）。
-          </p>
-          <p>
-            对其所有 token 概率取几何平均得到坑位有效概率 $\bar{\pi}_{\theta}$，再据此算坑位重要性比率 $w_{i,k}(\theta)$，并在同组 $G$ 条列表的<strong>同一排序坑位 $k$</strong> 内将坑位回报 $r(x, y_i^{(k)})$ 标准化为优势 $\hat{A}_{i,k}$：
-          </p>
-          $$\begin{aligned}
-          \bar{\pi}_{\theta}(y_{i}^{(k)} \mid x) &= \exp\!\left(\frac{1}{|y_{i}^{(k)}|}\sum_{t=1}^{|y_{i}^{(k)}|}\log \pi_{\theta}(y_{i,k,t} \mid x, y_{i,k, \lt t})\right) \\[6pt]
-          w_{i,k}(\theta) &= \frac{\bar{\pi}_{\theta}(y_{i}^{(k)} \mid x)}{\bar{\pi}_{\theta_{\text{old}}}(y_{i}^{(k)} \mid x)} \\[6pt]
-          \hat{A}_{i,k} &= \frac{r(x, y_{i}^{(k)}) - \operatorname{mean}_{i'}[r(x, y_{i'}^{(k)})]}{\operatorname{std}_{i'}[r(x, y_{i'}^{(k)})]}
-          \end{aligned}$$
-          <p>
-            取几何平均消除了长短电影名之间的更新权重偏差。在坑位回报上，用 $\text{rel}_j \in \{0, 1\}$ 表示第 $j$ 位电影是否首次命中真实正反馈（重复、无关或库外片均记 0，缺行或超行另扣罚分）；由于自回归从第 1 位往第 $N$ 位生成、第 $k$ 位不可能影响前 $k-1$ 位，论文直接掩码掉前 $k-1$ 项非因果部分，给出对数衰减与指数衰减两种回报：
-          </p>
-          $$\begin{aligned}
-          r_{\log}(x, y_{i}^{(k)}) &= \sum_{j=k}^{N} \frac{\text{rel}_{j}}{\log_{2}(j+1)} \\[6pt]
-          r_{\exp_{\Gamma}}(x, y_{i}^{(k)}) &= \sum_{j=k}^{N} \frac{\text{rel}_{j}}{\Gamma^{\,j-k}}
-          \end{aligned}$$
-          <p>
-            当折扣系数 $\Gamma \to \infty$ 时（记作 $\exp_{\infty}$），第 $k$ 个排序坑位只对自己这一部电影是否命中负责，归因信号最干净稳定。
-          </p>
-
-          <h4>训练动态与“先召回、再重排”涌现现象</h4>
-          <ul>
-            <li><strong>长列表优势明显（Fig. 3 右列）</strong>：在 <code>NDCG@5</code> 和 <code>NDCG@20</code> 上，两种 Rank-GRPO（深色线）均稳压标准 GRPO 与序列级 GSPO，且在列表靠后位置（<code>NDCG@20</code>）拉开差距更大。</li>
-            <li><strong>自发涌现“召回 → 重排”（Fig. 3 中列）</strong>：$\exp_{\infty}$ 曲线里，后排坑位（深色的 rank 15、20）奖励<strong>先升后降</strong>，而前排（浅色的 rank 1、2、5）持续走高——说明模型先学会把相关电影放进列表，再一步步把它们往前排挪。</li>
-          </ul>
-
-          <!-- 7. ReaRec -->
-          <h3 id="rearec" data-toc-text="7. ReaRec">7. ReaRec</h3>
+          <!-- 5. ReaRec -->
+          <h3 id="rearec" data-toc-text="5. ReaRec">5. ReaRec</h3>
           <p class="paper-fulltitle">Think Before Recommend: Unleashing the Latent Reasoning Power for Sequential Recommendation</p>
           <div class="paper-meta">
             <span class="meta-pill">人大 &amp; 阿里 · TKDE '26</span>
@@ -689,8 +562,8 @@
             为防前一步推理隐状态偏离把后面全带沟里，左下角 <strong>RCL（推理感知对比学习）</strong> 往每步回喂向量注入随机高斯噪声 $\tilde{\mathbf{h}}_{n+i}^{0} = \mathbf{h}_{n+i}^{0} + \bm{\epsilon}$（图底带竖纹的胶囊）模拟累积误差，再用 InfoNCE 把加噪输出 $\tilde{\mathbf{r}}_k$ 与同序列干净的 $\mathbf{r}_k^{+}$ 拉近，在潜空间里练出抗偏纠错能力。
           </p>
 
-          <!-- 8. LatentR3 -->
-          <h3 id="latentr3" data-toc-text="8. LatentR³">8. LatentR³</h3>
+          <!-- 6. LatentR3 -->
+          <h3 id="latentr3" data-toc-text="6. LatentR³">6. LatentR³</h3>
           <p class="paper-fulltitle">Reinforced Latent Reasoning for LLM-based Recommendation</p>
           <div class="paper-meta">
             <span class="meta-pill">NUS &amp; 中科大 · ICLR '26</span>
@@ -748,8 +621,8 @@
             最后策略更新时冻结蓝色 LLM、只更新轻量的 <code>LatentRATT</code>，既大幅省显存，也让原 GRPO 里的 KL 正则项在实现中自然归零。
           </p>
 
-          <!-- 9. LARES -->
-          <h3 id="lares" data-toc-text="9. LARES">9. LARES</h3>
+          <!-- 7. LARES -->
+          <h3 id="lares" data-toc-text="7. LARES">7. LARES</h3>
           <p class="paper-fulltitle">LARES: Latent Reasoning for Sequential Recommendation</p>
           <div class="paper-meta">
             <span class="meta-pill">人大 &amp; 美团 · arXiv '25</span>
