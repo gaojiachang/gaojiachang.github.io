@@ -241,14 +241,6 @@
             </ol>
           </div>
 
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            <ol>
-              <li>把高决策投入的 1–5 分评分预测当成纯文本实验沙盒，证实无论零样本还是蒸馏到小模型，先做 CoT 推理都能显著提升打分效果（且历史评论文本是关键燃料）。</li>
-              <li>提出 <strong>Rec-SAVER</strong>：既然缺少人工标准答案，就先让大模型看真实评分写事后解释、抹掉剧透词后再闭卷重算，能推回原分的自动收作“代用参考推理”来算 NLG 指标。</li>
-            </ol>
-          </div>
-
           <h4>背景与零样本验证：主观偏好能不能靠 CoT 变准？</h4>
           <p>
             这篇发表于 2024 年初（SID 生成式推理与 DeepSeek-R1 兴起之前），属于早期<strong>纯文本 LLM4Rec</strong> 探路工作——没有 Item ID、没有 SID，也没有候选召回池，而是把用户历史买过的商品信息、评分与文字评论，连同新商品属性拼成自然语言提示词，预测 1–5 分评分。选评分预测是因为相比随手点击，打星写评论属于高思考投入的显式决策，适合当沙盒检验 CoT 效果。
@@ -313,14 +305,6 @@
             <ol>
               <li>主流生成式推荐（如 TIGER）用残差量化（RQ-VAE）把商品编成固定顺序的语义 token，等价于锁死了单一推理路径，难以匹配不同用户看重品牌、颜色还是价格的多样意图。</li>
               <li>解码过程缺少步骤级可靠性检查，中间一旦选错一个语义 token，误差会顺着自回归链路继续放大。</li>
-            </ol>
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            <ol>
-              <li>用无序并行的多专家码本（MPQ）替换层级残差码本，每步动态挑置信度最高的维度来走，把单链解码打开成灵活的组合推理空间。</li>
-              <li>训练期用未来多步行为窗口与一致性奖励做 GRPO 对齐，推理期监测每步类目分布漂移并及时剪枝回退。</li>
             </ol>
           </div>
 
@@ -392,14 +376,6 @@
             </ol>
           </div>
 
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            <ol>
-              <li>把离散物品语义 token 扩进 LLM 词表，经“语义对齐 → 去噪剪枝激活推理 → Rollout-Beam 强化学习”三阶段训练，让模型在 <code>&lt;think&gt;</code> 内用文字与物品语义 token 交错推理。</li>
-              <li>上线采用 <strong>Think-Ahead</strong> 离在线拆分架构，离线预生成推理过程与前几位粗粒度 token，在线低延迟补全末位 token。</li>
-            </ol>
-          </div>
-
           <figure class="paper-fig">
             <div class="fig-canvas">
               <img src="../images/recsys-reasoning/onerec_think_arch.png" alt="OneRec-Think 官方架构图 Figure 2" loading="lazy" />
@@ -459,14 +435,6 @@
             面向评分预测的推理推荐多走“教师造数据 → 训多个学生模型分别提取画像、写推理、打分”的蒸馏路线，不仅阶段割裂、成本高昂，通用教师还缺乏推荐领域知识，学生也容易只学到表面话术而泛化受限。
           </div>
 
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            <ol>
-              <li>参照 DeepSeek-R1-Zero / R1，提出纯 RL 单模型 <strong>RecZero</strong> 与“少量冷启动 SFT + RL”混合版 <strong>RecOne</strong>，用四个固定 XML 标签把分析与打分耦合在一次输出里联合优化。</li>
-              <li>用连续绝对误差替代 0/1 精确命中奖励，促使模型自然学会直接输出小数评分，兼顾数据效率与预测精度。</li>
-            </ol>
-          </div>
-
           <figure class="paper-fig">
             <div class="fig-canvas">
               <img src="../images/recsys-reasoning/reczero_arch.png" alt="RecZero 官方架构图 Figure 2" loading="lazy" />
@@ -516,11 +484,6 @@
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
             传统序列推荐（如 SASRec）拿到历史行为后只做一次前向、取最后位置的隐状态就去匹配物品，计算深度固定，难以深挖复杂或稀疏行为背后的偏好；而硬套文本 CoT 既缺少纯 ID 序列的文本推理监督，也扛不住逐字生成的线上延迟。
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            率先把推理时计算（inference-time scaling）引入普通序列推荐：把编码器末尾输出的隐状态自回归地喂回输入端多算 $K$ 步，用专属位置向量区分“读历史”与“做推理”，再配 <strong>ERL</strong> / <strong>PRL</strong> 两种轻量训练策略防止多步推理退化成重复抄写。
           </div>
 
           <figure class="paper-fig">
@@ -589,11 +552,6 @@
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
             在 LLM 推荐里，显式 CoT 既受限于高昂的生成延迟，又很难收集到高质量标注数据；而通用领域现有的隐式推理方法仍需要先拿显式 CoT 文本做蒸馏，同样没有摆脱标注依赖。
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            实现训练与推理双阶段<strong>完全零 CoT 数据</strong>的 LLM 隐式推理：只在顶层外挂一层轻量注意力 <strong>LatentRATT</strong> 生成高密度的隐式推理 token（甚至 $N=1$ 步就见效）；先做 SFT 热身防塌缩，再用面向连续空间改造的 <strong>LR-GRPO</strong> 做纯 RL 探索。
           </div>
 
           <figure class="paper-fig">
@@ -696,11 +654,6 @@
               <li>纯 ID 序列推荐由于交互数据稀疏，靠单纯堆大参数量很难复现大模型的 Scaling 收益。</li>
               <li>以 ReaRec 为代表的自回归隐式推理每多算一步只在末尾追加并更新 <strong>1 个</strong>新位置，对整条历史序列的算力利用仍不够充分。</li>
             </ol>
-          </div>
-
-          <div class="motive-box">
-            <strong class="m-tag">Insight：</strong>
-            借鉴深度循环 Transformer 思路，让同一个参数共享的 <code>core-block</code> 反复迭代刷新<strong>整条输入序列的所有 token</strong>，零参数增幅地提高单参数计算密度并支持任意推理深度；再用“双对齐自监督预训练（SPT）+ 排序指标强化后训练（RPT）”两阶段激发潜空间探索。
           </div>
 
           <figure class="paper-fig">

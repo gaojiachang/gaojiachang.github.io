@@ -226,13 +226,12 @@ Copy this clean skeleton for every new `notes/<slug>.html`. It omits legacy unus
             单句直接写；若有 2 条以上并列要点改用 <code>&lt;ol&gt;</code>。
           </div>
 
+          <!-- Optional: include Insight ONLY when paper authors explicitly highlight a genuine insight (never recap the method pipeline)
           <div class="motive-box">
             <strong class="m-tag">Insight：</strong>
-            <ol>
-              <li><strong>要点一</strong>：与 Motivation 互补，不重复开头。</li>
-              <li><strong>要点二</strong>：简明凝练。</li>
-            </ol>
+            作者在论文中明确点出的核心洞见（严禁复述做法步骤或堆砌指标）。
           </div>
+          -->
 
           <figure class="paper-fig">
             <div class="fig-canvas">
@@ -243,13 +242,24 @@ Copy this clean skeleton for every new `notes/<slug>.html`. It omits legacy unus
             </figcaption>
           </figure>
 
-          <h4>模块一：核心结构</h4>
-          <p>先交代关键符号映射（如输入 $\mathbf{x} \in \mathbb{R}^d$ 经 $f(\cdot)$ 得到 $\mathbf{z}$），再给出核心公式：</p>
+          <h4>它在干嘛？（输入、输出与核心模块）</h4>
+          <ul>
+            <li><strong>输入 $\mathbf{x}$</strong>：先举具体例子说明输入长什么样。</li>
+            <li><strong>输出 $\mathbf{y}$</strong>：说明最终产出什么结果。</li>
+            <li>
+              <strong>核心改法为什么有效？</strong>
+              <ul>
+                <li><strong>卡点</strong>：旧做法在这里卡在哪里。</li>
+                <li><strong>改法</strong>：先用白话讲清具体改动，再交代映射 $f(\cdot)$ 与 $g(\cdot)$。</li>
+                <li><strong>直觉</strong>：一句话点透为什么这么改就通了。</li>
+              </ul>
+            </li>
+          </ul>
+          <p>把上述前向过程形式化写出来就是：</p>
           $$\begin{aligned}
           \mathbf{z} &= f(\mathbf{x}) \\[6pt]
           \mathbf{y} &= g(\mathbf{z})
           \end{aligned}$$
-          <p>后文按“上式第一行 / 第二行”自然衔接并点透直觉含义。</p>
         </article>
       </div>
     </main>
@@ -274,8 +284,8 @@ const fs = require("fs");
 const katex = require("./assets/katex/katex.min.js");
 const html = fs.readFileSync("notes/SLUG.html", "utf8");
 const prose = html.match(/<article class="prose">([\s\S]*?)<\/article>/)[1];
-for (const pat of [/class="m"/, /class="eq-box"/, /class="frac"/, /class="cases"/, /<i>/, /<b>/, /<sub>/, /<sup>/]) {
-  if (pat.test(prose)) throw new Error("Legacy math tag: " + pat);
+for (const pat of [/class="m"/, /class="eq-box"/, /class="frac"/, /class="cases"/, /<\/?(i|b|sub|sup)\b/, /\*\*/, /`/]) {
+  if (pat.test(prose)) throw new Error("Forbidden markup/tag: " + pat);
 }
 const stripped = prose
   .replace(/<code\b[^>]*>[\s\S]*?<\/code>/g, "")
@@ -287,12 +297,16 @@ while (i < stripped.length) {
   if (stripped[i] === "$" && stripped[i + 1] === "$") {
     const end = stripped.indexOf("$$", i + 2);
     if (end === -1) throw new Error("Unclosed $$");
-    katex.renderToString(stripped.slice(i + 2, end).trim(), { displayMode: true, throwOnError: true, strict: "error" });
+    const tex = stripped.slice(i + 2, end).trim();
+    if (/[<>]/.test(tex)) throw new Error("Raw angle bracket in display math: " + tex);
+    katex.renderToString(tex, { displayMode: true, throwOnError: true, strict: "error" });
     d++; i = end + 2;
   } else if (stripped[i] === "$") {
     const end = stripped.indexOf("$", i + 1);
     if (end === -1) throw new Error("Unclosed $");
-    katex.renderToString(stripped.slice(i + 1, end), { displayMode: false, throwOnError: true, strict: "error" });
+    const tex = stripped.slice(i + 1, end);
+    if (/[<>]/.test(tex)) throw new Error("Raw angle bracket in inline math: " + tex);
+    katex.renderToString(tex, { displayMode: false, throwOnError: true, strict: "error" });
     n++; i = end + 1;
   } else i++;
 }
