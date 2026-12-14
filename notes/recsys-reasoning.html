@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=948229c" />
+    <link rel="stylesheet" href="../assets/style.css?v=612c8e9" />
     <style>
       .title-em {
         font-weight: 700;
@@ -563,81 +563,47 @@
             </figcaption>
           </figure>
 
-          <h4>它在干嘛？（输入、输出与 <code>LatentRATT</code>）</h4>
-          <ul>
-            <li>
-              <strong>输入 $x$</strong>：把用户历史买过的商品标题拼成一段 Prompt（如 <code>User bought: 索尼耳机, 铁三角耳机. Predict next item:</code>）。
-            </li>
-            <li>
-              <strong>最终输出 $y$</strong>：LLM 自回归吐出下一件商品的文本标题（如“Bose 降噪耳机”）。
-            </li>
-            <li>
-              <strong>核心点子</strong>：写上百字文本 CoT 太慢又没标注，干脆让模型在吐答案前先默默生成 <strong>$N$ 个连续向量</strong>（图中的绿色隐式推理 token $r_1, \dots, r_N \in \mathbb{R}^{d}$），直接当成“无声的思考词嵌入”拼在 Prompt 后面辅助预测。
-            </li>
-            <li>
-              <strong>为什么多加一层 <code>LatentRATT</code>？（图左侧）</strong>
-              <ul>
-                <li>LLM 顶层输出的隐藏向量本来是给“词表分类头”用的，和底层“输入词嵌入”的空间分布对不上号，直接塞回输入层会水土不服；</li>
-                <li>
-                  作者在 LLM 最后一个解码层输出（记作 $\operatorname{LLM}^{-1}$）之上外挂一层轻量注意力 <code>LatentRATT</code>，专门负责“汇总当前上下文 + 对齐到输入词嵌入空间”：
-                  <ol>
-                    <li><code>[Prompt]</code> 过 LLM → 过 <code>LatentRATT</code> 取末位 → 吐出第 1 个绿色向量 $r_1$，塞回输入端；</li>
-                    <li>拼成 $[x, r_1]$ 再走一遍 → 吐出 $r_2$，继续塞回输入端；</li>
-                    <li>循环 $N$ 步（主实验仅 $N = 1$ 步就显著见效）后，把 $[x, r_1, \dots, r_N]$ 送回 LLM 吐出目标商品标题 $y$。</li>
-                  </ol>
-                </li>
-              </ul>
-            </li>
-          </ul>
+          <h4>结构设计：用 LatentRATT 生成“无声思考向量”</h4>
           <p>
-            记第 $i$ 步主干输出的末层隐状态序列为 $\bm{H}_{i-1}$，上述循环形式化写出来就是：
+            对应图左侧：LatentR³ 面向文本生成式 LLM 推荐——输入 $x$ 是历史商品标题拼成的 Prompt（如由“索尼耳机、铁三角耳机”预测下一件），目标 $y$ 是下一个商品标题（如“Bose 降噪耳机”）。它不写冗长文本 CoT，而是在答复前静默产出 $N$ 个连续向量（图中的绿色隐式推理 token $r_1, \dots, r_N$），直接拼在 Prompt 后面辅助预测。
+          </p>
+          <p>
+            若直接把 LLM 末层隐状态塞回输入层，会因顶层面向词表、底层面向词嵌入而空间错位。作者在 LLM 末层输出 $\operatorname{LLM}^{-1}$ 上外挂注意力层 <code>LatentRATT</code> 聚合上下文并对齐输入空间：第 $i$ 步由提示 $x$ 与已有 $r_1, \dots, r_{i-1}$ 得末层隐状态 $\bm{H}_{i-1}$，取 <code>LatentRATT</code> 末位产出 $r_i \in \mathbb{R}^{d}$：
           </p>
           $$\begin{aligned}
           \bm{H}_{i-1} &= \operatorname{LLM}^{-1}(x, r_{1}, \dots, r_{i-1}) \\[6pt]
           r_{i} &= \operatorname{LatentRATT}(\bm{H}_{i-1})[-1]
           \end{aligned}$$
-
-          <h4>Stage 1（图右上）：没有 CoT 标注，怎么训出这些绿色向量？</h4>
           <p>
-            <strong>答案：端到端反向传播！</strong>
-          </p>
-          <p>
-            因为 $r_1, \dots, r_N$ 是<strong>连续向量</strong>（绕开了不可导的离散词表采样，全程可微），Stage 1 压根不需要任何 CoT 文本：直接放开 LLM 与 <code>LatentRATT</code> 全参，拿真实商品标题 $y$ 算标准交叉熵损失 $L_{\text{warm}}$，梯度一路穿过 LLM 反传进 <code>LatentRATT</code>——先逼着它学会吐出“对预测 $y$ 有帮助”的初始绿色向量，防止下一步跑 RL 直接塌缩。
+            整个思考按自回归循环推进：先输入提示 $x$ 产出 $r_1$，再拼成 $[x, r_1]$ 产出 $r_2$；循环 $N$ 步（主实验仅需 $N = 1$ 步就显著见效）拼出 $r = [r_1, \dots, r_N]$ 后，连同 $x$ 送回 LLM 解码目标商品标题 $y$。
           </p>
 
-          <h4>Stage 2（图右下 <code>LR-GRPO</code>）：热身完为啥还要跑 RL？三步改写到底在解啥坑？</h4>
+          <h4>Stage 1（热身 SFT）：零 CoT 标注如何靠反传起手</h4>
           <p>
-            SFT 只会局部拟合，作者想学 DeepSeek-R1 跑 <strong>GRPO</strong> 探索更优的思考方向；并且这一阶段<strong>冻住蓝色 LLM 主干，只更新极轻量的 <code>LatentRATT</code> 一层</strong>（既大幅省显存，也让原 GRPO 的 KL 正则项在实现中自然归零）。
+            对应图右上角：因为全程没有 CoT 标注，直接在高维连续空间从零跑 RL 极易塌缩。Stage 1 放开 LLM 与 <code>LatentRATT</code> 全部参数，只对真实商品标题 $y$ 算标准下一词预测交叉熵 $L_{\text{warm}}$。由于 $r_1, \dots, r_N$ 是连续向量、绕开了不可导的离散词表采样，梯度可直接端到端穿过 LLM 反传进 <code>LatentRATT</code>，自动学会一组可用的初始思考向量。
+          </p>
+
+          <h4>Stage 2（LR-GRPO）：连续空间 RL 的 3 处改造</h4>
+          <p>
+            对应图右下角：SFT 偏重拟合训练样本、缺少对更优思考方向的探索，因此 Stage 2 接入纯 RL（<strong>LR-GRPO</strong>）。把原本面向离散文本的 GRPO 搬到连续向量空间会遇到 3 个卡点，作者逐一做了改造：
           </p>
           <p>
-            但原版 GRPO 是给<strong>离散文本</strong>设计的，搬到<strong>连续向量 $r$</strong> 上立刻卡死在 3 个地方，所以图右下从左到右做了 3 处魔改：
+            <strong>高斯加噪采样（解决“如何采样多条路径”）</strong>：离散 GRPO 从词表分布采样 $K$ 段文本，而 <code>LatentRATT</code> 产出的是确定性向量 $r$。作者保留原向量作 $r^{1} = r$，再借重参数化叠加零均值高斯噪声 $r^{k} = r + \epsilon$（$\epsilon \sim \mathcal{N}(0, \sigma^{2})$），生成其余 $K-1$ 条扰动样本探索周边方向。
           </p>
-          <ol>
-            <li>
-              <strong>怎么采出多条不同思考？（Sampling + Noise）</strong>
-              <ul>
-                <li><strong>卡点</strong>：文本 GRPO 从词表随机采 $K$ 段话；可 <code>LatentRATT</code> 算出的 $r$ 是个固定向量，采不出花样。</li>
-                <li><strong>改法</strong>：保留原向量作 $r^{1} = r$，再借重参数化叠加 $K-1$ 次零均值高斯噪声 $r^{k} = r + \epsilon$（$\epsilon \sim \mathcal{N}(0, \sigma^{2})$），相当于在 $r$ 周边随机探 $K-1$ 个方向。</li>
-              </ul>
-            </li>
-            <li>
-              <strong>怎么给每条思考打分？（PPL Reward）</strong>
-              <ul>
-                <li><strong>卡点</strong>：文本 GRPO 要拿着每条思考<strong>逐字解码</strong>完整商品标题，再看猜中没（0/1 奖励）——又慢又稀疏。</li>
-                <li><strong>改法</strong>：把提示 $x$、采样向量 $r^{k}$ 与真实标题 $y$（共 $|y|$ 个 token，第 $i$ 个记作 $y_i$）拼在一起让冻住的 LLM 做<strong>一次并行前向</strong>，取真实标题困惑度的相反数作连续奖励 $s^{k} = -\text{PPL}$。</li>
-                <li><strong>直觉</strong>：哪个加噪方向 $r^{k}$ 让 LLM 觉得真实答案 $y$ 越顺理成章（概率越高、PPL 越低），得分就越高——省掉慢吞吞的解码，还拿到光滑的连续奖励。</li>
-              </ul>
-              $$s^{k} = -\exp\!\left(-\frac{1}{|y|}\sum_{i=1}^{|y|}\log \pi_{\theta}(y_{i} \mid x, r^{k}, y_{ \lt i})\right)$$
-            </li>
-            <li>
-              <strong>怎么算优势 $A^{k}$？（Batch-Level Advantage）</strong>
-              <ul>
-                <li><strong>卡点</strong>：原版 GRPO 是“自己分 − 本组平均分”。换成连续 PPL 后有个坑：若某个难样本同组 4 条思考全都很烂（如 <code>-100, -105, -110, -120</code>），最不烂的 <code>-100</code> 减去本组均值 <code>-108.75</code> 居然变成<strong>正优势</strong>，会错误地鼓励一条大烂思考。</li>
-                <li><strong>改法</strong>：记整批奖励向量为 $\mathbf{S}_{\text{batch}}$，改成减去<strong>整个 Batch 里各组未加噪样本 $s^{1}$ 的全局均值 $\bar{s}_{\text{batch}}$</strong>，再按 L2 偏差归一化——整体垫底的样本优势就是负的，防止矮子里拔将军。</li>
-              </ul>
-              $$A^{k} = \frac{s^{k} - \bar{s}_{\text{batch}}}{\left\|\mathbf{S}_{\text{batch}} - \bar{s}_{\text{batch}}\right\|}$$
-            </li>
-          </ol>
+          <p>
+            <strong>困惑度代理奖励（解决“不慢速解码如何打分”）</strong>：若为每条采样自回归解码完整标题，训练极慢且 0/1 命中信号稀疏。作者把提示 $x$、采样向量 $r^{k}$ 与真实标题 $y$（共 $|y|$ 个 token，第 $i$ 个记作 $y_i$）拼起来做<strong>一次并行前向</strong>，直接取真实标题困惑度的相反数作连续奖励：
+          </p>
+          $$s^{k} = -\exp\!\left(-\frac{1}{|y|}\sum_{i=1}^{|y|}\log \pi_{\theta}(y_{i} \mid x, r^{k}, y_{ \lt i})\right)$$
+          <p>
+            直觉上，哪条扰动方向 $r^{k}$ 让 LLM 觉得真实答案 $y$ 越“顺口”（困惑度越低），拿到的连续分 $s^{k}$ 就越高。
+          </p>
+          <p>
+            <strong>Batch 级相对优势（解决“连续分数失真”）</strong>：PPL 奖励是连续负数，若某条难样本同组采样全差（如 <code>-100, -105, -110, -120</code>），减组均值后 <code>-100</code> 仍拿正优势，会误强化劣质思考。记整批奖励向量为 $\mathbf{S}_{\text{batch}}$、各组未加噪样本 $s^{1}$ 的均值为 $\bar{s}_{\text{batch}}$，作者改用 batch 均值作基线并按 L2 偏差归一化：
+          </p>
+          $$A^{k} = \frac{s^{k} - \bar{s}_{\text{batch}}}{\left\|\mathbf{S}_{\text{batch}} - \bar{s}_{\text{batch}}\right\|}$$
+          <p>
+            最后策略更新时冻结蓝色 LLM 主干、<strong>只更新轻量的 <code>LatentRATT</code></strong>，既大幅省显存，也让原 GRPO 里的 KL 正则项在实现中自然归零。
+          </p>
 
           <!-- 7. LARES -->
           <h3 id="lares" data-toc-text="7. LARES">7. LARES</h3>
@@ -665,96 +631,45 @@
             </figcaption>
           </figure>
 
-          <h4>它在干嘛？（相比 ReaRec，它是怎么反复“深想”的？）</h4>
-          <ul>
-            <li>
-              <strong>输入与输出（纯 ID 序列召回）</strong>：输入是按时间排好的历史商品 ID 序列 $S_u = [v_1, \dots, v_n]$（查表加位置嵌入得到 $\bm{E}_u + \bm{E}_p$）；输出是一个用户表征向量 $\bm{p} \in \mathbb{R}^{d}$，拿去和全库商品嵌入表 $\bm{E}$ 做点积排序，预测下一个商品 $v_{n+1}$。
-            </li>
-            <li>
-              <strong>和 ReaRec 的核心区别（图上半主干）</strong>
-              <ul>
-                <li><strong>ReaRec 的做法</strong>：每多想 1 步只在序列<strong>末尾追加 1 个</strong>新位置，前面的历史 token 不再更新；</li>
-                <li>
-                  <strong>LARES 的改法</strong>（类似 <strong>Looped Transformer</strong>）：把网络拆成蓝色前置层 <code>pre-block</code> $\mathcal{A}$ 与青色循环核 <code>core-block</code> $\mathcal{C}$，<strong>零新增参数</strong>地把<strong>整条序列的 $n$ 个 token</strong> 一起送进同一个 <code>core-block</code> 反复回炉 $k$ 轮：
-                  <ol>
-                    <li><strong>打底锚点</strong>：历史序列先过一遍 <code>pre-block</code> $\mathcal{A}$，算出初始潜表示 $\bm{H}$；</li>
-                    <li><strong>反复回炉</strong>：采一个随机高斯矩阵 $\bm{T}_0 \sim \mathcal{N}(0, \sigma_1^{2}\bm{I})$ 作初始状态；第 $i$ 轮把上一轮的全序列状态 $\bm{T}_{i-1}$ 与原始 $\bm{H}$ 经融合函数 $f$（相加或拼接）并做 LayerNorm（$\operatorname{LN}$），再穿过共享的 <code>core-block</code> $\mathcal{C}$ 刷新全序列得到 $\bm{T}_i$；</li>
-                    <li><strong>出结果</strong>：跑完 $k$ 轮后，取最后一轮末尾位置的向量 $\bm{p} = \bm{T}_k[-1]$ 去匹配全库商品表 $\bm{E}$。</li>
-                  </ol>
-                </li>
-              </ul>
-            </li>
-            <li>
-              <strong>两个工程巧思</strong>
-              <ul>
-                <li><strong>防遗忘残差（图顶部长弧线）</strong>：每轮循环都把 $\bm{H}$ 重新注回 <code>core-block</code>，防止循环变深后把用户原始历史“想丢”。</li>
-                <li><strong>推理深度可伸缩</strong>：训练期每步的循环次数 $k$ 从带长尾的对数正态-泊松分布随机采样（上限截断到 $3\bar{k}$），让模型兼顾浅/深步数；线上测试时按算力预算固定跑 $\bar{k}+1$ 轮。</li>
-              </ul>
-            </li>
-          </ul>
+          <h4>深度循环推理架构：反复刷新全序列</h4>
           <p>
-            把“前置打底 + 共享核循环 $k$ 轮”形式化写出来就是：
+            对应图上半 <strong>(1) 主干</strong>：将用户历史序列 $S_u$ 查表得到的物品嵌入矩阵 $\bm{E}_u$ 与位置嵌入 $\bm{E}_p$ 相加，先送入 <code>pre-block</code> $\mathcal{A}$ 得到初始潜表示 $\bm{H}$。接着采样随机高斯矩阵 $\bm{T}_0 \sim \mathcal{N}(0, \sigma_1^{2}\bm{I})$ 作初始状态，每轮把上一轮的<strong>全序列隐式推理状态</strong> $\bm{T}_{i-1}$ 与原始 $\bm{H}$ 经融合函数 $f(\cdot, \cdot)$（相加或拼接）并做 LayerNorm（$\operatorname{LN}$）后，反复输入共享的 <code>core-block</code> $\mathcal{C}$ 迭代 $k$ 轮：
           </p>
           $$\begin{aligned}
           \bm{H} &= \mathcal{A}(\bm{E}_{u} + \bm{E}_{p}) \\[6pt]
           \bm{T}_{i} &= \mathcal{C}\!\left(\operatorname{LN}\!\left(f(\bm{T}_{i-1}, \bm{H})\right)\right), \quad i \in \{1, \dots, k\}
           \end{aligned}$$
-
-          <h4>Stage 1（图上半 SPT）：隐式循环没有中间答案，怎么防它瞎想？</h4>
           <p>
-            只靠最终猜中下一件商品的交叉熵 $\mathcal{L}_{\text{Rec}}$，模型根本收不到“中间这 $k$ 轮想得稳不稳”的监督信号。记第 $j$ 轮末尾位置的隐式思考向量为 $\bm{t}_j = \bm{T}_j[-1]$（图中红色方块），作者额外加了<strong>两道 InfoNCE 对比对齐约束</strong>（总损失 $\mathcal{L}_{\text{SPT}} = \mathcal{L}_{\text{Rec}} + \alpha\mathcal{L}_{\text{TLA}} + \gamma\mathcal{L}_{\text{SLA}}$）：
+            每轮注入 $\bm{H}$ 起残差锚点作用，避免循环变深后遗忘原始历史。为支持推理时按算力预算伸缩深度，训练期每批的迭代次数 $k$ 从带长尾的对数正态-泊松分布随机采样（截断至 $3\bar{k}$），测试时统一跑 $\bar{k}+1$ 步，取末步末尾位置的隐式推理向量 $\bm{p} = \bm{T}_k[-1]$ 匹配物品表 $\bm{E}$。
           </p>
-          <ol>
-            <li>
-              <strong>轨迹级对齐（TLA）——两条殊途同归的思考，终点要拢到一起</strong>
-              <ul>
-                <li><strong>做法</strong>：找<strong>目标商品相同</strong>的两条序列（或把同一条序列靠不同随机 $\bm{T}_0$ 与 dropout 跑两次），用 InfoNCE 拉近两者的终点向量 $\bm{p}$ 与 $\hat{\bm{p}}$。</li>
-                <li><strong>关键坑点</strong>：两条轨迹必须跑<strong>相同步数 $k$</strong>！作者实测若强行拿短链和长链对齐，短链学不动长链的复杂模式，反而会把长链拖垮、整体退化成浅层思考。</li>
-              </ul>
-            </li>
-            <li>
-              <strong>步骤级对齐（SLA，图上半底部虚线双箭头）——中间步别中途跑飞</strong>
-              <ul>
-                <li><strong>做法</strong>：从中间步骤 $\{1, \dots, k-1\}$ 里均匀随机抽一步 $\bm{t}_b$，用 InfoNCE 把它和最终步 $\bm{t}_k$ 拉近。</li>
-                <li><strong>直觉</strong>：约束每一步循环都朝着最终兴趣方向渐进收敛，而不是前几轮胡乱震荡、全靠最后一步碰运气。</li>
-              </ul>
-            </li>
-          </ol>
 
-          <h4>Stage 2（图下半 RPT）：预训练完，怎么把 GRPO 搬进纯 ID 潜空间？</h4>
+          <h4>Stage 1：双对齐自监督预训练（SPT）</h4>
           <p>
-            SPT 只拟合静态点击标签，缺少“多试几条路、挑好路径强化”的探索能力，因此 Stage 2 接入 <strong>GRPO</strong>。但纯 ID 潜空间既没有离散词表也没有自然语言答案，作者顺着 3 个卡点逐一破题：
+            记第 $j$ 步末尾位置对应的隐式推理向量为 $\bm{t}_j = \bm{T}_j[-1]$（图中红色方块）。为弥补隐式循环缺少中间监督的问题，SPT 在推荐交叉熵 $\mathcal{L}_{\text{Rec}}$ 之外引入两个 InfoNCE 对比对齐损失：
           </p>
-          <ol>
-            <li>
-              <strong>怎么展开多条不同的隐式轨迹？（Rollout）</strong>
-              <ul>
-                <li><strong>做法</strong>：利用随机高斯初态 $\bm{T}_0$ 与 dropout，把同一条历史序列 $S_u$ 独立跑 $G$ 遍循环，自然展开 $G$ 条不同轨迹及各自的终点向量 $\bm{p}_1, \dots, \bm{p}_G$。</li>
-              </ul>
-            </li>
-            <li>
-              <strong>没有离散词表概率，GRPO 里的策略概率 $\pi$ 怎么算？</strong>
-              <ul>
-                <li><strong>卡点</strong>：文本 GRPO 要把生成出的每个词的 softmax 概率连乘；可 LARES 每步吐出来的是连续向量，压根没有词表概率。</li>
-                <li><strong>改法</strong>：把第 $i$ 条轨迹的联合概率，改写成<strong>每一步思考向量 $\bm{t}_{i,j}$ 直接预测出真实目标商品 $v_{n+1}$ 的概率连乘</strong>（直觉：好轨迹不光最后猜中，中间每步也都在稳步抬高目标商品的概率）：</li>
-              </ul>
-              $$\pi(v_{n+1} \mid S_{u}) = \prod_{j=1}^{k} \pi(v_{n+1} \mid S_{u}, \bm{t}_{i,j})$$
-            </li>
-            <li>
-              <strong>怎么打分、怎么防极难样本浪费算力？（Reward + 难度过滤）</strong>
-              <ul>
-                <li><strong>排序指标直作奖励</strong>：拿每条轨迹的终点向量 $\bm{p}_i$ 与商品表 $\bm{E}$ 点积排序，直接取 $\text{NDCG}@k$ 或 $\text{Recall}@k$ 作奖励 $r_i$，再按标准 GRPO 在组内做均值/标准差归一化算优势 $A_i$。</li>
-                <li><strong>难度过滤（Data Selection）</strong>：全库商品动辄数万，极难样本在有限次 rollout 里全得 0 分、优势全归零，纯浪费算力。作者先用预训练模型跑 3 次独立推理，<strong>只保留至少有 1 次把目标商品排进 Top-100 的样本</strong>进入 RL。</li>
-              </ul>
-            </li>
-          </ol>
+          <ul>
+            <li><strong>轨迹级对齐（TLA）</strong>：让目标物品相同的两条序列（或同一序列经不同随机初始化与 dropout 的两次前向）跑<strong>相同步数</strong> $k$，拉近最终输出 $\bm{p}$ 与 $\hat{\bm{p}}$。作者特意保持步数一致，避免强行拉短链对齐长链导致推理退化。</li>
+            <li><strong>步骤级对齐（SLA）</strong>：如图上半底部虚线双箭头所示，从 $\{1, \dots, k-1\}$ 中均匀随机抽一步 $\bm{t}_b$，与最终步 $\bm{t}_k$ 对齐，约束中间推理方向不中途跑飞。</li>
+          </ul>
+
+          <h4>Stage 2：强化后训练（RPT）</h4>
+          <p>
+            对应图下半 <strong>(2)</strong>：借助随机初始状态 $\bm{T}_0$ 与 dropout 为同一序列展开 $G$ 条隐式推理轨迹，将各自末尾向量 $\bm{p}_1, \dots, \bm{p}_G$ 与物品表 $\bm{E}$ 相乘排序，直接拿 $\text{NDCG}@k$ 或 $\text{Recall}@k$ 作奖励 $r_i$ 做 GRPO 组内标准化。
+          </p>
+          <p>
+            由于潜空间没有离散词表生成概率，LARES 将第 $i$ 条隐式推理轨迹的联合概率改写为每一步隐式推理向量 $\bm{t}_{i,j}$ 直接推荐出真实目标物品 $v_{n+1}$ 的概率连乘：
+          </p>
+          $$\pi(v_{n+1} \mid S_{u}) = \prod_{j=1}^{k} \pi(v_{n+1} \mid S_{u}, \bm{t}_{i,j})$$
+          <p>
+            为避免极难样本在有限次 rollout 里全得 0 分浪费算力，RPT 先做一轮难度过滤：只保留预训练模型三次独立推理中，至少有一次能把目标物品排进 Top-100 的样本。
+          </p>
         </article>
       </div>
     </main>
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=948229c"></script>
-    <script src="../assets/app.js?v=948229c"></script>
+    <script src="./notes.js?v=612c8e9"></script>
+    <script src="../assets/app.js?v=612c8e9"></script>
   </body>
 </html>
