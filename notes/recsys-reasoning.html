@@ -605,35 +605,46 @@
             </figcaption>
           </figure>
 
-          <h4>LatentRATT：专职隐式推理 token 生成与对齐</h4>
+          <h4>结构设计：用 LatentRATT 生成“无声思考向量”</h4>
           <p>
-            对应图左侧：直接把 LLM 末层隐状态硬塞回输入层，容易与词嵌入输入空间分布错位。因此作者在 LLM 最后一个解码层输出（记作 $\operatorname{LLM}^{-1}$）之上新增一层注意力 <code>LatentRATT</code>：给定历史交互拼成的文本提示 $x$ 与已生成的隐式推理 token $r_1, \dots, r_{i-1}$，读取末层隐状态序列 $\bm{H}_{i-1}$ 并取末位产出第 $i$ 个隐式推理 token $r_i \in \mathbb{R}^{d}$：
+            对应图左侧：LatentR³ 面向文本生成式 LLM 推荐——输入 $x$ 是历史商品标题拼成的 Prompt（如由“索尼耳机、铁三角耳机”预测下一件），目标 $y$ 是下一个商品标题（如“Bose 降噪耳机”）。它不写冗长文本 CoT，而是在答复前静默产出 $N$ 个连续向量（图中的绿色隐式推理 token $r_1, \dots, r_N$），直接拼在 Prompt 后面辅助预测。
+          </p>
+          <p>
+            若直接把 LLM 末层隐状态塞回输入层，会因顶层面向词表、底层面向词嵌入而空间错位。作者在 LLM 末层输出 $\operatorname{LLM}^{-1}$ 上外挂注意力层 <code>LatentRATT</code> 聚合上下文并对齐输入空间：第 $i$ 步由提示 $x$ 与已有 $r_1, \dots, r_{i-1}$ 得末层隐状态 $\bm{H}_{i-1}$，取 <code>LatentRATT</code> 末位产出 $r_i \in \mathbb{R}^{d}$：
           </p>
           $$\begin{aligned}
           \bm{H}_{i-1} &= \operatorname{LLM}^{-1}(x, r_{1}, \dots, r_{i-1}) \\[6pt]
           r_{i} &= \operatorname{LatentRATT}(\bm{H}_{i-1})[-1]
           \end{aligned}$$
           <p>
-            连续生成 $N$ 个隐式推理 token 拼成 $r = [r_1, \dots, r_N]$ 后，连同提示 $x$ 一起送回 LLM 预测下一个物品的文本标题 $y$。
+            整个思考按自回归循环推进：先输入提示 $x$ 产出 $r_1$，再拼成 $[x, r_1]$ 产出 $r_2$；循环 $N$ 步（主实验仅需 $N = 1$ 步就显著见效）拼出 $r = [r_1, \dots, r_N]$ 后，连同 $x$ 送回 LLM 解码目标商品标题 $y$。
           </p>
 
-          <h4>Stage 1 热身与 Stage 2（LR-GRPO）连续空间强化</h4>
+          <h4>Stage 1（热身 SFT）：零 CoT 标注如何靠反传起手</h4>
           <p>
-            对应图右侧：因为全程零 CoT 监督，在高维连续空间从零跑 RL 极易发散，因此 <strong>Stage 1</strong> 先放开 LLM 与 LatentRATT 全部参数，只用目标物品标题 $y$ 算标准下一词预测损失 $L_{\text{warm}}$ 完成热身初始化。
+            对应图右上角：因为全程没有 CoT 标注，直接在高维连续空间从零跑 RL 极易塌缩。Stage 1 放开 LLM 与 <code>LatentRATT</code> 全部参数，只对真实商品标题 $y$ 算标准下一词预测交叉熵 $L_{\text{warm}}$。由于 $r_1, \dots, r_N$ 是连续向量、绕开了不可导的离散词表采样，梯度可直接端到端穿过 LLM 反传进 <code>LatentRATT</code>，自动学会一组可用的初始思考向量。
+          </p>
+
+          <h4>Stage 2（LR-GRPO）：连续空间 RL 的 3 处改造</h4>
+          <p>
+            对应图右下角：SFT 偏重拟合训练样本、缺少对更优思考方向的探索，因此 Stage 2 接入纯 RL（<strong>LR-GRPO</strong>）。把原本面向离散文本的 GRPO 搬到连续向量空间会遇到 3 个卡点，作者逐一做了改造：
           </p>
           <p>
-            进入 <strong>Stage 2（LR-GRPO）</strong> 后，作者把面向离散文本的 GRPO 改造成连续空间版本。第一步是<strong>高斯加噪采样</strong>：保留原始输出作 $r^{1} = r$，其余 $K-1$ 个样本通过重参数化叠加高斯噪声 $r^{k} = r + \epsilon$（$\epsilon \sim \mathcal{N}(0, \sigma^{2})$）探索周边推理方向。
+            <strong>高斯加噪采样（解决“如何采样多条路径”）</strong>：离散 GRPO 从词表分布采样 $K$ 段文本，而 <code>LatentRATT</code> 产出的是确定性向量 $r$。作者保留原向量作 $r^{1} = r$，再借重参数化叠加零均值高斯噪声 $r^{k} = r + \epsilon$（$\epsilon \sim \mathcal{N}(0, \sigma^{2})$），生成其余 $K-1$ 条扰动样本探索周边方向。
           </p>
           <p>
-            第二步是<strong>困惑度代理奖励（PPL Reward）</strong>：原版 GRPO 必须为每条采样自回归解码完整个答案才能判对错，训练极慢；这里把 <code>Prompt + 隐式推理 token + 真实标题</code> 拼起来一次前向，设真实标题 $y$ 含 $|y|$ 个 token（第 $i$ 个记为 $y_i$），直接取模型困惑度的相反数作连续奖励：
+            <strong>困惑度代理奖励（解决“不慢速解码如何打分”）</strong>：若为每条采样自回归解码完整标题，训练极慢且 0/1 命中信号稀疏。作者把提示 $x$、采样向量 $r^{k}$ 与真实标题 $y$（共 $|y|$ 个 token，第 $i$ 个记作 $y_i$）拼起来做<strong>一次并行前向</strong>，直接取真实标题困惑度的相反数作连续奖励：
           </p>
           $$s^{k} = -\exp\!\left(-\frac{1}{|y|}\sum_{i=1}^{|y|}\log \pi_{\theta}(y_{i} \mid x, r^{k}, y_{ \lt i})\right)$$
           <p>
-            第三步是<strong>Batch 级相对优势</strong>：连续 PPL 奖励下，若某条难样本组内 $K$ 条推理全都很差，减组内均值仍会把最不差的那条抬成正优势。记整个 batch 所有采样奖励组成的向量为 $\mathbf{S}_{\text{batch}}$、其中各组未加噪样本 $s^{1}$ 的均值为 $\bar{s}_{\text{batch}}$，作者改用 batch 均值当基线：
+            直觉上，哪条扰动方向 $r^{k}$ 让 LLM 觉得真实答案 $y$ 越“顺口”（困惑度越低），拿到的连续分 $s^{k}$ 就越高。
+          </p>
+          <p>
+            <strong>Batch 级相对优势（解决“连续分数失真”）</strong>：PPL 奖励是连续负数，若某条难样本同组采样全差（如 <code>-100, -105, -110, -120</code>），减组均值后 <code>-100</code> 仍拿正优势，会误强化劣质思考。记整批奖励向量为 $\mathbf{S}_{\text{batch}}$、各组未加噪样本 $s^{1}$ 的均值为 $\bar{s}_{\text{batch}}$，作者改用 batch 均值作基线并按 L2 偏差归一化：
           </p>
           $$A^{k} = \frac{s^{k} - \bar{s}_{\text{batch}}}{\left\|\mathbf{S}_{\text{batch}} - \bar{s}_{\text{batch}}\right\|}$$
           <p>
-            最后策略更新时冻结蓝色 LLM、只更新轻量的 <code>LatentRATT</code>，既大幅省显存，也让原 GRPO 里的 KL 正则项在实现中自然归零。
+            最后策略更新时冻结蓝色 LLM 主干、<strong>只更新轻量的 <code>LatentRATT</code></strong>，既大幅省显存，也让原 GRPO 里的 KL 正则项在实现中自然归零。
           </p>
 
           <!-- 7. LARES -->
