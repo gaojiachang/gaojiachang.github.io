@@ -515,7 +515,7 @@
 
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
-            传统序列推荐（如 SASRec）拿到历史行为后只做一次前向、取最后位置的隐状态就去匹配物品，计算深度固定，对交互稀疏的用户和长尾商品建模不足；而硬套文本 CoT 既缺少纯 ID 序列的文本推理监督，也扛不住逐字生成的线上延迟。
+            传统序列推荐（如 SASRec）拿到历史行为后只做一次前向、取最后位置的隐状态就去匹配物品，计算深度固定，难以深挖复杂或稀疏行为背后的偏好；而硬套文本 CoT 既缺少纯 ID 序列的文本推理监督，也扛不住逐字生成的线上延迟。
           </div>
 
           <div class="motive-box">
@@ -532,34 +532,49 @@
             </figcaption>
           </figure>
 
-          <h4>隐状态自回归主干与推理位置向量（RPE）</h4>
+          <h4>任务形式化与隐状态自回归主干</h4>
           <p>
-            对应图左上主干：设历史序列长 $n$、序列编码器共 $L$ 层（底层输入记上标 $0$，顶层输出记上标 $L$）。前 $n$ 个位置照常输入黄色物品嵌入加紫色普通位置向量；编码完成后不急着预测，而是把顶层最后位置的输出 $\mathbf{h}_{n+i-1}^{L}$ 绕回输入端再自回归多跑 $K$ 步。为了不让模型把“推理状态”和“真实历史物品”搞混，第 $i$ 步回喂时叠加专属的橙色<strong>推理位置向量（RPE）</strong> $\mathbf{p}_{i}^{R}$：
+            先明确任务接口：ReaRec 面向<strong>序列召回任务</strong>（无需 LLM，直接套在 SASRec 等序列编码器上），不是精排的 <code>(user, item)</code> 点击率打分。模型仅输入用户历史序列 $[v_1, \dots, v_n]$ 查表得到的物品嵌入，产出 <strong>1 个 $d$ 维用户向量 $\mathbf{h}_u$</strong>。
+          </p>
+          <p>
+            推理时拿 $\mathbf{h}_u$ 与全库 $N$ 个候选物品的嵌入矩阵 $\mathbf{E} \in \mathbb{R}^{N \times d}$ 算点积或余弦相似度取 Top-$K$（工业落地即 <strong>ANN 向量检索</strong>）；训练时的基础推荐损失 $\mathcal{L}_{\text{Rec}}$ 是面向下一个真实物品 $v^{+}$ 的全库 $N$ 分类 softmax 交叉熵：$\hat{y} = \operatorname{softmax}(\mathbf{h}_u \cdot \mathbf{E}^{\top}),\; \mathcal{L}_{\text{Rec}} = -\log \hat{y}_{v^{+}}$。
+          </p>
+          <p>
+            再看图左上主干的改动：设编码器共 $L$ 层（底层输入记上标 $0$，顶层输出记上标 $L$）。前 $n$ 个位置照常输入黄色物品嵌入加紫色位置向量；跑完后不急着推荐，而是把顶层末位输出 $\mathbf{h}_{n+i-1}^{L}$ 横向追加回输入端多算 $K$ 步，并叠加专属橙色<strong>推理位置向量（RPE）</strong> $\mathbf{p}_{i}^{R}$ 以区分“读历史”与“做推理”：
           </p>
           $$\mathbf{h}_{n+i}^{0} = \mathbf{h}_{n+i-1}^{L} + \mathbf{p}_{i}^{R}$$
           <p>
-            整套结构只新增 $K$ 个可学习向量（几乎零参数增长）；线上推理时借助 <strong>KV Cache</strong> 缓存好前 $n$ 个历史物品的键值对，只需对追加的 $K$ 步（如 $K=2$）做轻量增量计算。
+            整套结构只多 $K$ 个可学习向量；推理时复用 <strong>KV Cache</strong> 缓存前 $n$ 个历史物品的键值对，只需对追加的 $K$ 步（如 $K=2$）做轻量增量计算。
+          </p>
+          <p>
+            记从原始末位到第 $K$ 步产出的 $K+1$ 个绿色<strong>推理隐状态</strong>为 $\mathbf{r}_0, \dots, \mathbf{r}_K$。因为中间步骤没有过程标签，只监督末步极易退化成重复抄写，作者在同一个主干上给出<strong>两套互相独立、二选一的训练方案（ERL 与 PRL）</strong>。
           </p>
 
-          <h4>集成推理学习（ERL）：多视角聚合 + 防同质化</h4>
+          <h4>方案一 · 集成推理学习（ERL）：多视角聚合 + 防同质化</h4>
           <p>
-            对应图右上：记从原始末位到第 $K$ 步产出的 $K+1$ 个绿色<strong>推理隐状态</strong>为 $\mathbf{r}_0, \dots, \mathbf{r}_K$，各自经物品嵌入矩阵映射出的预测分布记为 $\hat{y}^{(i)}$。如果只监督最后一步，模型容易偷懒把同一向量连抄 $K$ 遍；ERL 将所有推理隐状态做均值池化后算推荐交叉熵 $\mathcal{L}_{\text{Rec}}$，同时最大化任意两步预测分布之间的 KL 散度（即最小化负 KL 项），逼迫每步挖出不同维度的兴趣：
+            对应图右上：ERL 把 $\mathbf{r}_0, \dots, \mathbf{r}_K$ 视为用户的多视角表示，<strong>先做均值池化</strong>合成最终用户向量 $\mathbf{h}_u$ 来算 1 次全库交叉熵 $\mathcal{L}_{\text{Rec}}$（线上推理同样取均值池化做向量召回）。
+          </p>
+          <p>
+            同时，令每步推理隐状态各自映射出的全库预测分布为 $\hat{y}^{(i)} = \operatorname{softmax}(\mathbf{r}_i \cdot \mathbf{E}^{\top})$，通过最大化任意两步分布间的 KL 散度（即最小化负 KL 项），逼迫每一步挖出不同维度的兴趣：
           </p>
           $$\mathcal{L}_{\text{ERL}} = \mathcal{L}_{\text{Rec}} - \lambda \sum_{i=0}^{K-1}\sum_{j=i+1}^{K} \operatorname{KL}\!\left(\hat{y}^{(i)} \,\|\, \hat{y}^{(j)}\right)$$
 
-          <h4>渐进推理学习（PRL）：温度退火 + 噪声对比纠错</h4>
+          <h4>方案二 · 渐进推理学习（PRL）：温度退火 + 噪声对比纠错</h4>
           <p>
-            对应图下半：PRL 改走“先宽后窄”的课程思路，设候选物品嵌入矩阵为 $\mathbf{E}$、基础温度为 $\tau$、降温底数 $\alpha \gt 1$。第 $k$ 步用指数递减的温度 $\tau_k$ 计算预测分布 $\hat{y}^{(k)}$，并<strong>对每一步单独算交叉熵损失</strong>：
+            对应图下半：PRL 走“先宽后窄”的课程思路，设基础温度为 $\tau$、降温底数 $\alpha \gt 1$，在第 $k$ 步用指数递减的温度 $\tau_k$ 计算预测分布 $\hat{y}^{(k)}$，并<strong>对每一步单独算全库交叉熵再求和</strong>（$\mathcal{L}_{\text{Rec}} = -\sum_{k=0}^{K}\log \hat{y}_{v^{+}}^{(k)}$）：
           </p>
           $$\begin{aligned}
           \tau_{k} &= \tau \cdot \alpha^{K-k} \\[6pt]
           \hat{y}^{(k)} &= \operatorname{softmax}\!\left(\mathbf{r}_{k} \cdot \mathbf{E}^{\top} / \tau_{k}\right)
           \end{aligned}$$
           <p>
-            前期温度高、绿色预测曲线平缓，鼓励广撒网探索；越往后温度越低，分布逐步收拢贴近真实的红色分布，推理时只需直接取最后一步 $\mathbf{r}_K$。
+            前期温度高、绿色预测曲线平缓，鼓励广撒网探索；越往后温度越低，分布逐步收拢贴近真实的红色分布，<strong>线上推理时直接取最后一步 $\mathbf{r}_K$ 做召回</strong>。
           </p>
           <p>
-            为防前一步推理隐状态偏离把后面全带沟里，左下角 <strong>RCL（推理感知对比学习）</strong> 往每步回喂向量注入随机高斯噪声 $\tilde{\mathbf{h}}_{n+i}^{0} = \mathbf{h}_{n+i}^{0} + \bm{\epsilon}$（图底带竖纹的胶囊）模拟累积误差，再用 InfoNCE 把加噪输出 $\tilde{\mathbf{r}}_k$ 与同序列干净的 $\mathbf{r}_k^{+}$ 拉近，在潜空间里练出抗偏纠错能力。
+            为防自回归回喂时前一步想偏导致误差滚雪球，左下角 <strong>RCL（推理感知对比学习）</strong> 在训练期额外跑一条加噪分支：往每步回喂向量注入随机高斯噪声 $\tilde{\mathbf{h}}_{n+i}^{0} = \mathbf{h}_{n+i}^{0} + \bm{\epsilon}$（图底带竖纹胶囊）得到扰动输出 $\tilde{\mathbf{r}}_k$。
+          </p>
+          <p>
+            随后按步算 <strong>InfoNCE 对比损失</strong>（图中间灰色双向箭头）：以同一序列干净分支的第 $k$ 步状态 $\mathbf{r}_k^{+}$ 为正样本拉近，以同 batch 内其他用户第 $k$ 步状态为负样本推远（即 batch 内点积相似度矩阵的对角线交叉熵）。RCL 纯粹是训练期抗偏正则，<strong>线上推理不加噪声、零额外开销</strong>。
           </p>
 
           <!-- 6. LatentR3 -->
@@ -590,16 +605,19 @@
             </figcaption>
           </figure>
 
-          <h4>LatentRATT：专职隐式推理 token 生成与对齐</h4>
+          <h4>任务形式化与 LatentRATT 隐式推理结构</h4>
           <p>
-            对应图左侧：直接把 LLM 末层隐状态硬塞回输入层，容易与词嵌入输入空间分布错位。因此作者在 LLM 最后一个解码层输出（记作 $\operatorname{LLM}^{-1}$）之上新增一层注意力 <code>LatentRATT</code>：给定历史交互拼成的文本提示 $x$ 与已生成的隐式推理 token $r_1, \dots, r_{i-1}$，读取末层隐状态序列 $\bm{H}_{i-1}$ 并取末位产出第 $i$ 个隐式推理 token $r_i \in \mathbb{R}^{d}$：
+            与上下两篇纯 ID 序列召回不同，LatentR³ 架在<strong>纯文本 LLM 生成式 Top-$N$ 推荐</strong>底座上（如 BIGRec、D3，不用 Item ID 嵌入表也不用 SID）：将用户历史交互的物品标题拼成自然语言提示 $x$，模型先在潜空间推理，再通过<strong>受限解码（Constrained Decoding）</strong>结合束搜索直接生成候选库中合法的下一件物品文本标题 $y$。
+          </p>
+          <p>
+            对应图左侧：如果把 LLM 末层隐状态直接硬塞回输入层，容易与词嵌入输入空间分布错位。作者于是在 LLM 最后一个解码层输出（记作 $\operatorname{LLM}^{-1}$）之上新增一层注意力 <code>LatentRATT</code>，每次读入当前末层隐状态序列 $\bm{H}_{i-1}$ 并取末位，产出对齐到输入空间的第 $i$ 个隐式推理 token $r_i \in \mathbb{R}^{d}$：
           </p>
           $$\begin{aligned}
           \bm{H}_{i-1} &= \operatorname{LLM}^{-1}(x, r_{1}, \dots, r_{i-1}) \\[6pt]
           r_{i} &= \operatorname{LatentRATT}(\bm{H}_{i-1})[-1]
           \end{aligned}$$
           <p>
-            连续生成 $N$ 个隐式推理 token 拼成 $r = [r_1, \dots, r_N]$ 后，连同提示 $x$ 一起送回 LLM 预测下一个物品的文本标题 $y$。
+            连续生成 $N$ 个隐式推理 token 拼成 $r = [r_1, \dots, r_N]$ 后，连同提示 $x$ 一起送回 LLM，按标准 Next-Token Prediction 自回归解码目标物品标题 $y$。
           </p>
 
           <h4>Stage 1 热身与 Stage 2（LR-GRPO）连续空间强化</h4>
@@ -652,21 +670,24 @@
             </figcaption>
           </figure>
 
-          <h4>深度循环推理架构：反复刷新全序列</h4>
+          <h4>任务形式化与深度循环推理架构</h4>
           <p>
-            对应图上半 <strong>(1) 主干</strong>：将用户历史序列 $S_u$ 查表得到的物品嵌入矩阵 $\bm{E}_u$ 与位置嵌入 $\bm{E}_p$ 相加，先送入 <code>pre-block</code> $\mathcal{A}$ 得到初始潜表示 $\bm{H}$。接着采样随机高斯矩阵 $\bm{T}_0 \sim \mathcal{N}(0, \sigma_1^{2}\bm{I})$ 作初始状态，每轮把上一轮的<strong>全序列隐式推理状态</strong> $\bm{T}_{i-1}$ 与原始 $\bm{H}$ 经融合函数 $f(\cdot, \cdot)$（相加或拼接）并做 LayerNorm（$\operatorname{LN}$）后，反复输入共享的 <code>core-block</code> $\mathcal{C}$ 迭代 $k$ 轮：
+            与 ReaRec 相同，LARES 同样面向<strong>纯 ID 序列召回任务</strong>：输入历史序列 $S_u = [v_1, \dots, v_n]$，产出 1 个最终用户向量 $\bm{p} \in \mathbb{R}^{d}$，与全库物品嵌入表 $\bm{E} \in \mathbb{R}^{N \times d}$ 做点积排 Top-$K$ 召回，基础损失为全库 $N$ 分类 softmax 交叉熵 $\mathcal{L}_{\text{Rec}}$。区别在于它采用类似 <strong>Looped Transformer</strong> 的纵向深度循环，序列长度不变、每轮重刷整条序列。
+          </p>
+          <p>
+            对应图上半 <strong>(1) 主干</strong>：将历史序列查表得到的物品嵌入 $\bm{E}_u$ 与位置嵌入 $\bm{E}_p$ 相加，先送入 <code>pre-block</code> $\mathcal{A}$ 得初始潜表示 $\bm{H}$；接着采样随机高斯矩阵 $\bm{T}_0 \sim \mathcal{N}(0, \sigma_1^{2}\bm{I})$ 作起点，每轮把上一轮的<strong>全序列隐式推理状态</strong> $\bm{T}_{i-1}$ 与原始 $\bm{H}$ 经融合函数 $f(\cdot, \cdot)$（相加或拼接）并做 LayerNorm（$\operatorname{LN}$）后，反复送入共享的 <code>core-block</code> $\mathcal{C}$ 迭代 $k$ 轮：
           </p>
           $$\begin{aligned}
           \bm{H} &= \mathcal{A}(\bm{E}_{u} + \bm{E}_{p}) \\[6pt]
           \bm{T}_{i} &= \mathcal{C}\!\left(\operatorname{LN}\!\left(f(\bm{T}_{i-1}, \bm{H})\right)\right), \quad i \in \{1, \dots, k\}
           \end{aligned}$$
           <p>
-            每轮注入 $\bm{H}$ 起残差锚点作用，避免循环变深后遗忘原始历史。为支持推理时按算力预算伸缩深度，训练期每批的迭代次数 $k$ 从带长尾的对数正态-泊松分布随机采样（截断至 $3\bar{k}$），测试时统一跑 $\bar{k}+1$ 步，取末步末尾位置的隐式推理向量 $\bm{p} = \bm{T}_k[-1]$ 匹配物品表 $\bm{E}$。
+            每轮注入 $\bm{H}$ 起残差锚点作用，防止循环变深后遗忘原始历史。为支持推理时按算力预算伸缩深度，训练期每批循环次数 $k$ 从带长尾的对数正态-泊松分布随机采样（截断至 $3\bar{k}$），测试时统一跑 $\bar{k}+1$ 步，取末步末尾位置 $\bm{p} = \bm{T}_k[-1]$ 匹配物品表 $\bm{E}$。
           </p>
 
           <h4>Stage 1：双对齐自监督预训练（SPT）</h4>
           <p>
-            记第 $j$ 步末尾位置对应的隐式推理向量为 $\bm{t}_j = \bm{T}_j[-1]$（图中红色方块）。为弥补隐式循环缺少中间监督的问题，SPT 在推荐交叉熵 $\mathcal{L}_{\text{Rec}}$ 之外引入两个 InfoNCE 对比对齐损失：
+            记第 $j$ 步末尾位置对应的隐式推理向量为 $\bm{t}_j = \bm{T}_j[-1]$（图中红色方块）。为弥补隐式循环缺少中间监督的问题，SPT 在全库交叉熵 $\mathcal{L}_{\text{Rec}}$ 之外加了两个 batch 内 InfoNCE 对比损失（以同 batch 其他样本的对应表示为负样本）：
           </p>
           <ul>
             <li><strong>轨迹级对齐（TLA）</strong>：让目标物品相同的两条序列（或同一序列经不同随机初始化与 dropout 的两次前向）跑<strong>相同步数</strong> $k$，拉近最终输出 $\bm{p}$ 与 $\hat{\bm{p}}$。作者特意保持步数一致，避免强行拉短链对齐长链导致推理退化。</li>
@@ -678,7 +699,7 @@
             对应图下半 <strong>(2)</strong>：借助随机初始状态 $\bm{T}_0$ 与 dropout 为同一序列展开 $G$ 条隐式推理轨迹，将各自末尾向量 $\bm{p}_1, \dots, \bm{p}_G$ 与物品表 $\bm{E}$ 相乘排序，直接拿 $\text{NDCG}@k$ 或 $\text{Recall}@k$ 作奖励 $r_i$ 做 GRPO 组内标准化。
           </p>
           <p>
-            由于潜空间没有离散词表生成概率，LARES 将第 $i$ 条隐式推理轨迹的联合概率改写为每一步隐式推理向量 $\bm{t}_{i,j}$ 直接推荐出真实目标物品 $v_{n+1}$ 的概率连乘：
+            由于潜空间没有离散词表生成概率，LARES 把第 $i$ 条隐式推理轨迹的联合概率，改写为每一步隐式推理向量 $\bm{t}_{i,j}$ 与物品表 $\bm{E}$ 点积过 softmax 后命中真实目标物品 $v_{n+1}$ 的概率连乘：
           </p>
           $$\pi(v_{n+1} \mid S_{u}) = \prod_{j=1}^{k} \pi(v_{n+1} \mid S_{u}, \bm{t}_{i,j})$$
           <p>
