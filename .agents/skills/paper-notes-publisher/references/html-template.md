@@ -242,24 +242,13 @@ Copy this clean skeleton for every new `notes/<slug>.html`. It omits legacy unus
             </figcaption>
           </figure>
 
-          <h4>它在干嘛？（输入、输出与核心模块）</h4>
-          <ul>
-            <li><strong>输入 $\mathbf{x}$</strong>：先举具体例子说明输入长什么样。</li>
-            <li><strong>输出 $\mathbf{y}$</strong>：说明最终产出什么结果。</li>
-            <li>
-              <strong>核心改法为什么有效？</strong>
-              <ul>
-                <li><strong>卡点</strong>：旧做法在这里卡在哪里。</li>
-                <li><strong>改法</strong>：先用白话讲清具体改动，再交代映射 $f(\cdot)$ 与 $g(\cdot)$。</li>
-                <li><strong>直觉</strong>：一句话点透为什么这么改就通了。</li>
-              </ul>
-            </li>
-          </ul>
-          <p>把上述前向过程形式化写出来就是：</p>
+          <h4>模块一：核心结构</h4>
+          <p>先交代关键符号映射（如输入 $\mathbf{x} \in \mathbb{R}^d$ 经 $f(\cdot)$ 得到 $\mathbf{z}$），再给出核心公式：</p>
           $$\begin{aligned}
           \mathbf{z} &= f(\mathbf{x}) \\[6pt]
           \mathbf{y} &= g(\mathbf{z})
           \end{aligned}$$
+          <p>后文按“上式第一行 / 第二行”自然衔接并点透直觉含义。</p>
         </article>
       </div>
     </main>
