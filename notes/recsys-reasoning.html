@@ -605,19 +605,16 @@
             </figcaption>
           </figure>
 
-          <h4>任务形式化与 LatentRATT 隐式推理结构</h4>
+          <h4>LatentRATT：专职隐式推理 token 生成与对齐</h4>
           <p>
-            与上下两篇纯 ID 序列召回不同，LatentR³ 架在<strong>纯文本 LLM 生成式 Top-$N$ 推荐</strong>底座上（如 BIGRec、D3，不用 Item ID 嵌入表也不用 SID）：将用户历史交互的物品标题拼成自然语言提示 $x$，模型先在潜空间推理，再通过<strong>受限解码（Constrained Decoding）</strong>结合束搜索直接生成候选库中合法的下一件物品文本标题 $y$。
-          </p>
-          <p>
-            对应图左侧：如果把 LLM 末层隐状态直接硬塞回输入层，容易与词嵌入输入空间分布错位。作者于是在 LLM 最后一个解码层输出（记作 $\operatorname{LLM}^{-1}$）之上新增一层注意力 <code>LatentRATT</code>，每次读入当前末层隐状态序列 $\bm{H}_{i-1}$ 并取末位，产出对齐到输入空间的第 $i$ 个隐式推理 token $r_i \in \mathbb{R}^{d}$：
+            对应图左侧：直接把 LLM 末层隐状态硬塞回输入层，容易与词嵌入输入空间分布错位。因此作者在 LLM 最后一个解码层输出（记作 $\operatorname{LLM}^{-1}$）之上新增一层注意力 <code>LatentRATT</code>：给定历史交互拼成的文本提示 $x$ 与已生成的隐式推理 token $r_1, \dots, r_{i-1}$，读取末层隐状态序列 $\bm{H}_{i-1}$ 并取末位产出第 $i$ 个隐式推理 token $r_i \in \mathbb{R}^{d}$：
           </p>
           $$\begin{aligned}
           \bm{H}_{i-1} &= \operatorname{LLM}^{-1}(x, r_{1}, \dots, r_{i-1}) \\[6pt]
           r_{i} &= \operatorname{LatentRATT}(\bm{H}_{i-1})[-1]
           \end{aligned}$$
           <p>
-            连续生成 $N$ 个隐式推理 token 拼成 $r = [r_1, \dots, r_N]$ 后，连同提示 $x$ 一起送回 LLM，按标准 Next-Token Prediction 自回归解码目标物品标题 $y$。
+            连续生成 $N$ 个隐式推理 token 拼成 $r = [r_1, \dots, r_N]$ 后，连同提示 $x$ 一起送回 LLM 预测下一个物品的文本标题 $y$。
           </p>
 
           <h4>Stage 1 热身与 Stage 2（LR-GRPO）连续空间强化</h4>
@@ -670,24 +667,21 @@
             </figcaption>
           </figure>
 
-          <h4>任务形式化与深度循环推理架构</h4>
+          <h4>深度循环推理架构：反复刷新全序列</h4>
           <p>
-            与 ReaRec 相同，LARES 同样面向<strong>纯 ID 序列召回任务</strong>：输入历史序列 $S_u = [v_1, \dots, v_n]$，产出 1 个最终用户向量 $\bm{p} \in \mathbb{R}^{d}$，与全库物品嵌入表 $\bm{E} \in \mathbb{R}^{N \times d}$ 做点积排 Top-$K$ 召回，基础损失为全库 $N$ 分类 softmax 交叉熵 $\mathcal{L}_{\text{Rec}}$。区别在于它采用类似 <strong>Looped Transformer</strong> 的纵向深度循环，序列长度不变、每轮重刷整条序列。
-          </p>
-          <p>
-            对应图上半 <strong>(1) 主干</strong>：将历史序列查表得到的物品嵌入 $\bm{E}_u$ 与位置嵌入 $\bm{E}_p$ 相加，先送入 <code>pre-block</code> $\mathcal{A}$ 得初始潜表示 $\bm{H}$；接着采样随机高斯矩阵 $\bm{T}_0 \sim \mathcal{N}(0, \sigma_1^{2}\bm{I})$ 作起点，每轮把上一轮的<strong>全序列隐式推理状态</strong> $\bm{T}_{i-1}$ 与原始 $\bm{H}$ 经融合函数 $f(\cdot, \cdot)$（相加或拼接）并做 LayerNorm（$\operatorname{LN}$）后，反复送入共享的 <code>core-block</code> $\mathcal{C}$ 迭代 $k$ 轮：
+            对应图上半 <strong>(1) 主干</strong>：将用户历史序列 $S_u$ 查表得到的物品嵌入矩阵 $\bm{E}_u$ 与位置嵌入 $\bm{E}_p$ 相加，先送入 <code>pre-block</code> $\mathcal{A}$ 得到初始潜表示 $\bm{H}$。接着采样随机高斯矩阵 $\bm{T}_0 \sim \mathcal{N}(0, \sigma_1^{2}\bm{I})$ 作初始状态，每轮把上一轮的<strong>全序列隐式推理状态</strong> $\bm{T}_{i-1}$ 与原始 $\bm{H}$ 经融合函数 $f(\cdot, \cdot)$（相加或拼接）并做 LayerNorm（$\operatorname{LN}$）后，反复输入共享的 <code>core-block</code> $\mathcal{C}$ 迭代 $k$ 轮：
           </p>
           $$\begin{aligned}
           \bm{H} &= \mathcal{A}(\bm{E}_{u} + \bm{E}_{p}) \\[6pt]
           \bm{T}_{i} &= \mathcal{C}\!\left(\operatorname{LN}\!\left(f(\bm{T}_{i-1}, \bm{H})\right)\right), \quad i \in \{1, \dots, k\}
           \end{aligned}$$
           <p>
-            每轮注入 $\bm{H}$ 起残差锚点作用，防止循环变深后遗忘原始历史。为支持推理时按算力预算伸缩深度，训练期每批循环次数 $k$ 从带长尾的对数正态-泊松分布随机采样（截断至 $3\bar{k}$），测试时统一跑 $\bar{k}+1$ 步，取末步末尾位置 $\bm{p} = \bm{T}_k[-1]$ 匹配物品表 $\bm{E}$。
+            每轮注入 $\bm{H}$ 起残差锚点作用，避免循环变深后遗忘原始历史。为支持推理时按算力预算伸缩深度，训练期每批的迭代次数 $k$ 从带长尾的对数正态-泊松分布随机采样（截断至 $3\bar{k}$），测试时统一跑 $\bar{k}+1$ 步，取末步末尾位置的隐式推理向量 $\bm{p} = \bm{T}_k[-1]$ 匹配物品表 $\bm{E}$。
           </p>
 
           <h4>Stage 1：双对齐自监督预训练（SPT）</h4>
           <p>
-            记第 $j$ 步末尾位置对应的隐式推理向量为 $\bm{t}_j = \bm{T}_j[-1]$（图中红色方块）。为弥补隐式循环缺少中间监督的问题，SPT 在全库交叉熵 $\mathcal{L}_{\text{Rec}}$ 之外加了两个 batch 内 InfoNCE 对比损失（以同 batch 其他样本的对应表示为负样本）：
+            记第 $j$ 步末尾位置对应的隐式推理向量为 $\bm{t}_j = \bm{T}_j[-1]$（图中红色方块）。为弥补隐式循环缺少中间监督的问题，SPT 在推荐交叉熵 $\mathcal{L}_{\text{Rec}}$ 之外引入两个 InfoNCE 对比对齐损失：
           </p>
           <ul>
             <li><strong>轨迹级对齐（TLA）</strong>：让目标物品相同的两条序列（或同一序列经不同随机初始化与 dropout 的两次前向）跑<strong>相同步数</strong> $k$，拉近最终输出 $\bm{p}$ 与 $\hat{\bm{p}}$。作者特意保持步数一致，避免强行拉短链对齐长链导致推理退化。</li>
@@ -699,7 +693,7 @@
             对应图下半 <strong>(2)</strong>：借助随机初始状态 $\bm{T}_0$ 与 dropout 为同一序列展开 $G$ 条隐式推理轨迹，将各自末尾向量 $\bm{p}_1, \dots, \bm{p}_G$ 与物品表 $\bm{E}$ 相乘排序，直接拿 $\text{NDCG}@k$ 或 $\text{Recall}@k$ 作奖励 $r_i$ 做 GRPO 组内标准化。
           </p>
           <p>
-            由于潜空间没有离散词表生成概率，LARES 把第 $i$ 条隐式推理轨迹的联合概率，改写为每一步隐式推理向量 $\bm{t}_{i,j}$ 与物品表 $\bm{E}$ 点积过 softmax 后命中真实目标物品 $v_{n+1}$ 的概率连乘：
+            由于潜空间没有离散词表生成概率，LARES 将第 $i$ 条隐式推理轨迹的联合概率改写为每一步隐式推理向量 $\bm{t}_{i,j}$ 直接推荐出真实目标物品 $v_{n+1}$ 的概率连乘：
           </p>
           $$\pi(v_{n+1} \mid S_{u}) = \prod_{j=1}^{k} \pi(v_{n+1} \mid S_{u}, \bm{t}_{i,j})$$
           <p>
