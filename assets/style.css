@@ -10,7 +10,7 @@
   --nav-bg: rgba(255, 255, 255, 0.92);
   --shadow-modal: 0 20px 50px rgba(0, 0, 0, 0.14);
   --backdrop: rgba(0, 0, 0, 0.35);
-  --max-width: 860px;
+  --max-width: 940px;
   --nav-height: 58px;
 }
 
@@ -664,11 +664,11 @@ html[data-theme="dark"] .note-row-title b {
 
 /* Note detail page & auto sidebar TOC */
 .note-shell.has-toc {
-  max-width: 1120px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 48px 24px 80px;
   display: grid;
-  grid-template-columns: 220px minmax(0, 820px);
+  grid-template-columns: 220px minmax(0, 900px);
   gap: 44px;
   align-items: start;
 }
