@@ -265,31 +265,31 @@
               <img src="../images/onemodel-cascade/onerec_arch.png" alt="OneRec 官方架构图 Figure 2" loading="lazy" />
             </div>
             <figcaption>
-              <strong>OneRec Fig. 2</strong>：上下两栏——上半 (a) 为 Encoder-Decoder 生成主干，左侧全可见自注意力编码用户历史语义序列 $\mathcal{H}_u$ 得到 $\bm{H}$，右侧 Decoder 经交叉注意力读取 $\bm{H}$ 并经稀疏 MoE 层自回归产出高价值会话 $\mathcal{S}$；下半 (b) 为迭代偏好对齐（IPA），由当前模型 $\text{OneRec}_t$ 经 beam search 生成多条候选会话，经奖励模型打分挑出最优与最差对做 DPO 迭代更新。
+              <strong>OneRec Fig. 2</strong>：上下两栏——上半 (a) 为 Encoder-Decoder 生成主干，左侧全可见自注意力编码用户历史语义序列 $\mathcal{H}_u$ 得到 $\bm{H}$，右侧 Decoder 经交叉注意力读取 $\bm{H}$ 并经稀疏 MoE 层自回归产出高价值 session $\mathcal{S}$；下半 (b) 为迭代偏好对齐（IPA），由当前模型 $\text{OneRec}_t$ 经 beam search 生成多条候选 session，经奖励模型打分挑出最优与最差对做 DPO 迭代更新。
             </figcaption>
           </figure>
 
-          <h4>均衡语义量化与会话级生成主干</h4>
+          <h4>均衡语义量化与 session 级生成主干</h4>
           <p>
             现有生成式推荐常用 RQ-VAE 把商品 embedding 量化成语义 ID（SID），但容易出现大量视频挤进少数热门簇的“沙漏现象”。OneRec 改用<strong>均衡残差 K-Means</strong>：对已与用户行为对齐的多模态视频 embedding 逐层聚类，每层严格按等容量 $w = |\mathcal{V}|/K$ 分配归属，把每条视频编成 $L$ 位粗到细的语义 token。
           </p>
           <p>
-            在建模粒度上，OneRec 跳出“一次猜下一条视频”，改为<strong>会话级（Session-wise）生成</strong>：把单次请求返回的 5–10 条短视频打包成有序会话 $\mathcal{S}$，筛选有效观看条数、时长与互动均达标的高价值会话作正样本，让模型端到端学会列表内的连贯性与多样性，省去下游手工打散规则。
+            在建模粒度上，OneRec 跳出“一次猜下一条视频”，改为<strong>session 级（Session-wise）生成</strong>：把单次请求返回的 5–10 条短视频打包成有序 session $\mathcal{S}$，筛选有效观看条数、时长与互动均达标的高价值 session 作正样本，让模型端到端学会列表内的连贯性与多样性，省去下游手工打散规则。
           </p>
           <p>
             主干采用 T5 式 Encoder-Decoder：Encoder 对历史行为序列 $\mathcal{H}_u$ 做双向全可见编码输出 $\bm{H}$；Decoder 将普通 FFN 替换为稀疏 MoE 层（每 token 仅路由激活 Top-$K_{\text{MoE}}$ 个专家），在不成比例推高推理 FLOPs 的前提下扩充模型容量，先以标准下一词交叉熵 $\mathcal{L}_{\text{NTP}}$ 训出初始种子模型 $M_t$。
           </p>
 
-          <h4>迭代偏好对齐（IPA）与会话奖励模型</h4>
+          <h4>迭代偏好对齐（IPA）与 session 奖励模型</h4>
           <p>
-            纯靠下一词预测只学了“像日志里的好会话”，缺少精排级别的多目标区分度；但推荐线上每次请求只曝光一组结果，无法像 NLP 那样直接拿到同一请求的成对正/负完整输出。作者为此训练了一个会话级奖励模型 $R(\bm{u}, \mathcal{S})$：先对候选会话中每条视频做目标感知交互，再用自注意力融合列表内视频间影响，最后挂多个 MLP 头预测观看时长与点赞/完播等互动概率。
+            纯靠下一词预测只学了“像日志里的好 session”，缺少精排级别的多目标区分度；但推荐线上每次请求只曝光一组结果，无法像 NLP 那样直接拿到同一请求的成对正/负完整输出。作者为此训练了一个 session 级奖励模型 $R(\bm{u}, \mathcal{S})$：先对候选 session 中每条视频做目标感知交互，再用自注意力融合列表内视频间影响，最后挂多个 MLP 头预测观看时长与点赞/完播等互动概率。
           </p>
           <p>
-            进入 IPA 阶段后，为了控制 beam search 训练开销，仅随机抽 1% 的请求做偏好对齐：由当前快照 $M_t$ 通过 beam search 生成 $N$ 条候选会话，用 $R(\bm{u}, \mathcal{S})$ 选出最高分作胜者 $\mathcal{S}_u^{w}$、最低分作自生成难负样本 $\mathcal{S}_u^{l}$，联合 $\mathcal{L}_{\text{NTP}} + \lambda \mathcal{L}_{\text{DPO}}$ 迭代更新至 $M_{t+1}$：
+            进入 IPA 阶段后，为了控制 beam search 训练开销，仅随机抽 1% 的请求做偏好对齐：由当前快照 $M_t$ 通过 beam search 生成 $N$ 条候选 session，用 $R(\bm{u}, \mathcal{S})$ 选出最高分作胜者 $\mathcal{S}_u^{w}$、最低分作自生成难负样本 $\mathcal{S}_u^{l}$，联合 $\mathcal{L}_{\text{NTP}} + \lambda \mathcal{L}_{\text{DPO}}$ 迭代更新至 $M_{t+1}$：
           </p>
           $$\mathcal{L}_{\text{DPO}} = -\log \sigma\!\left(\beta \log \frac{M_{t+1}(\mathcal{S}_u^{w} \mid \mathcal{H}_u)}{M_t(\mathcal{S}_u^{w} \mid \mathcal{H}_u)} - \beta \log \frac{M_{t+1}(\mathcal{S}_u^{l} \mid \mathcal{H}_u)}{M_t(\mathcal{S}_u^{l} \mid \mathcal{H}_u)}\right)$$
           <p>
-            相比随机采样负例，beam search 产出的最低分会话本身概率并不低、更具迷惑性；随着模型快照 $M_t \to M_{t+1}$ 滚动刷新，奖励模型的精排判断力被持续吸收进生成策略，使单一生成模型得以在线上直接替掉多阶段漏斗。
+            相比随机采样负例，beam search 产出的最低分 session 本身概率并不低、更具迷惑性；随着模型快照 $M_t \to M_{t+1}$ 滚动刷新，奖励模型的精排判断力被持续吸收进生成策略，使单一生成模型得以在线上直接替掉多阶段漏斗。
           </p>
 
           <!-- 2. UniGRF -->
