@@ -265,13 +265,13 @@
               <img src="../images/onemodel-cascade/onerec_arch.png" alt="OneRec 官方架构图 Figure 2" loading="lazy" />
             </div>
             <figcaption>
-              <strong>OneRec Fig. 2</strong>：上下两栏——上半 (a) 为 Encoder-Decoder 生成主干，左侧全可见自注意力编码用户历史语义序列 $\mathcal{H}_u$ 得到 $\bm{H}$，右侧 Decoder 经交叉注意力读取 $\bm{H}$ 并经稀疏 MoE 层自回归产出高价值会话 $\mathcal{S}$；下半 (b) 为迭代偏好对齐（IPA），由当前模型 $\text{OneRec}_t$ 束搜索生成多条候选会话，经奖励模型打分挑出最优与最差对做 DPO 迭代更新。
+              <strong>OneRec Fig. 2</strong>：上下两栏——上半 (a) 为 Encoder-Decoder 生成主干，左侧全可见自注意力编码用户历史语义序列 $\mathcal{H}_u$ 得到 $\bm{H}$，右侧 Decoder 经交叉注意力读取 $\bm{H}$ 并经稀疏 MoE 层自回归产出高价值会话 $\mathcal{S}$；下半 (b) 为迭代偏好对齐（IPA），由当前模型 $\text{OneRec}_t$ 经 beam search 生成多条候选会话，经奖励模型打分挑出最优与最差对做 DPO 迭代更新。
             </figcaption>
           </figure>
 
           <h4>均衡语义量化与会话级生成主干</h4>
           <p>
-            现有生成式推荐常用 RQ-VAE 把商品嵌入量化成语义 ID（SID），但容易出现大量视频挤进少数热门簇的“沙漏现象”。OneRec 改用<strong>均衡残差 K-Means</strong>：对已与用户行为对齐的多模态视频嵌入逐层聚类，每层严格按等容量 $w = |\mathcal{V}|/K$ 分配归属，把每条视频编成 $L$ 位粗到细的语义 token。
+            现有生成式推荐常用 RQ-VAE 把商品 embedding 量化成语义 ID（SID），但容易出现大量视频挤进少数热门簇的“沙漏现象”。OneRec 改用<strong>均衡残差 K-Means</strong>：对已与用户行为对齐的多模态视频 embedding 逐层聚类，每层严格按等容量 $w = |\mathcal{V}|/K$ 分配归属，把每条视频编成 $L$ 位粗到细的语义 token。
           </p>
           <p>
             在建模粒度上，OneRec 跳出“一次猜下一条视频”，改为<strong>会话级（Session-wise）生成</strong>：把单次请求返回的 5–10 条短视频打包成有序会话 $\mathcal{S}$，筛选有效观看条数、时长与互动均达标的高价值会话作正样本，让模型端到端学会列表内的连贯性与多样性，省去下游手工打散规则。
@@ -285,11 +285,11 @@
             纯靠下一词预测只学了“像日志里的好会话”，缺少精排级别的多目标区分度；但推荐线上每次请求只曝光一组结果，无法像 NLP 那样直接拿到同一请求的成对正/负完整输出。作者为此训练了一个会话级奖励模型 $R(\bm{u}, \mathcal{S})$：先对候选会话中每条视频做目标感知交互，再用自注意力融合列表内视频间影响，最后挂多个 MLP 头预测观看时长与点赞/完播等互动概率。
           </p>
           <p>
-            进入 IPA 阶段后，为了控制束搜索训练开销，仅随机抽 1% 的请求做偏好对齐：由当前快照 $M_t$ 束搜索生成 $N$ 条候选会话，用 $R(\bm{u}, \mathcal{S})$ 选出最高分作胜者 $\mathcal{S}_u^{w}$、最低分作自生成难负样本 $\mathcal{S}_u^{l}$，联合 $\mathcal{L}_{\text{NTP}} + \lambda \mathcal{L}_{\text{DPO}}$ 迭代更新至 $M_{t+1}$：
+            进入 IPA 阶段后，为了控制 beam search 训练开销，仅随机抽 1% 的请求做偏好对齐：由当前快照 $M_t$ 通过 beam search 生成 $N$ 条候选会话，用 $R(\bm{u}, \mathcal{S})$ 选出最高分作胜者 $\mathcal{S}_u^{w}$、最低分作自生成难负样本 $\mathcal{S}_u^{l}$，联合 $\mathcal{L}_{\text{NTP}} + \lambda \mathcal{L}_{\text{DPO}}$ 迭代更新至 $M_{t+1}$：
           </p>
           $$\mathcal{L}_{\text{DPO}} = -\log \sigma\!\left(\beta \log \frac{M_{t+1}(\mathcal{S}_u^{w} \mid \mathcal{H}_u)}{M_t(\mathcal{S}_u^{w} \mid \mathcal{H}_u)} - \beta \log \frac{M_{t+1}(\mathcal{S}_u^{l} \mid \mathcal{H}_u)}{M_t(\mathcal{S}_u^{l} \mid \mathcal{H}_u)}\right)$$
           <p>
-            相比随机采样负例，束搜索产出的最低分会话本身概率并不低、更具迷惑性；随着模型快照 $M_t \to M_{t+1}$ 滚动刷新，奖励模型的精排判断力被持续吸收进生成策略，使单一生成模型得以在线上直接替掉多阶段漏斗。
+            相比随机采样负例，beam search 产出的最低分会话本身概率并不低、更具迷惑性；随着模型快照 $M_t \to M_{t+1}$ 滚动刷新，奖励模型的精排判断力被持续吸收进生成策略，使单一生成模型得以在线上直接替掉多阶段漏斗。
           </p>
 
           <!-- 2. UniGRF -->
@@ -319,7 +319,7 @@
 
           <h4>按输出位置解耦的统一序列主干</h4>
           <p>
-            UniGRF 不绑定特定主干（HSTU、Llama 等自回归 Transformer 均可即插即用）。将用户按时间排序的物品与点击反馈交错写成 $X_u = \{i_1, b_1, \dots, i_n, b_n\}$（$b_k \in \{0, 1\}$），查表得嵌入序列 $\mathbf{e}_u = \{\mathbf{e}_1^i, \mathbf{e}_1^b, \dots, \mathbf{e}_n^i, \mathbf{e}_n^b\}$ 后输入共享自回归主干：
+            UniGRF 不绑定特定主干（HSTU、Llama 等自回归 Transformer 均可即插即用）。将用户按时间排序的物品与点击反馈交错写成 $X_u = \{i_1, b_1, \dots, i_n, b_n\}$（$b_k \in \{0, 1\}$），查表得 embedding 序列 $\mathbf{e}_u = \{\mathbf{e}_1^i, \mathbf{e}_1^b, \dots, \mathbf{e}_n^i, \mathbf{e}_n^b\}$ 后输入共享自回归主干：
           </p>
           $$\operatorname{Transformer}(\mathbf{e}_u) = \left\{\mathbf{e}_1^{b'}, \mathbf{e}_2^{i'}, \dots, \mathbf{e}_k^{b'}, \mathbf{e}_{k+1}^{i'}, \dots, \mathbf{e}_n^{b'}, \mathbf{e}_{n+1}^{i'}\right\}$$
           <p>
@@ -373,13 +373,13 @@
               <img src="../images/onemodel-cascade/sona_arch.png" alt="Sona 官方架构图 Figure 2.1" loading="lazy" />
             </div>
             <figcaption>
-              <strong>Sona Fig. 2.1</strong>：上下两栏——上半 Serving Path 为线上单模型推理链路，Shared Encoder 编码用户历史一次产出共享用户表征，供 Decoder 束搜索生成 SID 候选并映射回曲库歌曲，再交由右侧 Ranking Module 直接精排输出；下半 Training Signals 仅在训练期启用，离线语义 Tokenizer 提供 $\mathcal{L}_{\text{NTP}}$，冻结的超大 Teacher Ranker 提供 $\mathcal{L}_{\text{Distillation}}$。
+              <strong>Sona Fig. 2.1</strong>：上下两栏——上半 Serving Path 为线上单模型推理链路，Shared Encoder 编码用户历史一次产出共享用户表征，供 Decoder 经 beam search 生成 SID 候选并映射回曲库歌曲，再交由右侧 Ranking Module 直接精排输出；下半 Training Signals 仅在训练期启用，离线语义 Tokenizer 提供 $\mathcal{L}_{\text{NTP}}$，冻结的超大 Teacher Ranker 提供 $\mathcal{L}_{\text{Distillation}}$。
             </figcaption>
           </figure>
 
           <h4>零人工特征编码与历史压缩（History Compression）</h4>
           <p>
-            Sona 和它的教师模型全程<strong>零人工交叉特征</strong>：每条历史事件只读取原始日志字段（曲目/歌手 ID 哈希与分桶时长、端内场景标记、点赞与分桶完播率），分别过物品、场景、反馈三个嵌入器后求和拼成事件序列，前端拼一个全局 CLS token 送入共享编码器。
+            Sona 和它的教师模型全程<strong>零人工交叉特征</strong>：每条历史事件只读取原始日志字段（曲目/歌手 ID 哈希与分桶时长、端内场景标记、点赞与分桶完播率），分别过物品、场景、反馈三个 embedding 模块后求和拼成事件序列，前端拼一个全局 CLS token 送入共享编码器。
           </p>
           <p>
             为了在线上承受 $N = 8192$ 条超长听歌历史，编码器采用<strong>不均匀分配深度的历史压缩</strong>：将序列切成近期块 $R$（最近 $n_r = 2048$ 条）和远期块 $O$（其余 $n_o$ 条），先做两块间的单层双向交叉注意与 1 层全序列自注意得 $X_O, X_R$，随后把最重的 7 层深栈只压在近期块 $X_R$ 上产出 $H_R$，最后拼成共享记忆 $K = [X_O; H_R]$。全量历史仍对下游可见，但推理计算量削减近半。
@@ -390,7 +390,7 @@
             离线语义 Tokenizer 先用冻结的多模态大模型 Qwen2.5-Omni 编码每首歌前 90 秒音频梅尔谱与元数据，再经 4 层 Transformer 在两类互不重叠的协同对（同请求共曝光的跨歌手曲目对、高 NPMI 的同歌手共听对）上做 InfoNCE 协同精调并加内容对齐正则，最后以 3 层残差 K-Means（每层 32,000 簇）量化为 3 位 SID。
           </p>
           <p>
-            线上推理时，浅层自回归 Decoder 对共享记忆 $K$ 做前缀树约束束搜索生成候选 SID 元组，并展开命中的所有同码曲目；随后 Ranking Module 用多层 Cross-Attention 直接拿候选曲目特征去查询同一份 $K$ 输出多目标分数并加权排序。整个请求只编码一次用户历史，一口气替换了原有 15+ 路召回与粗精排。
+            线上推理时，浅层自回归 Decoder 对共享记忆 $K$ 做前缀树约束 beam search 生成候选 SID 元组，并展开命中的所有同码曲目；随后 Ranking Module 用多层 Cross-Attention 直接拿候选曲目特征去查询同一份 $K$ 输出多目标分数并加权排序。整个请求只编码一次用户历史，一口气替换了原有 15+ 路召回与粗精排。
           </p>
 
           <h4>一年期离线大教师与 Rollout 蒸馏</h4>
@@ -401,7 +401,7 @@
             Sona 为此离线另训一个超大 <strong>Teacher Ranker</strong>：用无历史压缩的纯因果编码器（一次前向监督整条时间线）在<strong>一整年</strong>日志上先做下一曲预测预训练，再按 $\text{like} \gt \text{play} \gt \text{skip} \gt \text{dislike}$ 做 Pairwise + 多头 BCE 微调；上线时该教师彻底不参与推理，仅冻结并每日刷新作蒸馏监督源。
           </p>
           <p>
-            训练 Sona 时，除了对正反馈曲目算 Decoder 的 $\mathcal{L}_{\text{NTP}}$，还引入 <strong>Rollout Distillation</strong>：对当前 Decoder 束搜索实时产出的候选集 $\mathcal{B}$ 与线上曝光集 $\mathcal{I}$，由冻结教师给出 $n$ 个互动头分数 $r_c^{h}$，要求 Ranking Module 的对应预测 $\hat{r}_c^{h}$ 最小化逐头 MAE：
+            训练 Sona 时，除了对正反馈曲目算 Decoder 的 $\mathcal{L}_{\text{NTP}}$，还引入 <strong>Rollout Distillation</strong>：对当前 Decoder 经 beam search 实时产出的候选集 $\mathcal{B}$ 与线上曝光集 $\mathcal{I}$，由冻结教师给出 $n$ 个互动头分数 $r_c^{h}$，要求 Ranking Module 的对应预测 $\hat{r}_c^{h}$ 最小化逐头 MAE：
           </p>
           $$\begin{aligned}
           \mathcal{L}_{\text{rollout}} &= \sum_{h=1}^{n} \frac{1}{|\mathcal{B}|} \sum_{c \in \mathcal{B}} \left|\hat{r}_c^{h} - r_c^{h}\right| \\[6pt]
@@ -453,7 +453,7 @@
             粗排与精排只需挂多头就能兼顾多目标，但召回决定了“哪些候选能被生成出来”。为把成交、探索、广告等多条独立召回通道收拢进单模型，DCGR 在解码 3 位 RQ-KMeans 语义 ID $(\texttt{SID}_0, \texttt{SID}_1, \texttt{SID}_2)$ 之前，先基于检索上下文 $\mathcal{H} = (\mathcal{S}, \texttt{CTX})$ 预测一段两步<strong>决策前缀</strong> $\mathbf{z} = (\mathbf{z}^{p}, z_{aov})$：
           </p>
           <ul>
-            <li><strong>并行决策 token $\texttt{DT}^{p}$</strong>：在 $\texttt{CTX}$ 位置同时预测下单档位 $z_{oc}$、类目探索度 $z_{disc}$ 与自然/广告供给 $z_{ad}$ 三个独立维度并嵌入求和，避免人为规定解码先后次序。</li>
+            <li><strong>并行决策 token $\texttt{DT}^{p}$</strong>：在 $\texttt{CTX}$ 位置同时预测下单档位 $z_{oc}$、类目探索度 $z_{disc}$ 与自然/广告供给 $z_{ad}$ 三个独立维度并将各自 embedding 求和，避免人为规定解码先后次序。</li>
             <li><strong>条件决策 token $\texttt{DT}^{d}$</strong>：在 $\texttt{DT}^{p}$ 之后预测客单价档位 $z_{aov}$（拆开单量与客单价，区分“多笔便宜小单”与“单笔高价大单”）。</li>
           </ul>
           <p>
@@ -464,7 +464,7 @@
           \operatorname{Score}(\mathbf{z}, \texttt{Item}) &= \log P(\mathbf{z} \mid \mathcal{H}) + \beta\,\phi(\mathbf{z}) + \sum_{\ell=0}^{2} \log P\!\left(\texttt{SID}_{\ell} \mid \mathcal{H}, \mathbf{z}, \texttt{SID}_{\lt \ell}\right)
           \end{aligned}$$
           <p>
-            由于四个决策维度词表极小，线上只需一次前向就能算出全部合法前缀 $\mathbf{z}$ 的概率，加上偏置 $\beta \phi(\mathbf{z})$（数学上等价于带 KL 正则的策略偏移）后再带入统一束搜索解码 SID——调节线上 $\beta$ 即可实时撬动成交、探索或广告配比，无需重训或新增召回通道。
+            由于四个决策维度词表极小，线上只需一次前向就能算出全部合法前缀 $\mathbf{z}$ 的概率，加上偏置 $\beta \phi(\mathbf{z})$（数学上等价于带 KL 正则的策略偏移）后再带入统一 beam search 解码 SID——调节线上 $\beta$ 即可实时撬动成交、探索或广告配比，无需重训或新增召回通道。
           </p>
 
           <h4>序列原生训练（SNT）与相对时间旋转编码</h4>
@@ -502,7 +502,7 @@
 
           <h4>掩码动作建模（MAM）：不翻倍长度打通输入格式</h4>
           <p>
-            在 HSTU 里，为了做目标感知精排，必须把动作 token 交错插在物品之间（<code>[item, action, ...]</code>），这既让序列长度翻倍，又彻底破坏了与召回非交错序列的输入兼容性。UniPinRec 基于既有的连续向量生成式召回模型 PinRec，提出<strong>掩码动作建模（MAM）</strong>：将多热动作向量 $a_i$ 线性映射后沿特征维度直接拼接进物品嵌入，再投影到主干维度，使序列长度与位置结构同召回完全一致。
+            在 HSTU 里，为了做目标感知精排，必须把动作 token 交错插在物品之间（<code>[item, action, ...]</code>），这既让序列长度翻倍，又彻底破坏了与召回非交错序列的输入兼容性。UniPinRec 基于既有的连续向量生成式召回模型 PinRec，提出<strong>掩码动作建模（MAM）</strong>：将多热动作向量 $a_i$ 线性映射后沿特征维度直接拼接进物品 embedding，再投影到主干维度，使序列长度与位置结构同召回完全一致。
           </p>
           <p>
             训练时对历史位置以概率 $p_{\text{mask}} = 0.2$ 独立掩盖动作，对未来候选位置则 100% 掩盖动作，并用独立的 <code>[MASK]</code> 类别替换（与“已曝光无动作”显式区分），杜绝信息泄漏。注意力层采用类似 M-FALCON 的定制因果掩码（图右上）：历史 $n$ 个位置标准因果注意，尾部 $k$ 个未来候选共享固定位置 ID 与时间戳、各自回看全部历史但<strong>彼此互不可见</strong>，候选区注意力复杂度从 $O((n+k)^2)$ 降至 $O(n^2 + nk)$。
@@ -520,12 +520,12 @@
           \mathcal{L}_{\text{action}} &= \sum_{c=1}^{C} w_c \left[ \frac{1}{|\mathcal{M}_{\text{past}}|} \sum_{i \in \mathcal{M}_{\text{past}}} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z_i), a_i^{(c)}\right) + \frac{1}{k} \sum_{j=1}^{k} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z'_j), a'^{(c)}_j\right) \right]
           \end{aligned}$$
           <p>
-            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续嵌入，$z_i$ 与 $z'_j$ 分别为历史和候选位置的隐状态，$h_{\psi_c}$ 为第 $c$ 类动作的 MLP 预测头。联合训练让物品嵌入器同时吸收全库检索分布与曝光页精细排序梯度，避免了两阶段冻结微调带来的表征错位。
+            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续 embedding，$z_i$ 与 $z'_j$ 分别为历史和候选位置的隐状态，$h_{\psi_c}$ 为第 $c$ 类动作的 MLP 预测头。联合训练让物品 embedding 模块同时吸收全库检索分布与曝光页精细排序梯度，避免了两阶段冻结微调带来的表征错位。
           </p>
 
           <h4>跨进程 GPU KV-Cache 共享与 ANN 无缝协同</h4>
           <p>
-            区别于 SID 生成派，UniPinRec 完全兼容线上现有的 Triton + Faiss ANN 连续向量检索栈：召回节点算出历史序列后，用 <code>Faiss.search_and_reconstruct</code> 在一次调用里同时取回候选 Pin ID 与预存物品嵌入（省去排序侧重复查特征和过嵌入层），并将历史 KV Cache 写入预分配的共享 GPU 显存池，再把 CUDA IPC 句柄暴露给下游独立进程中的排序节点。
+            区别于 SID 生成派，UniPinRec 完全兼容线上现有的 Triton + Faiss ANN 连续向量检索栈：召回节点算出历史序列后，用 <code>Faiss.search_and_reconstruct</code> 在一次调用里同时取回候选 Pin ID 与预存物品 embedding（省去排序侧重复查特征和过 embedding 层），并将历史 KV Cache 写入预分配的共享 GPU 显存池，再把 CUDA IPC 句柄暴露给下游独立进程中的排序节点。
           </p>
           <p>
             排序节点零拷贝读取这份 $O(n^2)$ 历史缓存，只需对候选 token 跑一次 $O(nk)$ 增量解码即可出分（配合 FlexAttention 与 FP8 融合核进一步加速）。既省掉了重复编码用户的最大算力开销，又保留了微服务化分阶段灰度与无缝合流其他召回源的工程灵活性。
@@ -569,7 +569,7 @@
             线上推理将原本单轮粗排拆成两轮（$16{,}000 \to 2{,}000 \to 400$）：Round 1 对全部候选 $\mathcal{C}_q^{(0)}$ 跑前 $N$ 层并经 Shallow heads 与竞价策略计算首轮 ECPM 分数 $\bm{s}_q^{(1)}$，结合外部业务规则 $\mathcal{R}_q$ 筛出 Top-$K_1$ 幸存集 $\mathcal{C}_q^{(1)}$，同时将全包第 $N$ 层隐状态 $\bm{H}_i^{(N)}$ 缓存在当前 GPU 显存中。
           </p>
           <p>
-            Round 2 作为一条新请求到达时，引擎将幸存候选按原分包路由回持有缓存的同一张 GPU，跳过特征拉取、Embedding 查表与前 $N$ 层计算，直接从缓存捞出对应行沿后缀层 $\mathcal{F}_{\text{post}} = \mathcal{F}_L \circ \cdots \circ \mathcal{F}_{N+1}$ 续算至第 $L$ 层：
+            Round 2 作为一条新请求到达时，引擎将幸存候选按原分包路由回持有缓存的同一张 GPU，跳过特征拉取、embedding 查表与前 $N$ 层计算，直接从缓存捞出对应行沿后缀层 $\mathcal{F}_{\text{post}} = \mathcal{F}_L \circ \cdots \circ \mathcal{F}_{N+1}$ 续算至第 $L$ 层：
           </p>
           $$\begin{aligned}
           \mathcal{C}_q^{(1)} &= \operatorname{Select}_{K_1}\!\left(\mathcal{C}_q^{(0)}, \bm{s}_q^{(1)}; \mathcal{R}_q\right) \\[6pt]
