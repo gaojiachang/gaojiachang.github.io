@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OneModel统一召粗精 | Jiachang Gao</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <script>
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="../assets/katex/katex.min.css" />
+    <link rel="stylesheet" href="../assets/style.css" />
+    <style>
+      .title-em {
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      /* Taxonomy / group cards */
+      .group-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0 22px;
+      }
+
+      .group-card {
+        padding: 14px 16px;
+        border: 1px solid var(--divider);
+        border-top: 3px solid var(--accent);
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      .group-card h4 {
+        margin: 0 0 6px !important;
+        font-size: 0.96rem !important;
+        color: var(--text-strong);
+      }
+
+      .group-card .members {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+
+      .group-card p {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--text);
+      }
+
+      /* Paper header metadata (single-line title + 2 pills) */
+      .paper-meta {
+        margin: -2px 0 14px;
+        font-size: 0.84rem;
+        line-height: 1.65;
+        color: var(--text-muted);
+      }
+
+      .paper-fulltitle {
+        font-style: italic;
+        color: var(--text-muted);
+        margin-right: 6px;
+      }
+
+      .meta-pill {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: 1px;
+        padding: 1px 8px;
+        margin: 0 5px 0 0;
+        border-radius: 999px;
+        border: 1px solid var(--divider);
+        background: var(--bg-subtle);
+        color: var(--text);
+        font-size: 0.74rem;
+        line-height: 1.45;
+        white-space: nowrap;
+      }
+
+      .meta-pill:last-child {
+        margin-right: 0;
+      }
+
+      .meta-pill a {
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      /* Motivation strips */
+      .motive-box {
+        padding: 12px 16px;
+        margin: 12px 0 18px;
+        border-left: 3px solid var(--accent);
+        background: var(--bg-subtle);
+        border-radius: 0 6px 6px 0;
+        font-size: 0.95rem;
+        line-height: 1.75;
+      }
+
+      .motive-box + .motive-box {
+        margin-top: -8px;
+      }
+
+      .motive-box strong.m-tag {
+        color: var(--accent);
+        margin-right: 4px;
+      }
+
+      .prose .motive-box ol {
+        margin: 4px 0 0;
+        padding-left: 1.35em;
+      }
+
+      .prose .motive-box li {
+        margin: 4px 0;
+        line-height: 1.72;
+      }
+
+      .prose .motive-box li:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Official figure wrapper (white canvas guarantees dark-mode legibility) */
+      .prose figure.paper-fig {
+        margin: 18px 0 22px;
+        padding: 12px 12px 10px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--bg-subtle);
+      }
+
+      .prose figure.paper-fig .fig-canvas {
+        background: #ffffff;
+        border-radius: 5px;
+        padding: 12px;
+        overflow: hidden;
+      }
+
+      .prose figure.paper-fig img {
+        margin: 0 auto;
+        border: 0;
+        border-radius: 2px;
+        width: 100%;
+        height: auto;
+        background: #ffffff;
+      }
+
+      .prose figure.paper-fig.fig-narrow img {
+        max-width: 580px;
+      }
+
+      .prose figure.paper-fig figcaption {
+        margin-top: 9px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .zoom-overlay img {
+        padding: 14px;
+        background: #ffffff;
+      }
+
+      @media (max-width: 720px) {
+        .group-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body class="note-page" data-active="notes" data-root="../">
+    <main class="note-shell page-container">
+      <div>
+        <h1 class="note-title">
+          <span class="title-em">OneModel</span>统一召粗精
+        </h1>
+
+        <article class="prose">
+          <p>
+            传统工业推荐系统普遍按“召回 → 粗排 → 精排”拆成多个独立模型，即便早期生成式架构（如 HSTU）统一了网络积木，各阶段在线上仍各自训练与部署，导致用户行为序列反复编码、跨阶段目标割裂与算力分散。近期快手、字节、Pinterest 等机构沿着 OneModel 路线探索打通多阶段漏斗；本文梳理 6 篇代表工作，对比端到端生成接管漏斗、共享主干贯通召排以及渐进式计算复用三条演进路径。
+          </p>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/onemodel-cascade/overview_routes.png" alt="OneTrans-V2 Fig. 1：工业推荐级联漏斗统一的两条代表路线对比" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>OneTrans-V2 Fig. 1</strong>：工业推荐统一漏斗的两条代表路线——上方 (a) 以 OneRec 为例，用单一生成式模型配合奖励模型直接替代级联漏斗；下方 (b) 以 OneTrans-V2 为例，保留“十亿 → 千 → 百 → 十”逐级漏斗筛选，但用同一 Transformer 共享用户上下文贯通召回、粗排与精排。
+            </figcaption>
+          </figure>
+
+          <h2 id="comparison" data-toc-text="一、横向对比">一、横向对比</h2>
+
+          <h3 id="common-similarities" data-toc-text="共同相同点">（1）六篇论文的共同相同点</h3>
+          <ul>
+            <li>
+              <strong>消除用户侧重复编码与阶段割裂</strong>：不再让不同阶段各自从头编码同一条用户行为序列，而是在统一主干上共享用户表征与参数，打通跨阶段信息传递。
+            </li>
+            <li>
+              <strong>直面多阶段优化目标失配</strong>：传统级联中上游漏掉的候选下游无法挽回，统一建模普遍通过联合训练或跨阶段监督来拉齐上下游排序一致性。
+            </li>
+            <li>
+              <strong>算法架构与推理系统强绑定</strong>：单模型承接多阶段后计算与显存重心随之转移，必须配套设计缓存共享与推理加速方案，才能在严苛时延与机器预算内全量上线。
+            </li>
+            <li>
+              <strong>统一边界受业务约束支配</strong>：能否彻底砍掉下游漏斗、是否保留候选侧特征与外部过滤节点，本质上取决于各自业务的特征结构、多目标复杂度与商业规则约束。
+            </li>
+          </ul>
+
+          <h3 id="group-similarities" data-toc-text="分组相同点">（2）分组相同点：按漏斗统一形态划分为三大流派</h3>
+          <div class="group-grid">
+            <div class="group-card">
+              <h4>流派一 · 端到端生成接管漏斗</h4>
+              <div class="members">OneRec / UniGRF / Sona</div>
+              <p>
+                以生成式序列建模为核心吸收原本分离的召回与排序流程，通过单模型直接产出最终推荐，或在共享编码之上同步完成生成候选与排序精调，彻底替代多路召回拼装。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派二 · 共享主干贯通级联</h4>
+              <div class="members">OneTrans-V2 / UniPinRec</div>
+              <p>
+                保留漏斗逐层缩减候选集的工程结构，将耗时的用户行为编码收拢进同一 Transformer 主干与共享上下文缓存，同时允许各阶段维持独立的候选特征交互与检索形态。
+              </p>
+            </div>
+            <div class="group-card">
+              <h4>流派三 · 渐进式跨层计算复用</h4>
+              <div class="members">OmniPreRank</div>
+              <p>
+                面向强耦合外部竞价与业务规则的商业广告漏斗，不强行拆除阶段过滤边界，而在单模型内部按网络深度切分多轮打分，跨过外部筛选后直接复用幸存候选的中间状态续算。
+              </p>
+            </div>
+          </div>
+
+          <h2 id="deep-dive" data-toc-text="二、逐篇精读">二、逐篇精读</h2>
+
+          <!-- 1. OneRec -->
+          <h3 id="onerec" data-toc-text="1. OneRec">1. OneRec</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">OneRec: Unifying Retrieve and Rank with Generative Recommender and Iterative Preference Alignment</span>
+            <span class="meta-pill">快手 · arXiv '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2502.18965" target="_blank" rel="noopener">arXiv:2502.18965v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>传统“召回 → 粗排 → 精排”级联各阶段独立优化，上游截断成为下游效果天花板，且算力被多套孤立模型分散。</li>
+              <li>早期生成式推荐（如 TIGER）精度打不过工业精排，只能退居召回侧当一路通道；且逐条预测单物品缺少列表级连贯性与多样性。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/onemodel-cascade/onerec_arch.png" alt="OneRec 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>OneRec Fig. 2</strong>：上下两栏——上半 (a) 为 Encoder-Decoder 生成主干，左侧全可见自注意力编码用户历史语义序列 $\mathcal{H}_u$ 得到 $\bm{H}$，右侧 Decoder 经交叉注意力读取 $\bm{H}$ 并经稀疏 MoE 层自回归产出高价值会话 $\mathcal{S}$；下半 (b) 为迭代偏好对齐（IPA），由当前模型 $\text{OneRec}_t$ 束搜索生成多条候选会话，经奖励模型打分挑出最优与最差对做 DPO 迭代更新。
+            </figcaption>
+          </figure>
+
+          <h4>均衡语义量化与会话级生成主干</h4>
+          <p>
+            现有生成式推荐常用 RQ-VAE 把商品嵌入量化成语义 ID（SID），但容易出现大量视频挤进少数热门簇的“沙漏现象”。OneRec 改用<strong>均衡残差 K-Means</strong>：对已与用户行为对齐的多模态视频嵌入逐层聚类，每层严格按等容量 $w = |\mathcal{V}|/K$ 分配归属，把每条视频编成 $L$ 位粗到细的语义 token。
+          </p>
+          <p>
+            在建模粒度上，OneRec 跳出“一次猜下一条视频”，改为<strong>会话级（Session-wise）生成</strong>：把单次请求返回的 5–10 条短视频打包成有序会话 $\mathcal{S}$，筛选有效观看条数、时长与互动均达标的高价值会话作正样本，让模型端到端学会列表内的连贯性与多样性，省去下游手工打散规则。
+          </p>
+          <p>
+            主干采用 T5 式 Encoder-Decoder：Encoder 对历史行为序列 $\mathcal{H}_u$ 做双向全可见编码输出 $\bm{H}$；Decoder 将普通 FFN 替换为稀疏 MoE 层（每 token 仅路由激活 Top-$K_{\text{MoE}}$ 个专家），在不成比例推高推理 FLOPs 的前提下扩充模型容量，先以标准下一词交叉熵 $\mathcal{L}_{\text{NTP}}$ 训出初始种子模型 $M_t$。
+          </p>
+
+          <h4>迭代偏好对齐（IPA）与会话奖励模型</h4>
+          <p>
+            纯靠下一词预测只学了“像日志里的好会话”，缺少精排级别的多目标区分度；但推荐线上每次请求只曝光一组结果，无法像 NLP 那样直接拿到同一请求的成对正/负完整输出。作者为此训练了一个会话级奖励模型 $R(\bm{u}, \mathcal{S})$：先对候选会话中每条视频做目标感知交互，再用自注意力融合列表内视频间影响，最后挂多个 MLP 头预测观看时长与点赞/完播等互动概率。
+          </p>
+          <p>
+            进入 IPA 阶段后，为了控制束搜索训练开销，仅随机抽 1% 的请求做偏好对齐：由当前快照 $M_t$ 束搜索生成 $N$ 条候选会话，用 $R(\bm{u}, \mathcal{S})$ 选出最高分作胜者 $\mathcal{S}_u^{w}$、最低分作自生成难负样本 $\mathcal{S}_u^{l}$，联合 $\mathcal{L}_{\text{NTP}} + \lambda \mathcal{L}_{\text{DPO}}$ 迭代更新至 $M_{t+1}$：
+          </p>
+          $$\mathcal{L}_{\text{DPO}} = -\log \sigma\!\left(\beta \log \frac{M_{t+1}(\mathcal{S}_u^{w} \mid \mathcal{H}_u)}{M_t(\mathcal{S}_u^{w} \mid \mathcal{H}_u)} - \beta \log \frac{M_{t+1}(\mathcal{S}_u^{l} \mid \mathcal{H}_u)}{M_t(\mathcal{S}_u^{l} \mid \mathcal{H}_u)}\right)$$
+          <p>
+            相比随机采样负例，束搜索产出的最低分会话本身概率并不低、更具迷惑性；随着模型快照 $M_t \to M_{t+1}$ 滚动刷新，奖励模型的精排判断力被持续吸收进生成策略，使单一生成模型得以在线上直接替掉多阶段漏斗。
+          </p>
+
+          <!-- 2. UniGRF -->
+          <h3 id="unigrf" data-toc-text="2. UniGRF">2. UniGRF</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">Killing Two Birds with One Stone: Unifying Retrieval and Ranking with a Single Generative Recommendation Model</span>
+            <span class="meta-pill">中科大 &amp; 华为 · SIGIR '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2504.16454" target="_blank" rel="noopener">arXiv:2504.16454v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>以 HSTU 为代表的生成式推荐虽统一了网络积木，但召回与排序仍分训两套独立模型，跨阶段存在信息损失且训练部署成本翻倍。</li>
+              <li>简单把召回与排序拼进同一个共享模型时，两阶段既缺乏显式协同反哺，又因收敛速率迥异（排序极易提前过拟合）而难以同步达到最优。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/onemodel-cascade/unigrf_arch.png" alt="UniGRF 官方架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>UniGRF Fig. 1</strong>：左右分栏——左栏 4.1 为统一序列主干，将物品与反馈交错序列 $(i_1, b_1, \dots, i_n, b_n)$ 输入共享自回归模型，按输出位置直接分叉承接 Retrieval 与 Ranking；右上 4.3 为梯度引导自适应加权器，按损失下降比值 $r_a, r_b$ 经 Softmax 动态调整两任务权重；右下 4.2 为排序驱动增强器，用排序头从负样本池筛选难负样本 $H$ 与潜在正样本 $P$ 反哺检索。
+            </figcaption>
+          </figure>
+
+          <h4>按输出位置解耦的统一序列主干</h4>
+          <p>
+            UniGRF 不绑定特定主干（HSTU、Llama 等自回归 Transformer 均可即插即用）。将用户按时间排序的物品与点击反馈交错写成 $X_u = \{i_1, b_1, \dots, i_n, b_n\}$（$b_k \in \{0, 1\}$），查表得嵌入序列 $\mathbf{e}_u = \{\mathbf{e}_1^i, \mathbf{e}_1^b, \dots, \mathbf{e}_n^i, \mathbf{e}_n^b\}$ 后输入共享自回归主干：
+          </p>
+          $$\operatorname{Transformer}(\mathbf{e}_u) = \left\{\mathbf{e}_1^{b'}, \mathbf{e}_2^{i'}, \dots, \mathbf{e}_k^{b'}, \mathbf{e}_{k+1}^{i'}, \dots, \mathbf{e}_n^{b'}, \mathbf{e}_{n+1}^{i'}\right\}$$
+          <p>
+            模型按位置职责直接一分为二：跟在物品 $i_k$ 后的隐状态 $\mathbf{e}_k^{b'}$ 过轻量打分网络 $f_{\phi}(\cdot)$ 预测点击率，计算二分类排序损失 $\mathcal{L}_{\text{ranking}}$；跟在反馈 $b_k$ 后的隐状态 $\mathbf{e}_{k+1}^{i'}$ 预测下一个交互物品表征，与随机负样本池 $\mathcal{S}$ 算 Sampled Softmax 检索损失 $\mathcal{L}_{\text{retrieval}}$。全参数共享天然把两套模型的时空开销减半，也让排序吸收了检索的全库负样本分布。
+          </p>
+
+          <h4>排序驱动增强器（Ranking-Driven Enhancer）</h4>
+          <p>
+            检索端随机负采样常常挑到一眼可辨的简单负例，也可能把未曝光但用户其实喜欢的物品误标成负例。UniGRF 直接复用同一模型内精度更高的排序打分 $s_{\text{rank}} = \sigma(f_{\phi}(\mathbf{e}^{\mathcal{S}}))$ 与检索相似度 $s_{\text{ret}} = \sigma(\mathbf{e}^{i'} \cdot \mathbf{e}^{\mathcal{S}})$ 对负样本池 $\mathcal{S}$ 做双向样本精炼：
+          </p>
+          <ul>
+            <li>
+              <strong>难负样本挖掘（$H$）</strong>：用相对比值 $s_{\text{ret}} \cdot (s_{\text{ret}} / s_{\text{rank}} - 1)$ 挑出“检索分虚高、但排序判定用户不喜欢”的 Top-$m$ 迷惑样本，加入下一轮检索负采样直到检索端能把它们拉低。
+            </li>
+            <li>
+              <strong>潜在正样本纠偏（$P$）</strong>：把排序分超过阈值 $\alpha$ 的随机负样本改标为正样本，纠正假负例误导。由于两任务共享全部主干参数，检索表征变准后会反过来抬升排序效果，形成互相增强闭环。
+            </li>
+          </ul>
+
+          <h4>梯度引导自适应加权（Adaptive Weighter）</h4>
+          <p>
+            实验中检索往往要跑上百轮才收敛，排序却可能在十几轮后开始过拟合。作者用相邻两步损失比值近似相对收敛速率（$r_a = \mathcal{L}_{\text{retrieval}}^{t} / \mathcal{L}_{\text{retrieval}}^{t-1}$、$r_b = \mathcal{L}_{\text{ranking}}^{t} / \mathcal{L}_{\text{ranking}}^{t-1}$，比值越大说明下降越慢），经带温度 $T$ 的 Softmax 动态分配权重（$\lambda_a, \lambda_b$ 用于对齐两损失量级）：
+          </p>
+          $$\begin{aligned}
+          w_a &= \frac{\lambda_a \exp(r_a / T)}{\exp(r_a / T) + \exp(r_b / T)} \\[6pt]
+          w_b &= \frac{\lambda_b \exp(r_b / T)}{\exp(r_a / T) + \exp(r_b / T)} \\[6pt]
+          \mathcal{L}^{t} &= w_a \mathcal{L}_{\text{retrieval}}^{t} + w_b \mathcal{L}_{\text{ranking}}^{t}
+          \end{aligned}$$
+          <p>
+            当某一阶段下降变慢时，其比值 $r$ 偏大、权重随之自动提高，从而压住快收敛任务的过拟合、让召回与排序同步到达最优。
+          </p>
+
+          <!-- 3. Sona -->
+          <h3 id="sona" data-toc-text="3. Sona">3. Sona</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">Sona Technical Report</span>
+            <span class="meta-pill">Yandex Music · arXiv '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2608.11015" target="_blank" rel="noopener">arXiv:2608.11015v2</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>音乐流媒体线上漏斗长期叠加 15 路以上召回与吃数百个人工特征的粗精排模型，维护与迭代成本沉重。</li>
+              <li>音乐消费以被动连播、高频复听为主，完全抛弃人工特征后，单靠稀疏互动反馈与短窗口请求样本很难撑起高精度排序。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/onemodel-cascade/sona_arch.png" alt="Sona 官方架构图 Figure 2.1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Sona Fig. 2.1</strong>：上下两栏——上半 Serving Path 为线上单模型推理链路，Shared Encoder 编码用户历史一次产出共享用户表征，供 Decoder 束搜索生成 SID 候选并映射回曲库歌曲，再交由右侧 Ranking Module 直接精排输出；下半 Training Signals 仅在训练期启用，离线语义 Tokenizer 提供 $\mathcal{L}_{\text{NTP}}$，冻结的超大 Teacher Ranker 提供 $\mathcal{L}_{\text{Distillation}}$。
+            </figcaption>
+          </figure>
+
+          <h4>零人工特征编码与历史压缩（History Compression）</h4>
+          <p>
+            Sona 和它的教师模型全程<strong>零人工交叉特征</strong>：每条历史事件只读取原始日志字段（曲目/歌手 ID 哈希与分桶时长、端内场景标记、点赞与分桶完播率），分别过物品、场景、反馈三个嵌入器后求和拼成事件序列，前端拼一个全局 CLS token 送入共享编码器。
+          </p>
+          <p>
+            为了在线上承受 $N = 8192$ 条超长听歌历史，编码器采用<strong>不均匀分配深度的历史压缩</strong>：将序列切成近期块 $R$（最近 $n_r = 2048$ 条）和远期块 $O$（其余 $n_o$ 条），先做两块间的单层双向交叉注意与 1 层全序列自注意得 $X_O, X_R$，随后把最重的 7 层深栈只压在近期块 $X_R$ 上产出 $H_R$，最后拼成共享记忆 $K = [X_O; H_R]$。全量历史仍对下游可见，但推理计算量削减近半。
+          </p>
+
+          <h4>协同语义生成与共享记忆精排</h4>
+          <p>
+            离线语义 Tokenizer 先用冻结的多模态大模型 Qwen2.5-Omni 编码每首歌前 90 秒音频梅尔谱与元数据，再经 4 层 Transformer 在两类互不重叠的协同对（同请求共曝光的跨歌手曲目对、高 NPMI 的同歌手共听对）上做 InfoNCE 协同精调并加内容对齐正则，最后以 3 层残差 K-Means（每层 32,000 簇）量化为 3 位 SID。
+          </p>
+          <p>
+            线上推理时，浅层自回归 Decoder 对共享记忆 $K$ 做前缀树约束束搜索生成候选 SID 元组，并展开命中的所有同码曲目；随后 Ranking Module 用多层 Cross-Attention 直接拿候选曲目特征去查询同一份 $K$ 输出多目标分数并加权排序。整个请求只编码一次用户历史，一口气替换了原有 15+ 路召回与粗精排。
+          </p>
+
+          <h4>一年期离线大教师与 Rollout 蒸馏</h4>
+          <p>
+            按请求切样本训练 Encoder-Decoder 时，每条样本都要重编完整历史，算力只吃得起几周日志；而零人工特征精排极度依赖跨年长周期数据。
+          </p>
+          <p>
+            Sona 为此离线另训一个超大 <strong>Teacher Ranker</strong>：用无历史压缩的纯因果编码器（一次前向监督整条时间线）在<strong>一整年</strong>日志上先做下一曲预测预训练，再按 $\text{like} \gt \text{play} \gt \text{skip} \gt \text{dislike}$ 做 Pairwise + 多头 BCE 微调；上线时该教师彻底不参与推理，仅冻结并每日刷新作蒸馏监督源。
+          </p>
+          <p>
+            训练 Sona 时，除了对正反馈曲目算 Decoder 的 $\mathcal{L}_{\text{NTP}}$，还引入 <strong>Rollout Distillation</strong>：对当前 Decoder 束搜索实时产出的候选集 $\mathcal{B}$ 与线上曝光集 $\mathcal{I}$，由冻结教师给出 $n$ 个互动头分数 $r_c^{h}$，要求 Ranking Module 的对应预测 $\hat{r}_c^{h}$ 最小化逐头 MAE：
+          </p>
+          $$\begin{aligned}
+          \mathcal{L}_{\text{rollout}} &= \sum_{h=1}^{n} \frac{1}{|\mathcal{B}|} \sum_{c \in \mathcal{B}} \left|\hat{r}_c^{h} - r_c^{h}\right| \\[6pt]
+          \mathcal{L}_{\text{impression}} &= \sum_{h=1}^{n} \frac{1}{|\mathcal{I}|} \sum_{c \in \mathcal{I}} \left|\hat{r}_c^{h} - r_c^{h}\right| \\[6pt]
+          \mathcal{L} &= \mathcal{L}_{\text{NTP}} + \mathcal{L}_{\text{rollout}} + \mathcal{L}_{\text{impression}}
+          \end{aligned}$$
+          <p>
+            上式第一行用当前 Decoder 实时分布做蒸馏，保证精排模块练的正是它线上要排的候选分布；总损失梯度同步回传进共享 Encoder，把一年期大教师的排序能力与生成能力耦合在同一份用户表征里。
+          </p>
+
+          <!-- 4. OneTrans-V2 -->
+          <h3 id="onetrans-v2" data-toc-text="4. OneTrans-V2">4. OneTrans-V2</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">OneTrans-V2: Unifying Retrieval, Pre-rank, and Fine-rank with One Transformer in Industrial Recommender</span>
+            <span class="meta-pill">字节 · arXiv '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2609.28589" target="_blank" rel="noopener">arXiv:2609.28589v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>工业电商强依赖丰富的候选侧与用户-商品交叉特征，直接走纯端到端 SID 生成会因丢失这些特征而伤及精排精度；而 OneTrans 仅统一了精排单阶段，召/粗/精三阶段依然割裂。</li>
+              <li>召回侧不仅要生成候选，还往往为成交、探索、广告等不同业务目标各自维护独立通道，造成严重的通道碎片化。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/onemodel-cascade/onetrans_v2_arch.png" alt="OneTrans-V2 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>OneTrans-V2 Fig. 2</strong>：左中右三栏——左栏 (a) 为整体三阶段架构，共享行为序列与召回/粗排/精排三类非序列特征各自 Token 化后进入同一叠 TransBlock，上方分别接 DCGR 召回与粗/精排任务头（虚线 KD 为模型内精排蒸馏粗排）；中栏 (b) 为 TransBlock 混合参数化，行为 token 共享权重而各阶段 token 独享 QKVG/FFN 权重，经 Causal GQA 与门控注意力交互；右栏 (c) 为阶段可见性掩码，按请求时间锚定可见前缀并隔离 R/P/F 三阶段 token。
+            </figcaption>
+          </figure>
+
+          <h4>单 Transformer 贯通三阶段与阶段可见性掩码</h4>
+          <p>
+            OneTrans-V2 保留级联候选收缩、只统一用户侧主干，把召回、粗排、精排建模为同一 $N$ 层因果 Transformer 的三类任务。沿用 OneTrans 的<strong>混合参数化</strong>（图 b）：候选无关的用户行为序列 $\mathcal{S}$ 共享一套注意力与 FFN 权重，三阶段各自异构的非序列特征（$\mathcal{NS}_r, \mathcal{NS}_p, \mathcal{NS}_f$）则使用 token 专属参数。
+          </p>
+          <p>
+            主干内部引入 GQA（压缩跨阶段共享的 KV Cache 带宽）、QKNorm、门控注意力与 Sigmoid 路由的细粒度稀疏 MoE，并配合 $\mu\text{P}$ / Depth-$\mu\text{P}$ 稳住宽高扩展时的训练动态。
+          </p>
+          <p>
+            关键隔离由<strong>阶段可见性掩码</strong>完成（图 c）：行为序列 $\mathcal{S}$ 内部严格因果且永不回看阶段 token，确保长序列每次请求只编码一次；各阶段 token 按请求时间戳锚定到可见历史前缀，且 R/P/F 彼此屏蔽。这样粗排能把轻量特征压成 1 个 token 换吞吐，精排则保留多 token 承载完整交叉特征，并在同一次反传中用 detach 后的精排均值中心化 logit 直接蒸馏粗排（$\mathcal{L}_{kd}$），免去独立离线教师。
+          </p>
+
+          <h4>决策条件生成式召回（DCGR）</h4>
+          <p>
+            粗排与精排只需挂多头就能兼顾多目标，但召回决定了“哪些候选能被生成出来”。为把成交、探索、广告等多条独立召回通道收拢进单模型，DCGR 在解码 3 位 RQ-KMeans 语义 ID $(\texttt{SID}_0, \texttt{SID}_1, \texttt{SID}_2)$ 之前，先基于检索上下文 $\mathcal{H} = (\mathcal{S}, \texttt{CTX})$ 预测一段两步<strong>决策前缀</strong> $\mathbf{z} = (\mathbf{z}^{p}, z_{aov})$：
+          </p>
+          <ul>
+            <li><strong>并行决策 token $\texttt{DT}^{p}$</strong>：在 $\texttt{CTX}$ 位置同时预测下单档位 $z_{oc}$、类目探索度 $z_{disc}$ 与自然/广告供给 $z_{ad}$ 三个独立维度并嵌入求和，避免人为规定解码先后次序。</li>
+            <li><strong>条件决策 token $\texttt{DT}^{d}$</strong>：在 $\texttt{DT}^{p}$ 之后预测客单价档位 $z_{aov}$（拆开单量与客单价，区分“多笔便宜小单”与“单笔高价大单”）。</li>
+          </ul>
+          <p>
+            记各决策维度的业务偏置之和为 $\phi(\mathbf{z})$、线上可调强度系数为 $\beta$，DCGR 的联合生成分解与线上调控打分写作：
+          </p>
+          $$\begin{aligned}
+          P(\mathbf{z}, \texttt{Item} \mid \mathcal{H}) &= P(\mathbf{z} \mid \mathcal{H}) \cdot P(\texttt{Item} \mid \mathcal{H}, \mathbf{z}) \\[6pt]
+          \operatorname{Score}(\mathbf{z}, \texttt{Item}) &= \log P(\mathbf{z} \mid \mathcal{H}) + \beta\,\phi(\mathbf{z}) + \sum_{\ell=0}^{2} \log P\!\left(\texttt{SID}_{\ell} \mid \mathcal{H}, \mathbf{z}, \texttt{SID}_{\lt \ell}\right)
+          \end{aligned}$$
+          <p>
+            由于四个决策维度词表极小，线上只需一次前向就能算出全部合法前缀 $\mathbf{z}$ 的概率，加上偏置 $\beta \phi(\mathbf{z})$（数学上等价于带 KL 正则的策略偏移）后再带入统一束搜索解码 SID——调节线上 $\beta$ 即可实时撬动成交、探索或广告配比，无需重训或新增召回通道。
+          </p>
+
+          <h4>序列原生训练（SNT）与相对时间旋转编码</h4>
+          <p>
+            按曝光组织训练样本会让同一用户的超长行为序列在三阶段被重复拷贝编码上百次。SNT 改为按用户时间窗口打包样本：将只追加不插入的终身行为序列因果编码一次，窗口内所有请求与阶段的曝光各自按时间锚点读取对应前缀，大幅摊薄序列编码开销。
+          </p>
+          <p>
+            为了让不同时刻的请求从同一份编码序列中分辨“某条行为距今多久”，作者在跨阶段注意力上引入时间戳版旋转位置编码（RoPE）：用请求时间 $t_e$ 旋转查询向量 $\mathbf{q}_e^{\text{time}}$、用行为发生时间 $t_i$ 旋转键向量 $\mathbf{k}_i^{\text{time}}$，使点积项 $(R(t_e)\mathbf{q}_e^{\text{time}})^{\top}(R(t_i)\mathbf{k}_i^{\text{time}}) = (\mathbf{q}_e^{\text{time}})^{\top} R(t_i - t_e)\mathbf{k}_i^{\text{time}}$ 只取决于相对时间差 $t_i - t_e$，旋转后的历史键只需计算一次即可供全部请求与阶段复用。
+          </p>
+
+          <!-- 5. UniPinRec -->
+          <h3 id="unipinrec" data-toc-text="5. UniPinRec">5. UniPinRec</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">UniPinRec: Unifying Generative Retrieval and Ranking at Pinterest Scale</span>
+            <span class="meta-pill">Pinterest · RecSys '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2606.00422" target="_blank" rel="noopener">arXiv:2606.00422v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>此前工作要么只统一模型积木（如 HSTU 的输入格式、训练和服务栈仍按阶段割裂），要么彻底换成 SID 端到端生成，难以与关键词/热门等既有召回源组合，也失去分阶段灰度与回滚能力。</li>
+              <li>召回与排序都已转向大 Transformer 编码用户行为，若不打通输入、训练与推理服务全栈，就无法消除双倍计算冗余。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/onemodel-cascade/unipinrec_arch.png" alt="UniPinRec 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>UniPinRec Fig. 2</strong>：左上 Data Layer 展示按用户拼接的混合样本（历史互动序列 + Context + 含未点击负例的未来曝光页 Feedview）；左下 Model Layer 为共享 GPT-2 主干与掩码动作建模（MAM），随机掩盖 20% 历史动作并全量掩盖未来候选动作；右上为定制因果掩码（历史因果、未来候选互不可见）；右下双头同步优化下一物品 Sampled Softmax 召回与掩码位置多动作 BCE 排序。
+            </figcaption>
+          </figure>
+
+          <h4>掩码动作建模（MAM）：不翻倍长度打通输入格式</h4>
+          <p>
+            在 HSTU 里，为了做目标感知精排，必须把动作 token 交错插在物品之间（<code>[item, action, ...]</code>），这既让序列长度翻倍，又彻底破坏了与召回非交错序列的输入兼容性。UniPinRec 基于既有的连续向量生成式召回模型 PinRec，提出<strong>掩码动作建模（MAM）</strong>：将多热动作向量 $a_i$ 线性映射后沿特征维度直接拼接进物品嵌入，再投影到主干维度，使序列长度与位置结构同召回完全一致。
+          </p>
+          <p>
+            训练时对历史位置以概率 $p_{\text{mask}} = 0.2$ 独立掩盖动作，对未来候选位置则 100% 掩盖动作，并用独立的 <code>[MASK]</code> 类别替换（与“已曝光无动作”显式区分），杜绝信息泄漏。注意力层采用类似 M-FALCON 的定制因果掩码（图右上）：历史 $n$ 个位置标准因果注意，尾部 $k$ 个未来候选共享固定位置 ID 与时间戳、各自回看全部历史但<strong>彼此互不可见</strong>，候选区注意力复杂度从 $O((n+k)^2)$ 降至 $O(n^2 + nk)$。
+          </p>
+
+          <h4>混合曝光数据基建与单阶段联合训练</h4>
+          <p>
+            召回训练只需正反馈序列，排序训练则离不开含未点击负例的完整曝光页（Feedview）。为避免离线大表 Join 造成用户历史剧烈膨胀，作者在训练器内用 Ray 按用户 ID 桶化做内存实时 Join，把历史互动序列与后续完整曝光页动态拼成混合样本（并对无互动曝光页做 10% 下采样放大稀有互动信号）。
+          </p>
+          <p>
+            单阶段联合优化两个目标：在所有未掩盖历史位置 $H$ 上算带流行度 LogQ 纠偏的 Sampled Softmax 下一物品检索损失 $\mathcal{L}_{\text{item}}$（蓝框 Pin Decoder），同时在被掩盖的历史位置 $\mathcal{M}_{\text{past}}$ 与全部 $k$ 个未来候选位置上算 $C$ 类互动（点击、收藏、隐藏等）的加权 BCE 排序损失 $\mathcal{L}_{\text{action}}$（红框 Action Decoder）：
+          </p>
+          $$\begin{aligned}
+          \mathcal{L}_{\text{item}} &= \frac{1}{|H|} \sum_{t \in H} L_s\!\left(\hat{i}_{u,t},\, i_{u,t+1}\right) \\[6pt]
+          \mathcal{L}_{\text{action}} &= \sum_{c=1}^{C} w_c \left[ \frac{1}{|\mathcal{M}_{\text{past}}|} \sum_{i \in \mathcal{M}_{\text{past}}} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z_i), a_i^{(c)}\right) + \frac{1}{k} \sum_{j=1}^{k} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z'_j), a'^{(c)}_j\right) \right]
+          \end{aligned}$$
+          <p>
+            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续嵌入，$z_i$ 与 $z'_j$ 分别为历史和候选位置的隐状态，$h_{\psi_c}$ 为第 $c$ 类动作的 MLP 预测头。联合训练让物品嵌入器同时吸收全库检索分布与曝光页精细排序梯度，避免了两阶段冻结微调带来的表征错位。
+          </p>
+
+          <h4>跨进程 GPU KV-Cache 共享与 ANN 无缝协同</h4>
+          <p>
+            区别于 SID 生成派，UniPinRec 完全兼容线上现有的 Triton + Faiss ANN 连续向量检索栈：召回节点算出历史序列后，用 <code>Faiss.search_and_reconstruct</code> 在一次调用里同时取回候选 Pin ID 与预存物品嵌入（省去排序侧重复查特征和过嵌入层），并将历史 KV Cache 写入预分配的共享 GPU 显存池，再把 CUDA IPC 句柄暴露给下游独立进程中的排序节点。
+          </p>
+          <p>
+            排序节点零拷贝读取这份 $O(n^2)$ 历史缓存，只需对候选 token 跑一次 $O(nk)$ 增量解码即可出分（配合 FlexAttention 与 FP8 融合核进一步加速）。既省掉了重复编码用户的最大算力开销，又保留了微服务化分阶段灰度与无缝合流其他召回源的工程灵活性。
+          </p>
+
+          <!-- 6. OmniPreRank -->
+          <h3 id="omniprerank" data-toc-text="6. OmniPreRank">6. OmniPreRank</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">OmniPreRank: Progressive Computation Reuse for Pre-Ranking as a Step toward Unified Ranking</span>
+            <span class="meta-pill">阿里 · arXiv '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2611.40289" target="_blank" rel="noopener">arXiv:2611.40289v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>工业广告系统在漏斗各层之间强耦合着实时竞价（Bidding）、硬过滤与复杂商业规则，直接用单模型一锅端替换全漏斗的改造与验证风险极高。</li>
+              <li>粗排需面对召回送来的上万条候选，一旦加深模型或加重特征，每候选计算量会乘以数万倍，陷入“候选覆盖与建模深度不可兼得”的两难。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/onemodel-cascade/omniprerank_arch.png" alt="OmniPreRank 官方架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>OmniPreRank Fig. 2</strong>：左右分栏——左栏 (a) 为单模型浅/深两轮粗排续算流程，下半 Round 1 用前 $N$ 层与 Shallow heads 给 16,000 候选算 pLTR/pGMV、竞价并筛出 Top 2,000，同时在 GPU 缓存第 $N$ 层状态 $\bm{H}^{(N)}$；上半 Round 2 跳过前 $N$ 层直接沿第 $N+1 \sim L$ 层与 Deep heads 续算，重竞价后输出 400 条进精排；右栏 (b) 为单层轻量交叉注意力（LCA），非行为 token 独享 Q/O/FFN 权重查询共享 K/V 的行为 token，并逐层截断行为序列。
+            </figcaption>
+          </figure>
+
+          <h4>共享多任务主干与浅/深双深度联合训练</h4>
+          <p>
+            广告系统按 $\mathrm{ECPM}_i = \mathrm{pLTR}_i \cdot b_i$ 排序，其中出价 $b_i = \mathcal{B}(\mathrm{pGMV}_i; \bm{z}_i)$ 由竞价策略基于预期交易额 $\mathrm{pGMV}_i = \mathrm{pCVR}_i \cdot \mathrm{pAMT}_i$ 算得。OmniPreRank 基于 EST 轻量交叉注意力主干（图 b，用非行为 token $\bm{N}$ 查询行为 token $\bm{B}$，复杂度 $O(n_{\mathrm{N}} n_{\mathrm{B}} d)$ 且行为序列逐层截断），把原独立排序与估值模型统一进同一 $L = N + M$ 层 Transformer。
+          </p>
+          <p>
+            主干在浅层 $\ell_{\mathrm{S}} = N$（线上取 $N = 1$）与深层 $\ell_{\mathrm{D}} = L$（$L = 4$）各挂一套独立多任务预测头 $h_{\mathrm{S}}, h_{\mathrm{D}}$，两级均同时输出 $(\mathrm{pLTR}, \mathrm{pCVR}, \mathrm{pAMT})$ 以支持每轮竞价。训练时对每条样本跑满全部 $L$ 层，同时优化浅/深两级的精排 ECPM 保序损失与估值蒸馏损失，迫使前 $N$ 层既能直接给出高保真初筛分，又保留足够支撑后续深层续算的中间表征。
+          </p>
+
+          <h4>跨外部过滤的浅→深状态续算（Two-Round Continuation）</h4>
+          <p>
+            线上推理将原本单轮粗排拆成两轮（$16{,}000 \to 2{,}000 \to 400$）：Round 1 对全部候选 $\mathcal{C}_q^{(0)}$ 跑前 $N$ 层并经 Shallow heads 与竞价策略计算首轮 ECPM 分数 $\bm{s}_q^{(1)}$，结合外部业务规则 $\mathcal{R}_q$ 筛出 Top-$K_1$ 幸存集 $\mathcal{C}_q^{(1)}$，同时将全包第 $N$ 层隐状态 $\bm{H}_i^{(N)}$ 缓存在当前 GPU 显存中。
+          </p>
+          <p>
+            Round 2 作为一条新请求到达时，引擎将幸存候选按原分包路由回持有缓存的同一张 GPU，跳过特征拉取、Embedding 查表与前 $N$ 层计算，直接从缓存捞出对应行沿后缀层 $\mathcal{F}_{\text{post}} = \mathcal{F}_L \circ \cdots \circ \mathcal{F}_{N+1}$ 续算至第 $L$ 层：
+          </p>
+          $$\begin{aligned}
+          \mathcal{C}_q^{(1)} &= \operatorname{Select}_{K_1}\!\left(\mathcal{C}_q^{(0)}, \bm{s}_q^{(1)}; \mathcal{R}_q\right) \\[6pt]
+          \bm{H}_i^{(L)} &= \mathcal{F}_{\text{post}}\!\left(\bm{H}_i^{(N)}\right), \qquad i \in \mathcal{C}_q^{(1)}
+          \end{aligned}$$
+          <p>
+            因为候选间前向相互独立，续算结果在数值上与从头跑完 $L$ 层完全等价、无任何近似误差；随后 Deep heads 更新 pLTR 与 pGMV 并重新竞价，筛出最终 400 条送入精排。由于行为序列随深度逐层截断，最耗时的长序列计算集中在前 $N$ 层，跨过滤复用省去的算力远超浅层数占比本身。
+          </p>
+
+          <h4>竞价同机房直连与渐进式边界定位</h4>
+          <p>
+            此前竞价是跨机房 CPU RPC 服务，若两轮粗排都走跨机房往返会直接拉爆延迟。系统侧把竞价迁至同机房 GPU 与预测节点低延迟直连，在预测端直接合出 ECPM 再回传引擎；GPU 显存缓存池配 100ms TTL 与硬容量上限，一旦缓存超限或路由超时自动降级回 Round 1 浅层 ECPM 分，无需跨深度校准即可守住 SLA。
+          </p>
+          <p>
+            <strong>边界说明</strong>：严格来看，OmniPreRank 目前线上仅合并了粗排内部的浅/深两级（上游召回与下游精排仍各自独立），论文也将其明确定位为迈向“单模型多深度统一排序”的务实第一步——为强耦合竞价与规则过滤的商业系统提供了一种不推倒重来、可渐进合并的替代范式。
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <script src="../assets/katex/katex.min.js"></script>
+    <script src="../assets/katex/auto-render.min.js"></script>
+    <script src="./notes.js"></script>
+    <script src="../assets/app.js"></script>
+  </body>
+</html>
