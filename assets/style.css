@@ -668,7 +668,7 @@ html[data-theme="dark"] .note-row-title b {
   margin: 0 auto;
   padding: 48px 24px 80px;
   display: grid;
-  grid-template-columns: 220px minmax(0, 900px);
+  grid-template-columns: 220px minmax(0, 888px);
   gap: 44px;
   align-items: start;
 }
@@ -1183,7 +1183,7 @@ html[data-theme="dark"] .note-row-title b {
   color: #f28b92;
 }
 
-@media (max-width: 1199px) {
+@media (max-width: 1223px) {
   .note-shell.has-toc {
     display: block;
     max-width: var(--max-width);
