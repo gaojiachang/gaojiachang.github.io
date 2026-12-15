@@ -82,7 +82,7 @@
       exportBtn.disabled = true;
       exportBtn.classList.add("is-busy");
       var s = document.createElement("script");
-      s.src = relRoot + "assets/export-shots.js?v=80808d7";
+      s.src = relRoot + "assets/export-shots.js?v=bb1cb4e";
       s.onload = function () {
         exportBtn.disabled = false;
         exportBtn.classList.remove("is-busy");
@@ -1439,7 +1439,7 @@
         shell.insertBefore(tocNav, shell.firstChild);
 
         var contentEl = tocNav.nextElementSibling || prose;
-        var tocMql = window.matchMedia("(max-width: 1119px)");
+        var tocMql = window.matchMedia("(max-width: 1199px)");
         var wasStacked = tocMql.matches;
         var lastWidth = window.innerWidth;
         var isAdjustingScroll = false;
