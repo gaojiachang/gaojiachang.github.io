@@ -403,10 +403,10 @@
 
           <h4>一年期离线大教师与 Rollout 蒸馏</h4>
           <p>
-            按请求切样本训练 Encoder-Decoder 时，每条样本都要重编完整历史，算力只吃得起几周日志；而零人工特征精排极度依赖跨年长周期数据。
+            受线上延迟与吞吐预算制约，Sona 必须把编码器压成双向历史压缩结构，精排模块也限于 4 层，扛不住全量 8192 长度的深层重模型；同时，双向压缩与 Decoder 实时 rollout 均要求按请求切样本（每条样本仍输入完整长历史，但都要重编一次），导致初始训练只吃得起<strong>几周的目标请求</strong>，靠这点稀疏真实标签撑不起零人工特征精排。
           </p>
           <p>
-            Sona 为此离线另训一个超大 <strong>Teacher Ranker</strong>：用无历史压缩的纯因果编码器（一次前向监督整条时间线）在<strong>一整年</strong>日志上先做下一曲预测预训练，再按 $\text{like} \gt \text{play} \gt \text{skip} \gt \text{dislike}$ 做 Pairwise + 多头 BCE 微调；上线时该教师彻底不参与推理，仅冻结并每日刷新作蒸馏监督源。
+            为此，Sona 摆脱线上延迟约束离线另训 <strong>Teacher Ranker</strong>：用无历史压缩的 10 层纯因果编码器配 6 层打分器，把用户时间线打成单样本、一次前向监督沿线全部目标，借此吃下<strong>一整年</strong>日志（先做下一曲预测预训练，再按 $\text{like} \gt \text{play} \gt \text{skip} \gt \text{dislike}$ 做 Pairwise + 多头 BCE 微调）；上线时该教师不参与推理，仅冻结并每日刷新提供稠密软标签。
           </p>
           <p>
             训练 Sona 时，除了对正反馈曲目算 Decoder 的 $\mathcal{L}_{\text{NTP}}$，还引入 <strong>Rollout Distillation</strong>：对当前 Decoder 经 beam search 实时产出的候选集 $\mathcal{B}$ 与线上曝光集 $\mathcal{I}$，由冻结教师给出 $n$ 个互动头分数 $r_c^{h}$，要求 Ranking Module 的对应预测 $\hat{r}_c^{h}$ 最小化逐头 MAE：
