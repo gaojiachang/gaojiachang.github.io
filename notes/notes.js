@@ -7,6 +7,13 @@
 //   window.PV_CONFIG = { provider: "custom", baseUrl: "https://your-worker.workers.dev" };
 window.NOTES = [
   {
+    title: "OneModel统一召粗精",
+    titleHtml: "<strong>OneModel</strong>统一召粗精",
+    file: "onemodel-cascade.html",
+    createdAt: "2026-12-15 20:30",
+    keywords: "OneModel 统一召粗精 召回 粗排 精排 级联漏斗 OneRec UniGRF Sona OneTrans-V2 UniPinRec OmniPreRank 生成式推荐 SID DCGR MAM KV Cache 复用 搜广推",
+  },
+  {
     title: "当推荐开始 Reasoning：从 CoT 到隐式推理",
     titleHtml: "当推荐开始 <strong>Reasoning</strong>：从 CoT 到隐式推理",
     file: "recsys-reasoning.html",
