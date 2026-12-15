@@ -57,33 +57,37 @@
         color: var(--text);
       }
 
-      /* Paper header metadata */
-      .paper-fulltitle {
-        margin: 0 0 14px;
-        font-size: 0.9rem;
-        font-style: italic;
+      /* Paper header metadata (single-line title + 2 pills) */
+      .paper-meta {
+        margin: -2px 0 14px;
+        font-size: 0.84rem;
+        line-height: 1.65;
         color: var(--text-muted);
       }
 
-      .paper-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 10px;
-        align-items: center;
-        margin: -6px 0 14px;
-        font-size: 0.82rem;
+      .paper-fulltitle {
+        font-style: italic;
         color: var(--text-muted);
+        margin-right: 6px;
       }
 
       .meta-pill {
         display: inline-flex;
         align-items: center;
-        padding: 2px 9px;
+        vertical-align: 1px;
+        padding: 1px 8px;
+        margin: 0 5px 0 0;
         border-radius: 999px;
         border: 1px solid var(--divider);
         background: var(--bg-subtle);
         color: var(--text);
-        font-size: 0.78rem;
+        font-size: 0.74rem;
+        line-height: 1.45;
+        white-space: nowrap;
+      }
+
+      .meta-pill:last-child {
+        margin-right: 0;
       }
 
       .meta-pill a {
@@ -226,11 +230,10 @@
 
           <!-- 1. Leveraging LLM Reasoning -->
           <h3 id="google-cot" data-toc-text="1. Leveraging LLM Reasoning">1. Leveraging LLM Reasoning</h3>
-          <p class="paper-fulltitle">Leveraging LLM Reasoning Enhances Personalized Recommender Systems</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">Leveraging LLM Reasoning Enhances Personalized Recommender Systems</span>
             <span class="meta-pill">Google · ACL '24</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2408.00802" target="_blank" rel="noopener">arXiv:2408.00802v1</a></span>
-            <span class="meta-pill">纯文本 CoT · Rec-SAVER</span>
           </div>
 
           <div class="motive-box">
@@ -293,11 +296,10 @@
 
           <!-- 2. REG4Rec -->
           <h3 id="reg4rec" data-toc-text="2. REG4Rec">2. REG4Rec</h3>
-          <p class="paper-fulltitle">REG4Rec: Reasoning-Enhanced Generative Model for Large-Scale Recommendation Systems</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">REG4Rec: Reasoning-Enhanced Generative Model for Large-Scale Recommendation Systems</span>
             <span class="meta-pill">阿里 · ICDE '26</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2508.15308" target="_blank" rel="noopener">arXiv:2508.15308v4</a></span>
-            <span class="meta-pill">并行语义码本 · 反思剪枝</span>
           </div>
 
           <div class="motive-box">
@@ -361,11 +363,10 @@
 
           <!-- 3. OneRec-Think -->
           <h3 id="onerec-think" data-toc-text="3. OneRec-Think">3. OneRec-Think</h3>
-          <p class="paper-fulltitle">OneRec-Think: In-Text Reasoning for Generative Recommendation</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">OneRec-Think: In-Text Reasoning for Generative Recommendation</span>
             <span class="meta-pill">快手 · ACL '26</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2510.11639" target="_blank" rel="noopener">arXiv:2510.11639v2</a></span>
-            <span class="meta-pill">图文交错推理 · Think-Ahead</span>
           </div>
 
           <div class="motive-box">
@@ -423,11 +424,10 @@
 
           <!-- 4. RecZero -->
           <h3 id="reczero" data-toc-text="4. RecZero">4. RecZero</h3>
-          <p class="paper-fulltitle">Think before Recommendation: Autonomous Reasoning-enhanced Recommender</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">Think before Recommendation: Autonomous Reasoning-enhanced Recommender</span>
             <span class="meta-pill">阿里 &amp; NUS · NeurIPS '25</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2510.23077" target="_blank" rel="noopener">arXiv:2510.23077v1</a></span>
-            <span class="meta-pill">结构化模板 · 纯 RL 推演</span>
           </div>
 
           <div class="motive-box">
@@ -474,11 +474,10 @@
 
           <!-- 5. ReaRec -->
           <h3 id="rearec" data-toc-text="5. ReaRec">5. ReaRec</h3>
-          <p class="paper-fulltitle">Think Before Recommend: Unleashing the Latent Reasoning Power for Sequential Recommendation</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">Think Before Recommend: Unleashing the Latent Reasoning Power for Sequential Recommendation</span>
             <span class="meta-pill">人大 &amp; 阿里 · TKDE '26</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2503.22675" target="_blank" rel="noopener">arXiv:2503.22675v3</a></span>
-            <span class="meta-pill">隐状态自回归 · 推理时计算</span>
           </div>
 
           <div class="motive-box">
@@ -542,11 +541,10 @@
 
           <!-- 6. LatentR3 -->
           <h3 id="latentr3" data-toc-text="6. LatentR³">6. LatentR³</h3>
-          <p class="paper-fulltitle">Reinforced Latent Reasoning for LLM-based Recommendation</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">Reinforced Latent Reasoning for LLM-based Recommendation</span>
             <span class="meta-pill">NUS &amp; 中科大 · ICLR '26</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2505.19092" target="_blank" rel="noopener">arXiv:2505.19092v2</a></span>
-            <span class="meta-pill">LatentRATT · 连续空间 RL</span>
           </div>
 
           <div class="motive-box">
@@ -607,11 +605,10 @@
 
           <!-- 7. LARES -->
           <h3 id="lares" data-toc-text="7. LARES">7. LARES</h3>
-          <p class="paper-fulltitle">LARES: Latent Reasoning for Sequential Recommendation</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">LARES: Latent Reasoning for Sequential Recommendation</span>
             <span class="meta-pill">人大 &amp; 美团 · arXiv '25</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/2505.16865" target="_blank" rel="noopener">arXiv:2505.16865v2</a></span>
-            <span class="meta-pill">深度循环推理 · SPT + RPT</span>
           </div>
 
           <div class="motive-box">
