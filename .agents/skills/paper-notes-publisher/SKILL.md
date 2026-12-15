@@ -50,6 +50,7 @@ Copy the clean skeleton from [html-template.md](./references/html-template.md) a
    - Keep **ONLY** two subsections:
      - `（1）N 篇论文的共同相同点` (`<ul>` bullets)
      - `（2）分组相同点：按架构/演进范式划分为 X 大流派` (`.group-grid` of `.group-card`s — **keep categories compact, default 3 groups** even for 8–10+ papers, and order `二、逐篇精读` by group)
+   - **Pure abstraction — stop at what is shared**: In both `（1）` and `（2）`, state **only** the high-level common problem, constraint, or paradigm shift. **NEVER** tack on a parenthetical or list enumerating how individual papers differ (ban patterns like `（A、B 或 C）`, `构造、对齐或绕开`, `拿 X、Y、Z 或 W`, `要么……要么……`). Leave paper-specific implementations strictly to `二、逐篇精读`.
    - **DO NOT ADD**: `a. 相同点` wrapper headings, `b. 不同点` / core innovation cards, cross-cutting mechanism groups, giant comparison tables, or benchmark tables.
 4. **`二、逐篇精读`** (`<h2 id="deep-dive" data-toc-text="二、逐篇精读">`):
    - For each paper, use this exact sequence:
