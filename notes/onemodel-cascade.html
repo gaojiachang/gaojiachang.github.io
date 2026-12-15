@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=5a31332" />
+    <link rel="stylesheet" href="../assets/style.css?v=7d63bf3" />
     <style>
       .title-em {
         font-weight: 700;
@@ -230,7 +230,7 @@
               <h4>流派二 · 共享主干贯通级联</h4>
               <div class="members">OneTrans-V2 / UniPinRec</div>
               <p>
-                保留漏斗逐层缩减候选集的工程结构，将耗时的用户行为编码收拢进同一 Transformer 主干与共享上下文缓存，同时允许各阶段维持独立的候选特征交互与检索形态。
+                保留漏斗逐层缩减候选集的工程结构，将耗时的用户行为编码收拢进同一 Transformer 主干与共享上下文缓存，同时允许各阶段维持独立的候选特征交互与召回形态。
               </p>
             </div>
             <div class="group-card">
@@ -313,7 +313,7 @@
               <img src="../images/onemodel-cascade/unigrf_arch.png" alt="UniGRF 官方架构图 Figure 1" loading="lazy" />
             </div>
             <figcaption>
-              <strong>UniGRF Fig. 1</strong>：左右分栏——左栏 4.1 为统一序列主干，将物品与反馈交错序列 $(i_1, b_1, \dots, i_n, b_n)$ 输入共享自回归模型，按输出位置直接分叉承接 Retrieval 与 Ranking；右上 4.3 为梯度引导自适应加权器，按损失下降比值 $r_a, r_b$ 经 Softmax 动态调整两任务权重；右下 4.2 为排序驱动增强器，用排序头从负样本池筛选难负样本 $H$ 与潜在正样本 $P$ 反哺检索。
+              <strong>UniGRF Fig. 1</strong>：左右分栏——左栏 4.1 为统一序列主干，将物品与反馈交错序列 $(i_1, b_1, \dots, i_n, b_n)$ 输入共享自回归模型，按输出位置直接分叉承接 Retrieval 与 Ranking；右上 4.3 为梯度引导自适应加权器，按损失下降比值 $r_a, r_b$ 经 Softmax 动态调整两任务权重；右下 4.2 为排序驱动增强器，用排序头从负样本池筛选难负样本 $H$ 与潜在正样本 $P$ 反哺召回。
             </figcaption>
           </figure>
 
@@ -323,25 +323,25 @@
           </p>
           $$\operatorname{Transformer}(\mathbf{e}_u) = \left\{\mathbf{e}_1^{b'}, \mathbf{e}_2^{i'}, \dots, \mathbf{e}_k^{b'}, \mathbf{e}_{k+1}^{i'}, \dots, \mathbf{e}_n^{b'}, \mathbf{e}_{n+1}^{i'}\right\}$$
           <p>
-            模型按位置职责直接一分为二：跟在物品 $i_k$ 后的隐状态 $\mathbf{e}_k^{b'}$ 过轻量打分网络 $f_{\phi}(\cdot)$ 预测点击率，计算二分类排序损失 $\mathcal{L}_{\text{ranking}}$；跟在反馈 $b_k$ 后的隐状态 $\mathbf{e}_{k+1}^{i'}$ 预测下一个交互物品表征，与随机负样本池 $\mathcal{S}$ 算 Sampled Softmax 检索损失 $\mathcal{L}_{\text{retrieval}}$。全参数共享天然把两套模型的时空开销减半，也让排序吸收了检索的全库负样本分布。
+            模型按位置职责直接一分为二：跟在物品 $i_k$ 后的隐状态 $\mathbf{e}_k^{b'}$ 过轻量打分网络 $f_{\phi}(\cdot)$ 预测点击率，计算二分类排序损失 $\mathcal{L}_{\text{ranking}}$；跟在反馈 $b_k$ 后的隐状态 $\mathbf{e}_{k+1}^{i'}$ 预测下一个交互物品表征，与随机负样本池 $\mathcal{S}$ 算 Sampled Softmax 召回损失 $\mathcal{L}_{\text{retrieval}}$。全参数共享天然把两套模型的时空开销减半，也让排序吸收了召回的全库负样本分布。
           </p>
 
           <h4>排序驱动增强器（Ranking-Driven Enhancer）</h4>
           <p>
-            检索端随机负采样常常挑到一眼可辨的简单负例，也可能把未曝光但用户其实喜欢的物品误标成负例。UniGRF 直接复用同一模型内精度更高的排序打分 $s_{\text{rank}} = \sigma(f_{\phi}(\mathbf{e}^{\mathcal{S}}))$ 与检索相似度 $s_{\text{ret}} = \sigma(\mathbf{e}^{i'} \cdot \mathbf{e}^{\mathcal{S}})$ 对负样本池 $\mathcal{S}$ 做双向样本精炼：
+            召回端随机负采样常常挑到一眼可辨的简单负例，也可能把未曝光但用户其实喜欢的物品误标成负例。UniGRF 直接复用同一模型内精度更高的排序打分 $s_{\text{rank}} = \sigma(f_{\phi}(\mathbf{e}^{\mathcal{S}}))$ 与召回相似度 $s_{\text{ret}} = \sigma(\mathbf{e}^{i'} \cdot \mathbf{e}^{\mathcal{S}})$ 对负样本池 $\mathcal{S}$ 做双向样本精炼：
           </p>
           <ul>
             <li>
-              <strong>难负样本挖掘（$H$）</strong>：用相对比值 $s_{\text{ret}} \cdot (s_{\text{ret}} / s_{\text{rank}} - 1)$ 挑出“检索分虚高、但排序判定用户不喜欢”的 Top-$m$ 迷惑样本，加入下一轮检索负采样直到检索端能把它们拉低。
+              <strong>难负样本挖掘（$H$）</strong>：用相对比值 $s_{\text{ret}} \cdot (s_{\text{ret}} / s_{\text{rank}} - 1)$ 挑出“召回分虚高、但排序判定用户不喜欢”的 Top-$m$ 迷惑样本，加入下一轮召回负采样直到召回端能把它们拉低。
             </li>
             <li>
-              <strong>潜在正样本纠偏（$P$）</strong>：把排序分超过阈值 $\alpha$ 的随机负样本改标为正样本，纠正假负例误导。由于两任务共享全部主干参数，检索表征变准后会反过来抬升排序效果，形成互相增强闭环。
+              <strong>潜在正样本纠偏（$P$）</strong>：把排序分超过阈值 $\alpha$ 的随机负样本改标为正样本，纠正假负例误导。由于两任务共享全部主干参数，召回表征变准后会反过来抬升排序效果，形成互相增强闭环。
             </li>
           </ul>
 
           <h4>梯度引导自适应加权（Adaptive Weighter）</h4>
           <p>
-            实验中检索往往要跑上百轮才收敛，排序却可能在十几轮后开始过拟合。作者用相邻两步损失比值近似相对收敛速率（$r_a = \mathcal{L}_{\text{retrieval}}^{t} / \mathcal{L}_{\text{retrieval}}^{t-1}$、$r_b = \mathcal{L}_{\text{ranking}}^{t} / \mathcal{L}_{\text{ranking}}^{t-1}$，比值越大说明下降越慢），经带温度 $T$ 的 Softmax 动态分配权重（$\lambda_a, \lambda_b$ 用于对齐两损失量级）：
+            实验中召回往往要跑上百轮才收敛，排序却可能在十几轮后开始过拟合。作者用相邻两步损失比值近似相对收敛速率（$r_a = \mathcal{L}_{\text{retrieval}}^{t} / \mathcal{L}_{\text{retrieval}}^{t-1}$、$r_b = \mathcal{L}_{\text{ranking}}^{t} / \mathcal{L}_{\text{ranking}}^{t-1}$，比值越大说明下降越慢），经带温度 $T$ 的 Softmax 动态分配权重（$\lambda_a, \lambda_b$ 用于对齐两损失量级）：
           </p>
           $$\begin{aligned}
           w_a &= \frac{\lambda_a \exp(r_a / T)}{\exp(r_a / T) + \exp(r_b / T)} \\[6pt]
@@ -450,7 +450,7 @@
 
           <h4>决策条件生成式召回（DCGR）</h4>
           <p>
-            粗排与精排只需挂多头就能兼顾多目标，但召回决定了“哪些候选能被生成出来”。为把成交、探索、广告等多条独立召回通道收拢进单模型，DCGR 在解码 3 位 RQ-KMeans 语义 ID $(\texttt{SID}_0, \texttt{SID}_1, \texttt{SID}_2)$ 之前，先基于检索上下文 $\mathcal{H} = (\mathcal{S}, \texttt{CTX})$ 预测一段两步<strong>决策前缀</strong> $\mathbf{z} = (\mathbf{z}^{p}, z_{aov})$：
+            粗排与精排只需挂多头就能兼顾多目标，但召回决定了“哪些候选能被生成出来”。为把成交、探索、广告等多条独立召回通道收拢进单模型，DCGR 在解码 3 位 RQ-KMeans 语义 ID $(\texttt{SID}_0, \texttt{SID}_1, \texttt{SID}_2)$ 之前，先基于召回上下文 $\mathcal{H} = (\mathcal{S}, \texttt{CTX})$ 预测一段两步<strong>决策前缀</strong> $\mathbf{z} = (\mathbf{z}^{p}, z_{aov})$：
           </p>
           <ul>
             <li><strong>并行决策 token $\texttt{DT}^{p}$</strong>：在 $\texttt{CTX}$ 位置同时预测下单档位 $z_{oc}$、类目探索度 $z_{disc}$ 与自然/广告供给 $z_{ad}$ 三个独立维度并将各自 embedding 求和，避免人为规定解码先后次序。</li>
@@ -513,14 +513,14 @@
             召回训练只需正反馈序列，排序训练则离不开含未点击负例的完整曝光页（Feedview）。为避免离线大表 Join 造成用户历史剧烈膨胀，作者在训练器内用 Ray 按用户 ID 桶化做内存实时 Join，把历史互动序列与后续完整曝光页动态拼成混合样本（并对无互动曝光页做 10% 下采样放大稀有互动信号）。
           </p>
           <p>
-            单阶段联合优化两个目标：在所有未掩盖历史位置 $H$ 上算带流行度 LogQ 纠偏的 Sampled Softmax 下一物品检索损失 $\mathcal{L}_{\text{item}}$（蓝框 Pin Decoder），同时在被掩盖的历史位置 $\mathcal{M}_{\text{past}}$ 与全部 $k$ 个未来候选位置上算 $C$ 类互动（点击、收藏、隐藏等）的加权 BCE 排序损失 $\mathcal{L}_{\text{action}}$（红框 Action Decoder）：
+            单阶段联合优化两个目标：在所有未掩盖历史位置 $H$ 上算带流行度 LogQ 纠偏的 Sampled Softmax 下一物品召回损失 $\mathcal{L}_{\text{item}}$（蓝框 Pin Decoder），同时在被掩盖的历史位置 $\mathcal{M}_{\text{past}}$ 与全部 $k$ 个未来候选位置上算 $C$ 类互动（点击、收藏、隐藏等）的加权 BCE 排序损失 $\mathcal{L}_{\text{action}}$（红框 Action Decoder）：
           </p>
           $$\begin{aligned}
           \mathcal{L}_{\text{item}} &= \frac{1}{|H|} \sum_{t \in H} L_s\!\left(\hat{i}_{u,t},\, i_{u,t+1}\right) \\[6pt]
           \mathcal{L}_{\text{action}} &= \sum_{c=1}^{C} w_c \left[ \frac{1}{|\mathcal{M}_{\text{past}}|} \sum_{i \in \mathcal{M}_{\text{past}}} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z_i), a_i^{(c)}\right) + \frac{1}{k} \sum_{j=1}^{k} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z'_j), a'^{(c)}_j\right) \right]
           \end{aligned}$$
           <p>
-            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续 embedding，$z_i$ 与 $z'_j$ 分别为历史和候选位置的隐状态，$h_{\psi_c}$ 为第 $c$ 类动作的 MLP 预测头。联合训练让物品 embedding 模块同时吸收全库检索分布与曝光页精细排序梯度，避免了两阶段冻结微调带来的表征错位。
+            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续 embedding，$z_i$ 与 $z'_j$ 分别为历史和候选位置的隐状态，$h_{\psi_c}$ 为第 $c$ 类动作的 MLP 预测头。联合训练让物品 embedding 模块同时吸收全库召回分布与曝光页精细排序梯度，避免了两阶段冻结微调带来的表征错位。
           </p>
 
           <h4>跨进程 GPU KV-Cache 共享与 ANN 无缝协同</h4>
@@ -592,7 +592,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=5a31332"></script>
-    <script src="../assets/app.js?v=5a31332"></script>
+    <script src="./notes.js?v=7d63bf3"></script>
+    <script src="../assets/app.js?v=7d63bf3"></script>
   </body>
 </html>
