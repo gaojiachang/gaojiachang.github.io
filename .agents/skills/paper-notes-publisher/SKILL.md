@@ -12,125 +12,55 @@ description: >-
 
 # Paper Notes Publisher
 
-Turn a user-supplied **title** (optional `**emphasized**` spans) and **paper list** (arXiv IDs/URLs, titles, local PDFs, or Zotero screenshots) into:
-1. Official diagrams saved under `images/<slug>/`
-2. A minimal static HTML note at `notes/<slug>.html` (following [html-template.md](./references/html-template.md))
-3. A registry entry prepended to `notes/notes.js`
-4. A validated Git commit pushed to `origin/main` (auto-deployed to `gh-pages`)
-5. Ready-to-paste Xiaohongshu copy: exact blog title + verbatim lead paragraph (plain text) + targeted `#hashtags` (no rewritten body, no candidate titles, no extra tips)
+Given a **title** (optional `**emphasized**` spans) and **paper list** (arXiv IDs/URLs, titles, PDFs, or screenshots), produce: official figures in `images/<slug>/`, a minimal HTML note at `notes/<slug>.html` (skeleton in [html-template.md](./references/html-template.md)), a registry entry in `notes/notes.js`, a validated push to `origin/main`, and Xiaohongshu copy.
 
-## Workflow
+## 1. Sources & Official Figures
+- **Ground truth only**: Resolve exact title, arXiv ID/version, org/venue, and date. Fetch full text from `https://arxiv.org/html/<id>` (fallback: PDF/LaTeX) into the scratch directory (never commit scratch text). Never invent mechanisms, equations, symbols, or metrics.
+- **Diagrams (`images/<slug>/`)**: Prefer self-contained `.svg` (valid `viewBox`, zero external `<image>` / non-`#` `href`, zero `<foreignObject>`); if a LaTeXML SVG contains `<foreignObject>`, crop from the official arXiv PDF via `pymupdf` (`show_pdf_page` + `get_svg_image(text_as_path=1)`) or export 300-DPI `.png`. Downsample PNGs wider than 2400px to ~2000px.
+- **Figure markup & caption**: Wrap every image in `<figure class="paper-fig"><div class="fig-canvas"><img ... loading="lazy" /></div><figcaption>...</figcaption></figure>` (use `.fig-narrow` for narrow diagrams). Format captions as `<strong>Paper Fig. X</strong>：全图宏观导览` — put the **whole-figure spatial walkthrough** (colored regions / left-to-right / top-to-bottom module map) right inside `<figcaption>` so prose skips figure recap. Never write `点击放大` or `arXiv` IDs in captions.
 
-### 1. Gather Ground-Truth Sources (No Fabrication)
-- Resolve every paper's exact title, arXiv ID/version, affiliation/venue, and date.
-- Download full text from `https://arxiv.org/html/<id>` (fallback: PDF/LaTeX source) into the conversation's scratch directory (never commit raw scratch text to the repo).
-- Never invent mechanisms, equations, symbols, ablation numbers, or online metrics.
+## 2. Note Structure (`notes/<slug>.html`)
+Copy the skeleton from [html-template.md](./references/html-template.md) and keep `<article class="prose">` flat for `export-shots.js` (never hand-write navbar/footer). Follow this **exact order**:
 
-### 2. Fetch & Verify Official Architecture Diagrams
-- Save official architecture diagrams into `images/<slug>/` with clean filenames (e.g., `<paper>_arch.svg`).
-- Prefer **self-contained vector `.svg`** (verify valid `viewBox`, zero external `<image>` / non-`#` `href` links, zero `<foreignObject>`); otherwise use high-resolution `.png`.
-  - If an arXiv LaTeXML inline `<svg>` (often TikZ) contains `<foreignObject>`, **do not use it**; crop the figure from the official arXiv PDF via `pymupdf` (`show_pdf_page` + `get_svg_image(text_as_path=1)`) for a pure self-contained vector SVG, or render a 300-DPI PNG.
-  - Downsample ultra-wide PNGs (>2400px wide, e.g. 4000–5000px multi-MB exports) to ~2000px wide for fast page load and crisp screenshot export.
-- Wrap every `<img>` in `<figure class="paper-fig"><div class="fig-canvas"><img ... loading="lazy" /></div><figcaption>...</figcaption></figure>` so dark mode preserves crisp white diagram backgrounds. Use `.fig-narrow` for secondary/narrow diagrams.
-- **Caption rule**: Format strictly as `<strong>Paper Fig. X</strong>：全图宏观导览`.
-  - Put the **whole-figure spatial walkthrough** (colored regions / left-to-right / top-to-bottom overview mapping diagram labels to modules) directly inside `<figcaption>`, so the prose underneath can jump straight into the first module without repeating what the figure looks like.
-  - **NEVER** include `点击放大` (zoom works silently on click).
-  - **NEVER** include `(arXiv:xxxx)` or `, arXiv:xxxx` in captions (arXiv link belongs only once in `.paper-meta`).
+1. **Title (`<h1 class="note-title">`)**: Convert only the user's explicit `**keyword**` spans to `<span class="title-em">`; if none given, keep plain or emphasize at most one core term.
+2. **Lead paragraph**: One concise paragraph (paradigm context → what these papers tackle). Name at most **2–3 orgs + “等”**; no empty hype, no `.lead-meta`, no `.paper-chip` grids. Optional: 1 overview figure below.
+3. **`一、横向对比`** (`id="comparison"`): Include **ONLY** two subsections:
+   - `（1）N 篇论文的共同相同点` (`<ul>`)
+   - `（2）分组相同点：按架构/演进范式划分为 X 大流派` (`.group-grid`, default 3 compact groups; order `二、逐篇精读` by group)
+   - **Pure abstraction — stop at what is shared**: State **only** high-level common problems, constraints, or paradigm shifts. **NEVER** tack on parenthetical/list enumerations of how individual papers differ (ban `（A、B 或 C）`, `构造、对齐或绕开`, `拿 X、Y、Z 或 W`, `要么……要么……`). Leave paper-specific mechanisms to `二、逐篇精读`.
+   - **NEVER add** `b. 不同点`, comparison tables, or benchmark tables.
+4. **`二、逐篇精读`** (`id="deep-dive"`): Exact per-paper sequence:
+   1. `<h3 id="<paper>" data-toc-text="k. PaperName">k. PaperName</h3>`
+   2. `<p class="paper-fulltitle">Full English Title</p>`
+   3. `<div class="paper-meta">` with **3 short `.meta-pill`s** (org/venue, arXiv link, short core-idea tag — single-line at 640px width).
+   4. **`Motivation：` strip** (`.motive-box`, always English `Motivation：`).
+   5. **`Insight：` strip — STRICTLY OPTIONAL (omit by default)**: Add a second `.motive-box` (`Insight：`, `-8px` top margin) **ONLY** when the paper authors explicitly highlight a genuine conceptual/empirical insight. Never recap the method pipeline, stack module names, or cite metrics; omit and go straight to `<figure>` otherwise.
+   6. Official `<figure class="paper-fig">` (no `模型结构` heading before it, no `.flow-strip` below it).
+   7. **Architecture prose**: Split into **2–4 native `<h4>` subsections** by module/stage (TOC ignores `<h4>`). Cover **only the main pictured backbone + 1–2 headline innovations**; skip figure spatial recap (already in `<figcaption>`) and cut deep unpictured sub-modules in long reports.
+5. **STOP after the last paper** — never add a `三、总结 / 选型速记` section.
 
-### 3. Author `notes/<slug>.html`
-Copy the clean skeleton from [html-template.md](./references/html-template.md) and follow this **exact section order**:
+## 3. Writing & Math Style
+- **Clean hierarchy, zero card clutter**: Never use `.part-card`, `.block-parts`, `.takeaway-box`, bordered boxes, dividers, or filler labels (`对照原图`, `a.`/`b.`). Use `<p>` for transitions, `<ol>` for steps, `<ul>` for parallel items. Inside `Motivation：` (or optional `Insight：`), use `<ol>` for 2+ parallel points — never inline `①②③`.
+- **One topic per short block**: Start a new `<p>` when switching components, stages, or angles. Keep `<p>` / `<li>` concise (≤ ~220 visible chars); promote display `$$...$$` out of tall `<li>` into sibling `<p>` + `$$...$$`. Drop peripheral tricks and benchmark/A/B dumps.
+- **Define before using**: Introduce every key matrix, variable, and mapping *before* its display equation and explain its intuition right after. Before stating a conclusion or trade-off about a mechanism, first explain *why* it exists and *what* options were compared.
+- **Plain engineer Chinese & consistent terms**: Explain as a senior ML engineer to a teammate — lead with intuition + a concrete example, then parenthetical English terms; gloss domain shorthand on first mention (e.g., SIM retrieval). Pick **one** Chinese term per concept across a paper and ban awkward calques (e.g., avoid `欠规格请求规范化`, `残差批次`, `失败资产化`, `带理由微调`).
+- **KaTeX math rules**:
+  - Standard LaTeX only (`$...$` / `$$...$$`); zero legacy tags (`<i>`, `<b>`, `<sub>`, `<sup>`, `.frac`, `.cases`); write `\lt` / `\gt` instead of raw `<` / `>` inside LaTeX.
+  - Multi-step equations **MUST** use `\begin{aligned} ... \\[6pt] ... \end{aligned}` (never `, \qquad` on one line) and be referenced as “上式第一行 / 第二行”.
+  - **Real computation only**: Skip pseudo-formulas wrapping Agent flowcharts, set updates, or plain weighted checklists — explain those in plain Chinese.
 
-1. **Title (`<h1 class="note-title">`)**: Convert only the user's explicit `**keyword**` spans to `<span class="title-em">keyword</span>`. If no `**...**` spans are provided, keep the title plain (or emphasize at most one unmistakable core anchor term—never over-bold multiple phrases unprompted).
-2. **Lead paragraph**: One short, direct paragraph (legacy paradigm evolution → what this batch of papers addresses).
-   - **Concise org list**: Name at most **2–3 representative orgs + “等”** (e.g., `Google、Meta、字节等`); never enumerate 5+ institutions in one sentence.
-   - **NO** empty hype clauses (e.g., “把 Scaling Law 跑通到线上低延迟场景”).
-   - **NO** `.lead-meta` line and **NO** overview `.paper-chip` card grids.
-   - Optional: 1 overview paradigm comparison figure immediately after the lead paragraph.
-3. **`一、横向对比`** (`<h2 id="comparison" data-toc-text="一、横向对比">`):
-   - Keep **ONLY** two subsections:
-     - `（1）N 篇论文的共同相同点` (`<ul>` bullets)
-     - `（2）分组相同点：按架构/演进范式划分为 X 大流派` (`.group-grid` of `.group-card`s — **keep categories compact, default 3 groups** even for 8–10+ papers, and order `二、逐篇精读` by group)
-   - **Pure abstraction — stop at what is shared**: In both `（1）` and `（2）`, state **only** the high-level common problem, constraint, or paradigm shift. **NEVER** tack on a parenthetical or list enumerating how individual papers differ (ban patterns like `（A、B 或 C）`, `构造、对齐或绕开`, `拿 X、Y、Z 或 W`, `要么……要么……`). Leave paper-specific implementations strictly to `二、逐篇精读`.
-   - **DO NOT ADD**: `a. 相同点` wrapper headings, `b. 不同点` / core innovation cards, cross-cutting mechanism groups, giant comparison tables, or benchmark tables.
-4. **`二、逐篇精读`** (`<h2 id="deep-dive" data-toc-text="二、逐篇精读">`):
-   - For each paper, use this exact sequence:
-     1. `<h3 id="<paper>" data-toc-text="k. PaperName">k. PaperName</h3>`
-     2. `<p class="paper-fulltitle">Full English Paper Title</p>`
-     3. `<div class="paper-meta">` with **3 short `.meta-pill`s** (org/venue, clickable arXiv link, short core-idea tag — keep each brief enough to stay single-line in 640px screenshot export).
-     4. **`Motivation：` strip** (`.motive-box`, `<strong class="m-tag">Motivation：</strong>` — always English `Motivation：`, never `动机：` or `a. 动机：`).
-     5. **`Insight：` strip — STRICTLY OPTIONAL (omit by default)**: Include a second `.motive-box` (`<strong class="m-tag">Insight：</strong>`, directly below `Motivation：` with `-8px` top margin) **ONLY when the paper authors explicitly highlight a distinct conceptual or empirical insight** (e.g., an explicit `"Our key insight is..."` or author-surfaced non-obvious principle). **NEVER** fabricate an `Insight：` box by recapping the method pipeline, stacking module names/stages, or citing benchmark/A/B metrics; if the paper has no explicit author-stated insight, omit `Insight：` and go straight to `<figure>`.
-     6. Official architecture `<figure class="paper-fig">` — place the whole-figure spatial map directly inside `<figcaption>` (see §2 Caption rule); **NO** `模型结构` / `b. 模型结构精读（对照 Figure ...）` subheading before the figure, and **NO** dashed `.flow-strip` pill flowchart underneath.
-     7. **Architecture prose** (main focus): Organize each paper's body into **2–4 crisp native `<h4>` subsections** by logical module/stage (sidebar TOC ignores `<h4>`, and screenshot pagination binds `<h4>` to the block below it). Inside each `<h4>`, divide formatting roles cleanly: brief `<p>` for context/bridge, `<ol>` for figure-grounded steps, `<ul>` for parallel conclusions/rules/rewards. Do **not** repeat the whole-figure spatial overview already written in `<figcaption>`; cover **only the main backbone shown in the figure + 1–2 headline innovations**. For long engineering/system reports (e.g., 30–50 pages), deliberately cut deep unpictured subsections instead of cramming them into dense prose.
-5. **STOP after the last paper.**
-   - **DO NOT ADD** a `三、演进脉络与选型速记` / summary / cheatsheet section at the end.
+## 4. Register, Validate & Publish
+1. **Register in `notes/notes.js`**: Prepend `{ title, titleHtml?, file: "<slug>.html", createdAt: "YYYY-MM-DD HH:mm", keywords }`.
+2. **Validate** (Windows PowerShell 5.1: use `;` + `$LASTEXITCODE`, `@' ... '@ | python -`, `npm.cmd` — never `&&`/`||` or `<< 'EOF'`):
+   - `node --check notes/notes.js`
+   - Run the strict KaTeX + forbidden-markup script from [html-template.md](./references/html-template.md) (0 KaTeX errors, 0 unclosed `$`/`$$`, 0 legacy tags, 0 raw `**`/backticks, 0 raw `<`/`>` in math).
+   - Run Python `HTMLParser` + regex hygiene check: balanced tags (ignore void tags in `handle_endtag`), zero forbidden strings (`part-card`, `block-parts`, `flow-strip`, `takeaway-box`, `zoom-hint`, `点击放大`, `对照原图`, `<p><strong>模型结构</strong></p>`, `①②③④⑤`, `arXiv` in `<figcaption>`), 1 `Motivation：` per paper (+ optional author-grounded `Insight：`), all `<img src>` exist on disk with **0 orphan images** in `images/<slug>/`, and no bloated `<p>`/`<li>` (> ~220–240 visible chars).
+3. **Commit & push safely**: Explicitly run `git add notes/<slug>.html notes/notes.js images/<slug>` (**NEVER** `git add -A` or `git add .`), commit, and `git push origin main`.
 
-### 4. Writing Style & Pitfalls Checklist
-- **Clear visual hierarchy, zero AI card boxes**: Never split model architecture with `.part-card`, `.block-parts`, `.takeaway-box`, bordered boxes, or divider lines. Instead of dumping 6–8 flat `<p>` paragraphs in a row, use **2–4 native `<h4>` subheadings** per paper and concise 2–4 line `<p>` / `<ol>` / `<ul>` blocks.
-- **No sudden leaps — define before using**:
-  - **Symbols & equations**: Introduce every key matrix, variable, and mapping (e.g., $W_r \to \mathbf{e}_i^r = E_r(\mathbf{v}_i)$) *before* the display equation where it appears, and explain the intuitive/geometric meaning right after. Never drop undefined symbols into a formula.
-  - **Concepts & conclusions**: Before giving a finding or trade-off about a mechanism (e.g., "filtering isn't strictly better"), first state *why* that mechanism exists and *what* options were compared.
-- **Terminology consistency & natural Chinese**:
-  - Pick **one** consistent Chinese term per core concept across a paper/note and never drift mid-section (e.g., stick to `推理过程` rather than alternating randomly between `理由` and `推理`; stick to one term for `隐式推理状态` / `排序坑位`).
-  - Avoid awkward compressed calques (e.g., prefer `连同推理过程一起微调` over `带理由微调`).
-- **One topic/module per paragraph**: Start a new `<p>` whenever the subject switches to a different diagram component (e.g., shared `Experiment Journal` → `Online Agent`), stage, or angle (e.g., positive trajectory → reward-hacking case). Keep each `<p>` / `<li>` readable (roughly ≤ 200–240 visible characters); avoid embedding display `$$...$$` inside tall `<li>` items—promote them to sibling `<p>` + `$$...$$` blocks instead.
-- **Focus on architecture, drop noise**: Omit peripheral training tricks (e.g., multi-epoch parameter resets), unpictured minor sub-modules (internal weight tables, schema linters, secondary ablation tiers), and benchmark/A/B score dumps (especially never paste A/B or offline metrics into `Motivation：` or optional `Insight：`).
-- **Break lines wherever items are parallel**:
-  - Inside `Motivation：` (or optional `Insight：`), if there are **2+ parallel points**, use a compact `<ol><li>...</li></ol>`. **Never** cram inline `① ...；② ...；③ ...` into one paragraph. Keep single-sentence boxes inline.
-  - Split multi-role or multi-stage sequences (3+ parallel agents, skills, operators, or validation gates) using a clean borderless `<ul>` or `<ol>`.
-- **Plain engineer Chinese first — zero translationese**: Write the way a senior ML engineer explains a paper to a teammate, not like a compressed abstract translator.
-  - Lead with **plain intuition + a concrete example**, then put the English/paper-coined term in parentheses — especially for non-standard Agent/system terms (e.g., `Harness`, `Persona`, `semantic gradient`, `Paired Replay`).
-  - **Ban literal academic calques** that stall reading on first pass (e.g., avoid `欠规格请求规范化`, `残差批次`, `失败资产化`, `损失地形`, `架构固化`, `最小可辩护改动`; say what actually happens with a short concrete example instead).
-  - Briefly explain domain shorthand inline when first referenced (e.g., candidate-specific subsequences retrieved by SIM rather than bare `如 SIM`).
-- **No template filler**: Never write `（对照原图拆解 Block）` or numbered tutorial prefixes like `a.` / `b.`.
-- **Keep screenshot export compatible**: Leave `<body class="note-page" data-active="notes" data-root="../">` and place direct blocks inside `<article class="prose">` so [export-shots.js](../../../assets/export-shots.js) paginates whole paragraphs, whole figures, and whole formulas cleanly into ~3:4 PNGs. Do not hand-write a navbar or footer (`assets/app.js` injects navbar, TOC, reading progress, search, 2-state theme toggle, image zoom, and the `导出截图` camera button automatically).
-
-### 5. KaTeX Math Rules (Local Self-Hosted)
-- Load `../assets/katex/katex.min.css` before `../assets/style.css`, and load `katex.min.js` + `auto-render.min.js` right before `../assets/app.js`.
-- Write **all math in standard LaTeX** (`$...$` inline, `$$...$$` display). Never hand-roll `<i>`, `<b>`, `<sub>`, `<sup>`, `.frac`, or `.cases` for math.
-- In HTML text nodes, write `\lt` and `\gt` instead of raw `<` / `>` inside LaTeX to avoid HTML tag misparsing.
-- **Multi-step sequential equations MUST use multi-line alignment**:
-  ```latex
-  $$\begin{aligned}
-  \mathbf{z}_i &= \dots \\[6pt]
-  \mathbf{o}_i &= \dots
-  \end{aligned}$$
-  ```
-  Never place step 1 and step 2 on the same line separated by `, \qquad`. Reference them as “上式第一行 / 第二行” (not “上式右半”).
-- **Real computation only — skip pseudo-formulas**: Use display `$$...$$` selectively for equations with genuine mathematical/computational meaning (neural layer ops, real optimization objectives, loss/stability-scoring formulas). In Agent/system papers, **do NOT** reproduce symbol-wrapped flowcharts, set-update notation, or plain weighted scoring checklists (e.g., `S = \lambda_o O + \lambda_b B + \dots`, `g = E_{\mathrm{agent}}(h; \mathcal{T}, \mathcal{R})`); explain those in plain Chinese instead. Keep trivial indexing/pooling descriptions inline.
-
-### 6. Register in `notes/notes.js`
-Prepend a new object to `window.NOTES`:
-- `title`: plain text without markup (for search indexing)
-- `titleHtml`: optional HTML wrapping emphasized phrases in `<strong>...</strong>` (for bold black highlight on `/notes/`)
-- `file`: `"<slug>.html"`
-- `createdAt`: local timestamp `"YYYY-MM-DD HH:mm"` (used by the `/notes/` time sort tab)
-- `keywords`: space-separated paper names and Chinese/English domain terms
-
-### 7. Validate & Publish
-Note for Windows PowerShell 5.1: use `;` + `$LASTEXITCODE` (never `&&`/`||`), here-strings `@' ... '@ | python -` (never `<< 'EOF'`), and `npm.cmd`.
-
-Run all checks before committing:
-1. `node --check notes/notes.js`
-2. **Strict KaTeX check** via local `./assets/katex/katex.min.js`: parse every `$$...$$` and `$...$` inside `<article class="prose">` (excluding `<code>`/`<pre>`) with `katex.renderToString(tex, { displayMode, throwOnError: true, strict: "error" })` — require **0 errors, 0 unclosed delimiters**.
-3. **HTML & style hygiene check** via Python `HTMLParser` + regex:
-   - Balanced tags (0 errors, 0 unclosed non-void tags; ignore void tags in `handle_endtag` for XHTML-style `<meta ... />`).
-   - Zero legacy math tags (`class="m"`, `class="eq-box"`, `<i>`, `<b>`, `<sub>`, `<sup>`) and zero raw Markdown (`**`, backticks) inside `<article class="prose">`.
-   - Zero raw `<` or `>` inside LaTeX math (use `\lt` / `\gt`).
-   - Zero forbidden elements/strings (`part-card`, `block-parts`, `flow-strip`, `takeaway-box`, `zoom-hint`, `点击放大`, `对照原图`, `<p><strong>模型结构</strong></p>`, inline `①②③④⑤`, `arXiv` inside `<figcaption>`).
-   - Every paper has one `Motivation：` strip; any `Insight：` strip is strictly optional and only present when explicitly grounded in an author-stated insight in the source paper.
-   - Every `<img src="../images/...">` resolves to an existing file on disk, and **zero orphan images** remain inside `images/<slug>/`.
-   - Flag any `<p>` or leaf `<li>` text exceeding ~220–240 visible characters and split cleanly where appropriate.
-   - Optionally start `python -m http.server` briefly to visually spot-check rendered formulas, diagrams, and dark mode if any layout is unusual.
-4. **Safe Git commit & push**:
-   - Explicitly stage **only** the note's files: `git add notes/<slug>.html notes/notes.js images/<slug>`.
-   - **NEVER** run `git add -A` or `git add .` (avoid sweeping up unstaged user edits such as `index.html`).
-   - Commit and `git push origin main`.
-
-### 8. Output Xiaohongshu Copy (Reuse Blog Title & Lead)
-In the final reply (after a brief factual confirmation of the committed note & live URL `https://gaojiachang.github.io/notes/<slug>.html`), output **ready-to-paste Xiaohongshu copy** consisting strictly of:
-1. **Title**: Exact plain-text blog note title (`notes.js` `title`, no candidate title list or subtitle options).
-2. **Body**: Reuse the note's **first paragraph (lead `<p>`) verbatim as plain text** (strip HTML tags like `<strong>`). Do **not** write new summary copy, emoji bullet lists, bookmark cues, or comment questions.
+## 5. Xiaohongshu Copy
+After confirming the commit and live URL (`https://gaojiachang.github.io/notes/<slug>.html`), output **strictly**:
+1. **Title**: Exact plain-text blog title (`notes.js` `title` — no alternatives).
+2. **Body**: Verbatim plain-text lead `<p>` (strip HTML tags — no rewritten summary, bullet lists, or call-to-actions).
 3. **Tags**: 8–10 targeted `#hashtags` on the last line.
 
-- Do **not** add posting tips or extra commentary.
-- Do **not** put bare external URLs inside the Xiaohongshu text (avoids platform reach throttling).
+No posting tips, extra commentary, or bare external URLs inside the copy.
