@@ -1439,7 +1439,7 @@
         shell.insertBefore(tocNav, shell.firstChild);
 
         var contentEl = tocNav.nextElementSibling || prose;
-        var tocMql = window.matchMedia("(max-width: 1119px)");
+        var tocMql = window.matchMedia("(max-width: 1199px)");
         var wasStacked = tocMql.matches;
         var lastWidth = window.innerWidth;
         var isAdjustingScroll = false;
