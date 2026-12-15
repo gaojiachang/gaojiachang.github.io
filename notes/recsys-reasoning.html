@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=612c8e9" />
+    <link rel="stylesheet" href="../assets/style.css?v=2165eba" />
     <style>
       .title-em {
         font-weight: 700;
@@ -191,16 +191,16 @@
           <h3 id="common-similarities" data-toc-text="共同相同点">（1）七篇论文的共同相同点</h3>
           <ul>
             <li>
-              <strong>打破单步直出，用推理换效果</strong>：不再把历史序列一步映射到评分或目标物品，而是额外分配中间计算步（自然语言推理过程、离散语义 token 或连续隐向量），在决策前先整理用户偏好。
+              <strong>打破单步直出，用推理换效果</strong>：不再由历史行为一步映射到最终推荐结果，而是引入额外的中间计算阶段，在决策前先梳理用户偏好。
             </li>
             <li>
-              <strong>共同瓶颈是缺少“标准推理过程”</strong>：与数学题不同，用户偏好高度主观，线上日志只留下点击、购买或评分结果，并不记录喜欢的原因；各篇都在想办法在缺过程标注时构造、对齐或绕开推理监督。
+              <strong>共同瓶颈是缺少“标准推理过程”</strong>：与有客观解法的数学题不同，用户偏好高度主观，线上日志只留下最终交互反馈，几乎不记录“为什么喜欢”的过程监督。
             </li>
             <li>
-              <strong>密集转向 GRPO 类无价值网络 RL</strong>：除早期 CoT 蒸馏和 ReaRec 外，其余 5 篇均引入 GRPO 或其改版，省去昂贵的 Critic 网络，直接拿束搜索命中、评分误差、NDCG/Recall 或困惑度等可计算规则信号驱动推理探索。
+              <strong>密集转向无 Critic 的规则强化学习</strong>：多数工作采用 GRPO 及其变体，省去昂贵的价值网络，直接用推荐任务自身的可计算反馈驱动推理探索。
             </li>
             <li>
-              <strong>普遍直面线上延迟约束</strong>：推荐请求难以每次现场生成长段思维链，因此要么通过离在线拆分预生成前缀、蒸馏小模型，要么干脆把推理压缩进几步隐向量循环里。
+              <strong>普遍受限于线上低延迟约束</strong>：推荐场景对吞吐与时延极为敏感，难以照搬大模型长思维链的在线生成方式，必须在推理深度与推理成本间严格权衡。
             </li>
           </ul>
 
@@ -210,14 +210,14 @@
               <h4>流派一 · 显式推理（CoT / 语义 Token）</h4>
               <div class="members">Tsai et al. / REG4Rec / OneRec-Think / RecZero</div>
               <p>
-                把中间推理落成可读的自然语言推理过程、结构化思考标签或离散语义 token 路径，再基于路径预测评分或物品；从早期教师 CoT 蒸馏一路演进到工业 SID 交错推理与纯 RL 自主推演，可读、可控性强，主要挑战在推理数据噪声与生成延迟。
+                将中间思考过程显式落成离散符号序列，再据此产出最终推荐；优势在于过程可读、可控，主要挑战集中在推理信号质量与生成延迟。
               </p>
             </div>
             <div class="group-card">
               <h4>流派二 · 隐式潜空间推理</h4>
               <div class="members">ReaRec / LatentR³ / LARES</div>
               <p>
-                跳过自然语言词表，直接在连续隐向量空间里多步自回归回喂或深度循环迭代。既彻底摆脱 CoT 标注数据依赖，又能用极少步数拉深特征交互，把额外推理耗时压到线上可承受范围。
+                跳过自然语言词表，直接在连续潜空间内做多步迭代计算；既摆脱对显式 CoT 标注数据的依赖，也能用极少步数换取更深层的偏好建模，更契合推荐低延迟约束。
               </p>
             </div>
           </div>
@@ -669,7 +669,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=612c8e9"></script>
-    <script src="../assets/app.js?v=612c8e9"></script>
+    <script src="./notes.js?v=2165eba"></script>
+    <script src="../assets/app.js?v=2165eba"></script>
   </body>
 </html>
