@@ -31,12 +31,11 @@ Copy the skeleton from [html-template.md](./references/html-template.md) and kee
    - **NEVER add** `b. 不同点`, comparison tables, or benchmark tables.
 4. **`二、逐篇精读`** (`id="deep-dive"`): Exact per-paper sequence:
    1. `<h3 id="<paper>" data-toc-text="k. PaperName">k. PaperName</h3>`
-   2. `<p class="paper-fulltitle">Full English Title</p>`
-   3. `<div class="paper-meta">` with **3 short `.meta-pill`s** (org/venue, arXiv link, short core-idea tag — single-line at 640px width).
-   4. **`Motivation：` strip** (`.motive-box`, always English `Motivation：`).
-   5. **`Insight：` strip — STRICTLY OPTIONAL (omit by default)**: Add a second `.motive-box` (`Insight：`, `-8px` top margin) **ONLY** when the paper authors explicitly highlight a genuine conceptual/empirical insight. Never recap the method pipeline, stack module names, or cite metrics; omit and go straight to `<figure>` otherwise.
-   6. Official `<figure class="paper-fig">` (no `模型结构` heading before it, no `.flow-strip` below it).
-   7. **Architecture prose**: Split into **2–4 native `<h4>` subsections** by module/stage (TOC ignores `<h4>`). Cover **only the main pictured backbone + 1–2 headline innovations**; skip figure spatial recap (already in `<figcaption>`) and cut deep unpictured sub-modules in long reports.
+   2. Single-row `<div class="paper-meta">` containing `<span class="paper-fulltitle">Full English Title</span>` followed inline by **only 2 `.meta-pill`s** (`Org · Venue` and clickable `arXiv` link — no 3rd keyword/summary tag).
+   3. **`Motivation：` strip** (`.motive-box`, always English `Motivation：`).
+   4. **`Insight：` strip — STRICTLY OPTIONAL (omit by default)**: Add a second `.motive-box` (`Insight：`, `-8px` top margin) **ONLY** when the paper authors explicitly highlight a genuine conceptual/empirical insight. Never recap the method pipeline, stack module names, or cite metrics; omit and go straight to `<figure>` otherwise.
+   5. Official `<figure class="paper-fig">` (no `模型结构` heading before it, no `.flow-strip` below it).
+   6. **Architecture prose**: Split into **2–4 native `<h4>` subsections** by module/stage (TOC ignores `<h4>`). Cover **only the main pictured backbone + 1–2 headline innovations**; skip figure spatial recap (already in `<figcaption>`) and cut deep unpictured sub-modules in long reports.
 5. **STOP after the last paper** — never add a `三、总结 / 选型速记` section.
 
 ## 3. Writing & Math Style

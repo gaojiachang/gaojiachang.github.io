@@ -65,33 +65,37 @@ Copy this clean skeleton for every new `notes/<slug>.html`. It omits legacy unus
         color: var(--text);
       }
 
-      /* Paper header metadata */
-      .paper-fulltitle {
-        margin: 0 0 14px;
-        font-size: 0.9rem;
-        font-style: italic;
+      /* Paper header metadata (single-line title + 2 pills) */
+      .paper-meta {
+        margin: -2px 0 14px;
+        font-size: 0.84rem;
+        line-height: 1.65;
         color: var(--text-muted);
       }
 
-      .paper-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 10px;
-        align-items: center;
-        margin: -6px 0 14px;
-        font-size: 0.82rem;
+      .paper-fulltitle {
+        font-style: italic;
         color: var(--text-muted);
+        margin-right: 6px;
       }
 
       .meta-pill {
         display: inline-flex;
         align-items: center;
-        padding: 2px 9px;
+        vertical-align: 1px;
+        padding: 1px 8px;
+        margin: 0 5px 0 0;
         border-radius: 999px;
         border: 1px solid var(--divider);
         background: var(--bg-subtle);
         color: var(--text);
-        font-size: 0.78rem;
+        font-size: 0.74rem;
+        line-height: 1.45;
+        white-space: nowrap;
+      }
+
+      .meta-pill:last-child {
+        margin-right: 0;
       }
 
       .meta-pill a {
@@ -214,11 +218,10 @@ Copy this clean skeleton for every new `notes/<slug>.html`. It omits legacy unus
           <h2 id="deep-dive" data-toc-text="二、逐篇精读">二、逐篇精读</h2>
 
           <h3 id="paper-a" data-toc-text="1. PaperA">1. PaperA</h3>
-          <p class="paper-fulltitle">Full English Title of PaperA</p>
           <div class="paper-meta">
+            <span class="paper-fulltitle">Full English Title of PaperA</span>
             <span class="meta-pill">Org · Venue</span>
             <span class="meta-pill"><a href="https://arxiv.org/abs/XXXX.XXXXX" target="_blank" rel="noopener">arXiv:XXXX.XXXXXv1</a></span>
-            <span class="meta-pill">一句话核心机制</span>
           </div>
 
           <div class="motive-box">
