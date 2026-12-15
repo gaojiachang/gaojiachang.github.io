@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=7d63bf3" />
+    <link rel="stylesheet" href="../assets/style.css?v=5824241" />
     <style>
       .title-em {
         font-weight: 700;
@@ -351,6 +351,9 @@
           <p>
             当某一阶段下降变慢时，其比值 $r$ 偏大、权重随之自动提高，从而压住快收敛任务的过拟合、让召回与排序同步到达最优。
           </p>
+          <p>
+            <strong>点评：</strong>剥开包装来看，UniGRF 本质是在类 HSTU 的 <code>[item, action]</code> 交错序列上用单个 Transformer 主干挂召回与排序双头（<code>item</code> 后接排序、<code>action</code> 后接召回）；Adaptive Weighter 与 Ranking-Driven Enhancer 更偏向适配双头联训的常规工程 trick，整体架构革新较为有限。
+          </p>
 
           <!-- 3. Sona -->
           <h3 id="sona" data-toc-text="3. Sona">3. Sona</h3>
@@ -592,7 +595,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=7d63bf3"></script>
-    <script src="../assets/app.js?v=7d63bf3"></script>
+    <script src="./notes.js?v=5824241"></script>
+    <script src="../assets/app.js?v=5824241"></script>
   </body>
 </html>
