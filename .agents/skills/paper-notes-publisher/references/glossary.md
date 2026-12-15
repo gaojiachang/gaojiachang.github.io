@@ -1,8 +1,6 @@
-# Terminology Glossary (Living List)
+# Terminology Glossary (Keep in English)
 
-Writing a new paper note? Follow this glossary strictly and append any new user-flagged terms here instead of bloating `SKILL.md`.
-
-## 1. Keep in English (Do NOT Translate)
+Writing a new paper note? Keep the ML / RecSys terms below in natural English rather than translating them into awkward Chinese, and append newly flagged terms here instead of bloating `SKILL.md`.
 
 | Preferred Term | Avoid Translating As | Notes |
 |---|---|---|
@@ -14,12 +12,3 @@ Writing a new paper note? Follow this glossary strictly and append any new user-
 | `KV Cache` | 键值缓存 | Use `共享 KV Cache` |
 | `dropout` | 丢弃 / 随机失活 | Keep lowercase `dropout` |
 | `rollout` | 展开 / 推演轨迹（视语境） | Standard RL sampling term |
-
-## 2. Avoid Awkward Calques & Drift
-
-| Avoid | Prefer Instead |
-|---|---|
-| `带理由微调` | `连同推理过程一起微调` |
-| 混用 `理由` / `推理` | 全文统一用 `推理过程` |
-| `欠规格请求规范化` | 用白话直说具体在补全什么任务边界 |
-| `残差批次` / `失败资产化` / `损失地形` / `架构固化` / `最小可辩护改动` | 用大白话 + 短例子讲清实际动作 |
