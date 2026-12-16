@@ -34,14 +34,26 @@ HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `not
   "cover": {
     "title_html": "OneModel <span class=\"em\">统一召粗精</span>",
     "subtitle": "从端到端生成替代到共享主干 · 6 篇顶会拆解",
-    "routes": [
-      { "theme": "purple", "label": "流派一 · 端到端生成", "models": "OneRec · UniGRF · Sona" },
-      { "theme": "teal", "label": "流派二 · 共享主干级联", "models": "OneTrans-V2 · UniPinRec" },
-      { "theme": "blue", "label": "流派三 · 渐进跨层复用", "models": "OmniPreRank" }
+    "hero_panels": [
+      {
+        "theme": "purple",
+        "flex": 1.15,
+        "label": "流派一 · 端到端生成（推荐双面板对照填满 3:4）",
+        "models": "OneRec · UniGRF · Sona",
+        "image": "onerec_arch.png"
+      },
+      {
+        "theme": "teal",
+        "flex": 1.0,
+        "label": "流派二 · 共享主干贯通级联",
+        "models": "OneTrans-V2 · UniPinRec",
+        "image": "onetrans_v2_arch.png"
+      }
     ],
-    "hero_image": "overview_routes.png",
-    "hero_note": "图示：OneTrans-V2 Fig. 1（三大统一路线）"
+    "panel_bridge": "↓  两条工业主线的架构对照  ↓",
+    "hero_note": "图示：OneRec × OneTrans-V2"
   },
+  "// single_hero_alternative": "若只需 1 张总览大图，去掉 hero_panels，改填 routes (可带 desc) + hero_image + hero_takeaway_html 避免纵向大片留白。",
   "overview": {
     "badge": "一图速查 · 横向全景对比",
     "title_html": "6 篇 <span>OneModel</span> 统一召粗精全景速查表",

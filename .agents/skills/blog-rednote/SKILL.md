@@ -27,14 +27,15 @@ Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding
 ## 2. Build & Render 3:4 Carousel Cards (`N + 3` Slides)
 Target **9–12 slides** (hard Xiaohongshu cap: 18). Save JSON spec + output PNGs under `<Artifact Directory Path>/scratch/xhs_<slug>/` (**NEVER** write exported PNGs into the git workspace unless explicitly requested).
 
-- **`01_cover.png`（极简高点击封面，严禁纯文字截屏与多余小字胶囊）**：
-  - **严格克制文字杂项**：不要加顶部专题/篇数胶囊，也不要加机构标签行（避免小字分散注意力）。只保留：超大主标题（`82px`，核心词 `<span class="em">`）→ 1 行副标 → 简洁的 2/3 流派路线条 → 超大高清官方架构主图（选最清晰、辨识度最高的总览图或旗舰架构图，占比 ~60%+）→ **右下角极小导流角标**（仅印博客主页 `gaojiachang.github.io`，不放具体文章路径）。
+- **`01_cover.png`（极简高点击封面，严禁纯文字截屏、多余小字胶囊与大块留白）**：
+  - **严格克制文字杂项**：不要加顶部专题/篇数胶囊，也不要加机构标签行。只保留超大主标题（`84px`，核心词 `<span class="em">`）→ 1 行副标 → 视觉主内容 → **右下角极小导流角标**（仅印博客主页 `gaojiachang.github.io`，不放具体文章路径）。
+  - **填满 3:4 纵向空间、杜绝大片留白**：两流派对立/演进专题**优先用 `hero_panels` 上下双架构图对照模式**（上紫下青各嵌 1 张代表官方架构图 + 中间一句演进桥接条）；若是单张全景架构图（如 3 流派总览图），使用 `routes`（带 `desc`）+ `hero_image` + 底部 `hero_takeaway_html` 撑满构图。
 - **`02_overview.png`（全景速查表，核心收藏钩子）**：
   - 2 or 3 color-coded stream cards + compact N-row comparison table (`论文·机构 | 核心载体/定位 | 关键范式 | 一句话机制`) + 4 shared takeaways box. Keep org/tag cells single-line (`nowrap`).
 - **`03..(N+2)_<paper>.png`（每篇 1 张精读卡）**：
   - Color-coded by stream (`purple` / `teal` / `blue`): stream pill + page number → paper title + venue/arXiv pills + 1-line punchy tagline → official architecture figure(s) → tinted `Motivation` strip → **3 concise numbered mechanism blocks** (intuitive engineering prose, **no heavy LaTeX formula dumps** — leave derivations for the blog) → optional yellow `辨析`/`点评` strip.
-- **`<last>_outro.png`（深色总结尾图）**：
-  - Evolution / paradigm strip → 3 candid frontline takeaways → amber debate prompt bar → compact bottom-right homepage pill (`gaojiachang.github.io` only, no giant banner and no specific sub-URL).
+- **`<last>_outro.png`（深色总结尾图，撑满纵深无大块空黑）**：
+  - Evolution / paradigm strip → 3 candid frontline takeaways（`.tk-card` `flex: 1` 均分纵向空间）→ amber debate prompt bar → compact bottom-right homepage pill (`gaojiachang.github.io` only, no giant banner and no specific sub-URL).
 
 Run the reusable renderer (PowerShell 5.1 safe):
 ```powershell

@@ -372,17 +372,17 @@ html, body {
 
 COVER_CSS = """
 .cover-card {
-  padding: 66px 54px 38px;
-  background: linear-gradient(180deg, #faf9ff 0%, #ffffff 30%, #ffffff 100%);
+  padding: 46px 46px 32px;
+  background: linear-gradient(180deg, #faf9ff 0%, #ffffff 28%, #ffffff 100%);
 }
 
 .cover-h1 {
-  font-size: 86px;
+  font-size: 84px;
   font-weight: 900;
-  line-height: 1.13;
+  line-height: 1.12;
   letter-spacing: -0.028em;
   color: #111114;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 
 .cover-h1 .em {
@@ -390,18 +390,19 @@ COVER_CSS = """
 }
 
 .cover-sub {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 700;
   color: #3f3f46;
-  line-height: 1.35;
-  margin-bottom: 30px;
+  line-height: 1.32;
+  margin-bottom: 22px;
 }
 
+/* Single-hero cover route bar */
 .route-bar {
   display: grid;
   align-items: stretch;
   gap: 14px;
-  margin-bottom: 32px;
+  margin-bottom: 22px;
 }
 
 .route-bar.cols-2 {
@@ -415,7 +416,7 @@ COVER_CSS = """
 }
 
 .route-box {
-  padding: 18px 20px;
+  padding: 20px 22px;
   border-radius: 15px;
   border: 2px solid;
 }
@@ -425,7 +426,7 @@ COVER_CSS = """
 .route-box.t-blue   { background: var(--blue-soft);   border-color: var(--blue-border); }
 
 .route-label {
-  font-size: 22.5px;
+  font-size: 23px;
   font-weight: 800;
   margin-bottom: 6px;
   white-space: nowrap;
@@ -439,7 +440,14 @@ COVER_CSS = """
   font-size: 19px;
   font-weight: 600;
   color: #3f3f46;
-  line-height: 1.35;
+  line-height: 1.4;
+}
+
+.route-desc {
+  margin-top: 6px;
+  font-size: 17.5px;
+  color: #52525b;
+  line-height: 1.42;
 }
 
 .route-arrow {
@@ -449,36 +457,147 @@ COVER_CSS = """
   color: #a1a1aa;
 }
 
+/* Single-hero stage */
 .hero-stage {
   flex: 1;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
+  gap: 18px;
   min-height: 0;
 }
 
 .hero-frame {
   width: 100%;
-  max-height: 100%;
+  flex: 1;
+  min-height: 0;
   background: #ffffff;
   border: 2px solid #e4e4e7;
   border-radius: 20px;
-  padding: 24px 20px;
+  padding: 20px 18px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
   box-shadow: 0 10px 30px rgba(91, 61, 245, 0.075);
 }
 
 .hero-frame img {
   width: 100%;
-  max-height: 760px;
+  height: 100%;
   object-fit: contain;
   display: block;
 }
 
+.hero-takeaway {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-left: 5px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+  padding: 16px 22px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink-2);
+  line-height: 1.48;
+  flex-shrink: 0;
+}
+
+.hero-takeaway strong {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+/* Dual-panel contrasting cover (fills 3:4 vertically with zero blank void) */
+.dual-panels {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hero-panel {
+  flex: 1;
+  min-height: 0;
+  background: #ffffff;
+  border: 2px solid;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.055);
+}
+
+.hero-panel.t-purple { border-color: var(--accent-border); }
+.hero-panel.t-teal   { border-color: var(--teal-border); }
+.hero-panel.t-blue   { border-color: var(--blue-border); }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  flex-shrink: 0;
+}
+
+.hero-panel.t-purple .panel-head { background: var(--accent-soft); border-bottom: 1.5px solid var(--accent-border); }
+.hero-panel.t-teal   .panel-head { background: var(--teal-soft);   border-bottom: 1.5px solid var(--teal-border); }
+.hero-panel.t-blue   .panel-head { background: var(--blue-soft);   border-bottom: 1.5px solid var(--blue-border); }
+
+.panel-label {
+  font-size: 23px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.hero-panel.t-purple .panel-label { color: var(--accent); }
+.hero-panel.t-teal   .panel-label { color: var(--teal); }
+.hero-panel.t-blue   .panel-label { color: var(--blue); }
+
+.panel-models {
+  font-size: 18px;
+  font-weight: 600;
+  color: #52525b;
+  white-space: nowrap;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+}
+
+.panel-body img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.panel-bridge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 0;
+  flex-shrink: 0;
+}
+
+.bridge-pill {
+  padding: 5px 18px;
+  border-radius: 999px;
+  background: #f4f4f6;
+  border: 1px solid #e4e4e7;
+  font-size: 19px;
+  font-weight: 700;
+  color: #3f3f46;
+}
+
 .cover-foot {
-  margin-top: 16px;
+  margin-top: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -487,7 +606,7 @@ COVER_CSS = """
 }
 
 .cover-fig-note {
-  font-size: 17px;
+  font-size: 16.5px;
   color: #a1a1aa;
   font-weight: 600;
 }
@@ -496,12 +615,12 @@ COVER_CSS = """
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border-radius: 8px;
+  padding: 4px 11px;
+  border-radius: 7px;
   background: #f4f4f6;
   border: 1px solid #e4e4e7;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   color: #52525b;
   letter-spacing: 0.01em;
@@ -760,32 +879,37 @@ OUTRO_CSS = """
 }
 
 .takeaways {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  margin-bottom: 34px;
+  margin-bottom: 30px;
 }
 
 .tk-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.13);
-  border-left: 5px solid #8b5cf6;
-  border-radius: 0 15px 15px 0;
-  padding: 26px 28px;
+  border-left: 6px solid #8b5cf6;
+  border-radius: 0 16px 16px 0;
+  padding: 26px 30px;
 }
 
 .tk-card.t-teal { border-left-color: #2dd4bf; }
 .tk-card.t-blue { border-left-color: #60a5fa; }
 
 .tk-head {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
   color: #ffffff;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .tk-body {
-  font-size: 23.5px;
+  font-size: 25px;
   line-height: 1.62;
   color: #d4d4d8;
 }
@@ -795,11 +919,12 @@ OUTRO_CSS = """
   border: 1.5px solid rgba(250, 204, 21, 0.35);
   border-radius: 15px;
   padding: 24px 28px;
-  margin-bottom: 24px;
-  font-size: 23.5px;
+  margin-bottom: 26px;
+  font-size: 24px;
   font-weight: 700;
   color: #fef08a;
   line-height: 1.55;
+  flex-shrink: 0;
 }
 
 .debate-box span {
@@ -808,7 +933,6 @@ OUTRO_CSS = """
 }
 
 .outro-foot {
-  margin-top: auto;
   padding-top: 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
@@ -816,6 +940,7 @@ OUTRO_CSS = """
   justify-content: space-between;
   font-size: 18px;
   color: #a1a1aa;
+  flex-shrink: 0;
 }
 
 .outro-blog-pill {
@@ -852,44 +977,78 @@ def wrap_doc(title: str, extra_css: str, body: str) -> str:
 def render_cover(deck: dict, img_dir: Path | None) -> str:
     c = deck["cover"]
     blog_home = deck.get("blog_home", "gaojiachang.github.io")
-    routes = c.get("routes", [])
-    route_html = ""
-    if len(routes) == 2:
-        route_html = f"""  <div class="route-bar cols-2">
+    fig_note = c.get("hero_note", "")
+
+    if c.get("hero_panels"):
+        panels = c["hero_panels"]
+        bridge = c.get("panel_bridge", "↓")
+        panel_parts = []
+        for idx, p in enumerate(panels):
+            uri = resolve_img_uri(p["image"], img_dir)
+            flex_val = p.get("flex", 1)
+            panel_parts.append(
+                f"""    <div class="hero-panel t-{p.get('theme', 'purple')}" style="flex: {flex_val};">
+      <div class="panel-head">
+        <span class="panel-label">{p['label']}</span>
+        <span class="panel-models">{p.get('models', '')}</span>
+      </div>
+      <div class="panel-body">
+        <img src="{uri}" alt="{p['label']}" />
+      </div>
+    </div>"""
+            )
+            if idx < len(panels) - 1:
+                panel_parts.append(
+                    f'    <div class="panel-bridge"><span class="bridge-pill">{bridge}</span></div>'
+                )
+        main_html = '  <div class="dual-panels">\n' + "\n".join(panel_parts) + "\n  </div>"
+    else:
+        routes = c.get("routes", [])
+        route_html = ""
+        if len(routes) == 2:
+            d0 = f'<div class="route-desc">{routes[0]["desc"]}</div>' if routes[0].get("desc") else ""
+            d1 = f'<div class="route-desc">{routes[1]["desc"]}</div>' if routes[1].get("desc") else ""
+            route_html = f"""  <div class="route-bar cols-2">
     <div class="route-box t-{routes[0].get('theme', 'purple')}">
       <div class="route-label">{routes[0]['label']}</div>
-      <div class="route-models">{routes[0]['models']}</div>
+      <div class="route-models">{routes[0]['models']}</div>{d0}
     </div>
     <div class="route-arrow">→</div>
     <div class="route-box t-{routes[1].get('theme', 'teal')}">
       <div class="route-label">{routes[1]['label']}</div>
-      <div class="route-models">{routes[1]['models']}</div>
+      <div class="route-models">{routes[1]['models']}</div>{d1}
     </div>
   </div>"""
-    elif len(routes) >= 3:
-        boxes = "\n".join(
-            f"""    <div class="route-box t-{r.get('theme', 'purple')}">
+        elif len(routes) >= 3:
+            boxes = "\n".join(
+                f"""    <div class="route-box t-{r.get('theme', 'purple')}">
       <div class="route-label">{r['label']}</div>
-      <div class="route-models">{r['models']}</div>
+      <div class="route-models">{r['models']}</div>{f'<div class="route-desc">{r["desc"]}</div>' if r.get("desc") else ''}
     </div>"""
-            for r in routes
-        )
-        route_html = f'  <div class="route-bar cols-3">\n{boxes}\n  </div>'
+                for r in routes
+            )
+            route_html = f'  <div class="route-bar cols-3">\n{boxes}\n  </div>'
 
-    hero_uri = resolve_img_uri(c["hero_image"], img_dir)
-    fig_note = c.get("hero_note", "")
+        hero_uri = resolve_img_uri(c["hero_image"], img_dir)
+        takeaway_html = (
+            f'    <div class="hero-takeaway">{c["hero_takeaway_html"]}</div>\n'
+            if c.get("hero_takeaway_html")
+            else ""
+        )
+        main_html = f"""{route_html}
+  <div class="hero-stage">
+    <div class="hero-frame">
+      <img src="{hero_uri}" alt="Hero Architecture" />
+    </div>
+{takeaway_html}  </div>"""
+
     return wrap_doc(
         "01 Cover",
         COVER_CSS,
         f"""<div class="card cover-card">
   <h1 class="cover-h1">{c['title_html']}</h1>
   <div class="cover-sub">{c['subtitle']}</div>
-{route_html}
-  <div class="hero-stage">
-    <div class="hero-frame">
-      <img src="{hero_uri}" alt="Hero Architecture" />
-    </div>
-  </div>
+{main_html}
   <div class="cover-foot">
     <span class="cover-fig-note">{fig_note}</span>
     <span class="blog-corner"><span class="b-dot"></span>{blog_home}</span>
