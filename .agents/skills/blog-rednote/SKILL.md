@@ -2,21 +2,23 @@
 name: blog-rednote
 description: >-
   Convert an existing blog reading note (notes/<slug>.html or blog URL/slug)
-  into a complete Xiaohongshu (RedNote) publishing package: high-CTR titles,
-  rendered 3:4 Retina PNG carousel cards (2160x2880) built from the blog's
-  official figures, Xiaohongshu-native body copy with hashtags, and a
-  zero-URL engagement pinned comment. Use whenever the user provides a blog
-  note and asks to generate Xiaohongshu titles, images/cards, copy, or pinned
-  comments.
+  into a complete Xiaohongshu (RedNote) publishing package and pre-fill the
+  Creator Center draft ready for human confirmation: high-CTR titles, rendered
+  3:4 Retina PNG carousel cards (2160x2880), Xiaohongshu-native copy with
+  clicked system topic tags, zero-URL pinned comment, visibility exclusion, and
+  scheduled publish time set to 18:00 WITHOUT clicking Publish until the user
+  explicitly confirms. Use whenever the user provides a blog note and asks to
+  prepare or publish a Xiaohongshu post.
 ---
 
 # Blog to RedNote (小红书转化套件)
 
-Given an existing blog note (`notes/<slug>.html`, a slug/title in `notes/notes.js`, or a live `gaojiachang.github.io/notes/<slug>.html` URL), produce **4 ready-to-post Xiaohongshu deliverables**:
+Given an existing blog note (`notes/<slug>.html`, a slug/title in `notes/notes.js`, or a live `gaojiachang.github.io/notes/<slug>.html` URL), run the full 5-stage pipeline to prepare the Xiaohongshu post and **stop right before clicking Publish** for human confirmation:
 1. **标题**（1 首选 + 2 备选）
 2. **3:4 高清配图 PNG 套组**（`2160 × 2880`，复用 `images/<slug>/` 官方架构图，输出到对话 scratch 目录，不污染 Git 仓库）
-3. **正文文案 + 精准标签**
-4. **置顶评论**（零外链、高讨论度）
+3. **正文文案 + 系统点击打上的 6–8 个蓝色话题标签**
+4. **置顶评论**（零外链、高讨论度，留待发布后贴出）
+5. **创作服务平台自动填单 + 定时 18:00（严禁自动点发布，仅人工确认后发布）**
 
 Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding`, `beam search`, `session`, `token`, `logit`, `KV Cache`, `dropout`, `rollout` in English; `召回` for retrieval stage). Full JSON schema, color themes, and anti-restriction checklist live in [card-design-spec.md](./references/card-design-spec.md).
 
@@ -54,19 +56,31 @@ Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](
 - **标题（1 首选 + 2 备选）**：严格控制在小红书 **20 字宽内**（`中文字/标点计 1，英文/数字计 0.5 ≤ 20`）；必须含 **大厂/爆款模型锚点**（如字节、快手、阿里、Meta、OneRec、OneTrans 等）+ **数量/低成本承诺**（如 `6篇看懂`、`一图速览`），禁用纯抽象英文缩写。
 - **正文文案（严禁直接粘贴博客学术导语）**：
   1. 1 句一线痛点反问/场景钩子（打破滑屏惯性）；
-  2. `1️⃣ 2️⃣ 3️⃣` 按流派列出全部具体论文与大厂名（喂饱站内搜索召回 + 拉高收藏率）；
+  2. `1️⃣ 2️⃣ 3️⃣` 按流派列出全部具体论文与大厂名（喂饱站内搜索召回 + 拉高收藏率）；**正文里不要出现裸尖括号 token（如 `<think>`）**，改写为 `「think」` 或 `think`，避免小红书富文本编辑器/草稿箱将其当 HTML 标签吞掉；
   3. 1 句业务/技术演进总结 + 温和引导 `完整网页版（含公式推导与原图）见主页链接`（**禁止出现网址或域名**）；
   4. 1 句具体二选一/三选一互动问题拉评论；
   5. 末行附 **6–8 个精准 `#标签`**（大类高频词 + 具体明星模型词）。
 - **置顶评论（核心防限流红线）**：
   - **绝对禁止**放 `https://`、完整链接或裸域名（实测外链置顶极易触发降权锁死公域池）；
   - 写 **2–3 条懂行的一线犀利体感/真实暴论**（直指工程妥协、线上延迟或范式演进）+ 一句自然提示“完整网页笔记直接点我主页简介链接看” + 抛一个引发在职算法工程师回复的问题。
-- **发布时机提醒**：一句话附带最佳发帖时间窗（工作日 **20:30 – 22:30**）与“删旧重发需换图隔数小时”提示（若适用）。
 
-## 5. Final Output Format
-Present cleanly in 5 tight sections:
-1. **一、标题方案**（首选 + 2 备选，附字宽校验）
-2. **二、3:4 高清配图清单**（保存目录 + 全部 PNG 可点击 `file:///` 链接，按上传顺序编号）
-3. **三、正文文案**（单一代码块，一键复制）
-4. **四、置顶评论**（单一代码块，一键复制，零外链）
-5. **五、发布提醒**（1–2 行极简清单）
+## 5. Pre-Fill Creator Center & Schedule 18:00 (Human-Confirmed Publish Gate)
+Unless the user asks for assets/copy only, finish by pre-filling the live Xiaohongshu publish page via the `browser` subagent — **WITHOUT clicking Publish**:
+1. **Stage PNGs for upload**: Copy all rendered `01_...png` → `NN_outro.png` from scratch into `<Artifact Directory Path>/browser_sandbox/uploads/` (bare filenames) before calling the `browser` subagent.
+2. **Open publish page**: Navigate to `https://creator.xiaohongshu.com/publish/publish?from=tab_switch&target=image` (switch to `上传图文` if needed; if login is required, pause and let the user sign in directly in the browser pane).
+3. **Upload & fill content**:
+   - Upload all PNGs in exact order (`01` → `NN`) and wait until all thumbnails settle with zero spinners.
+   - Enter the recommended title and verify the `xx / 20` counter has zero truncation.
+   - Enter the body copy **without raw `#tag` text**.
+   - **Click every hashtag from system autocomplete**: at the bottom of the editor, type each `#<tag>` one by one, wait for Xiaohongshu's topic dropdown popup, and **click the matching suggestion** so every tag becomes a real blue `<a class="tiptap-topic">` tag (verify all tags converted).
+4. **Set visibility & scheduled time**:
+   - **可见范围**：默认选择「**不给谁看**」→ 搜索 `9470971322`（`sleepy momo`）勾选并确认（除非用户明确要求其他权限）。
+   - **发布时间**：勾选「**定时发布**」，设为 **18:00**（当前早于 `16:55` 设为今天 `YYYY-MM-DD 18:00`，否则按小红书提前量规则设为次日 `18:00` 或询问用户）。
+5. **HARD STOP — DO NOT PUBLISH**:
+   - **NEVER** click 「定时发布」/「发布」/「暂存离开」 automatically, and never delete existing notes unprompted.
+   - Leave the browser right on the fully filled publish page with a verification screenshot, and output the 5-part handoff checklist:
+     1. **一、已填表单核对状态**（图片顺序、标题字数、蓝色系统话题数、权限设置、定时 `18:00` 状态 + 备选标题）
+     2. **二、3:4 高清配图清单**（保存目录与可点击 `file:///` 链接）
+     3. **三、正文文案**（代码块备份）
+     4. **四、发布后置顶评论**（零外链，单一代码块一键复制）
+     5. **五、人工确认放行**：明确请用户核对浏览器页面，**仅在用户回复确认发布后**，才执行点击红色「定时发布」提交并回报 `publish/success` 结果。
