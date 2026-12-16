@@ -19,7 +19,7 @@ Given a **title** (optional `**emphasized**` spans) and **paper list** (arXiv ID
 - **Figure markup & caption**: Wrap every image in `<figure class="paper-fig"><div class="fig-canvas"><img ... loading="lazy" /></div><figcaption>...</figcaption></figure>` (use `.fig-narrow` for narrow diagrams). Format captions as `<strong>Paper Fig. X</strong>：全图宏观导览` — put the **whole-figure spatial walkthrough** (colored regions / left-to-right / top-to-bottom module map) right inside `<figcaption>` so prose skips figure recap. Never write `点击放大` or `arXiv` IDs in captions.
 
 ## 2. Note Structure (`notes/<slug>.html`)
-Copy the skeleton from [html-template.md](./references/html-template.md) and keep `<article class="prose">` flat for `export-shots.js` (never hand-write navbar/footer). Follow this **exact order**:
+Copy the skeleton from [html-template.md](./references/html-template.md) and keep `<article class="prose">` flat (never hand-write navbar/footer). Follow this **exact order**:
 
 1. **Title (`<h1 class="note-title">`)**: Convert only the user's explicit `**keyword**` spans to `<span class="title-em">`; if none given, keep plain or emphasize at most one core term.
 2. **Lead paragraph**: One concise paragraph (paradigm context → what these papers tackle). Name at most **2–3 orgs + “等”**; no empty hype, no `.lead-meta`, no `.paper-chip` grids. Optional: 1 overview figure below.

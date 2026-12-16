@@ -33,11 +33,6 @@ jobs:
               updated = html_re.sub(rf'\1?v={ver}\2', text)
               if updated != text:
                   p.write_text(updated, encoding="utf-8")
-
-          app_js = Path("_site/assets/app.js")
-          if app_js.is_file():
-              text = app_js.read_text(encoding="utf-8")
-              app_js.write_text(text.replace('"assets/export-shots.js"', f'"assets/export-shots.js?v={ver}"'), encoding="utf-8")
           PY
       - name: Deploy to gh-pages
         uses: JamesIves/github-pages-deploy-action@v4

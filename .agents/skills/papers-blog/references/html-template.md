@@ -3,7 +3,6 @@
 Copy this clean skeleton for every new `notes/<slug>.html`. It omits legacy unused classes (`.part-card`, `.flow-strip`, `.takeaway-box`, `.paper-chip`, `.lead-meta`, `.zoom-hint`, hand-rolled math CSS) and works automatically with:
 - Shared navbar, sticky left TOC, reading progress bar, `Ctrl+K` full-text search, 2-state light/dark theme, click-to-zoom lightbox (`assets/app.js`)
 - Local self-hosted KaTeX 0.19.1 (`assets/katex/`, offline `file://` safe)
-- Dynamic ~3:4 screenshot ZIP export button (`导出截图`, `assets/export-shots.js`)
 
 ```html
 <!doctype html>
