@@ -18,7 +18,7 @@ Given an existing blog note (`notes/<slug>.html`, a slug/title in `notes/notes.j
 3. **正文文案 + 精准标签**
 4. **置顶评论**（零外链、高讨论度）
 
-Follow [glossary.md](../paper-notes-publisher/references/glossary.md) strictly (`embedding`, `beam search`, `session`, `token`, `logit`, `KV Cache`, `dropout`, `rollout` in English; `召回` for retrieval stage). Full JSON schema, color themes, and anti-restriction checklist live in [card-design-spec.md](./references/card-design-spec.md).
+Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding`, `beam search`, `session`, `token`, `logit`, `KV Cache`, `dropout`, `rollout` in English; `召回` for retrieval stage). Full JSON schema, color themes, and anti-restriction checklist live in [card-design-spec.md](./references/card-design-spec.md).
 
 ## 1. Read Source Blog & Figures
 1. Read `notes/<slug>.html` completely and list `images/<slug>/` with image pixel dimensions/aspect ratios (`pymupdf` for `.png`, `viewBox` for `.svg`).

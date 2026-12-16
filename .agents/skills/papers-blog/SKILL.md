@@ -1,5 +1,5 @@
 ---
-name: paper-notes-publisher
+name: papers-blog
 description: >-
   Generate comparative academic paper reading notes as zero-build static HTML
   for this site (notes/<slug>.html), download official paper figures, register
@@ -9,7 +9,7 @@ description: >-
   reading note.
 ---
 
-# Paper Notes Publisher
+# Papers Blog
 
 Given a **title** (optional `**emphasized**` spans) and **paper list** (arXiv IDs/URLs, titles, PDFs, or screenshots), produce: official figures in `images/<slug>/`, a minimal HTML note at `notes/<slug>.html` (skeleton in [html-template.md](./references/html-template.md)), a registry entry in `notes/notes.js`, and a validated push to `origin/main`.
 
