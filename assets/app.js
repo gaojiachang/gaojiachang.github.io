@@ -44,14 +44,6 @@
     '<line x1="20" y1="20" x2="16.65" y2="16.65"></line>' +
     "</svg>" +
     "</button>" +
-    (isNotePage
-      ? '<button id="export-shots" class="icon-btn" type="button" title="导出截图" aria-label="导出截图">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>' +
-        '<circle cx="12" cy="13" r="4"></circle>' +
-        "</svg>" +
-        "</button>"
-      : "") +
     '<button id="theme-toggle" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle light/dark theme">' +
     '<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="4"></circle>' +
@@ -69,32 +61,6 @@
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
       setTheme(rootEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
-    });
-  }
-
-  var exportBtn = document.getElementById("export-shots");
-  if (exportBtn) {
-    exportBtn.addEventListener("click", function () {
-      if (typeof window.exportNoteScreenshots === "function") {
-        window.exportNoteScreenshots(exportBtn);
-        return;
-      }
-      exportBtn.disabled = true;
-      exportBtn.classList.add("is-busy");
-      var s = document.createElement("script");
-      s.src = relRoot + "assets/export-shots.js?v=5684e6e";
-      s.onload = function () {
-        exportBtn.disabled = false;
-        exportBtn.classList.remove("is-busy");
-        if (typeof window.exportNoteScreenshots === "function") {
-          window.exportNoteScreenshots(exportBtn);
-        }
-      };
-      s.onerror = function () {
-        exportBtn.disabled = false;
-        exportBtn.classList.remove("is-busy");
-      };
-      document.head.appendChild(s);
     });
   }
 
@@ -1358,7 +1324,7 @@
       updateProgress();
     }
 
-    // Detail-page PV display & hit (auto-injected below .note-title; excluded from 3:4 screenshot export)
+    // Detail-page PV display & hit (auto-injected below .note-title)
     var noteTitleEl = document.querySelector(".note-title") || document.querySelector("main h1");
     var pageFile = (window.location.pathname || "").replace(/^.*\//, "");
     var pageBase = pageFile.replace(/\.html?$/i, "").toLowerCase();
@@ -1372,7 +1338,7 @@
     var detailPvKey = matchedNote ? getNotePvKey(matchedNote) : normalizePvKey(body.dataset.pvKey || pageFile);
     if (noteTitleEl && detailPvKey) {
       var pvBar = document.createElement("div");
-      pvBar.className = "note-pv-bar shot-ignore";
+      pvBar.className = "note-pv-bar";
       var pvItem = document.createElement("span");
       pvItem.className = "note-pv-item";
       var initialPv = readCachedPv(detailPvKey);
