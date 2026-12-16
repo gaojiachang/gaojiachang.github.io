@@ -4,8 +4,8 @@ Data-backed reference for `.agents/skills/blog-rednote/SKILL.md` and `scripts/re
 
 ## 1. Account-Validated Traffic Rules
 Derived from Creator Center funnel analysis across 11 RecSys notes:
-- **Zero URLs in comments or body**: Posting `https://...` in pinned comments repeatedly locked notes into ~200-impression follower-only pools (`69%` fan share, near-zero home feed push); even bare domains risk mild throttling. Put the blog path **visually inside the final outro card (`gaojiachang.github.io/notes/<slug>.html`)** and mention `完整网页版见主页简介链接` in prose/pinned comment.
-- **Cover image drives CTR (target ≥ 15%)**: High-contrast architecture/pipeline covers achieved `12.4%–15.0%` CTR; pure text screenshots dropped below `10%`. Never crop a raw blog lead paragraph onto Slide 1.
+- **Zero URLs in comments or body**: Posting `https://...` in pinned comments repeatedly locked notes into ~200-impression follower-only pools (`69%` fan share, near-zero home feed push); even bare domains risk mild throttling. Place only a **small, understated homepage badge (`gaojiachang.github.io`)** in the bottom-right corner of the cover (`01_cover.png`) and outro footer (never full article sub-URLs), and mention `完整网页版见主页简介链接` in prose/pinned comment.
+- **Cover image drives CTR (target ≥ 15%)**: High-contrast architecture/pipeline covers achieved `12.4%–15.0%` CTR; pure text screenshots dropped below `10%`. Keep Slide 1 ultra-clean: **NO top kicker/count pills and NO org-pill rows** — let the giant headline, 1-line subtitle, compact stream strip, and large hero architecture diagram own 100% of visual focus.
 - **Collect hook drives secondary push (target ≥ 8% collect rate)**: Notes with explicit `1️⃣ 2️⃣ 3️⃣` model rosters in the body + a Slide 2 comparison matrix hit `8.5%` collect rate (`19%` total engagement), whereas verbatim academic lead paragraphs collapsed to `0%–2.2%`.
 - **Real comments unlock 10k+ pools**: Pinned comments should state 2–3 candid frontline engineering critiques/observations + a concrete binary/multi-choice question for working RecSys engineers (primary audience: 80% male, 89% age 18–34, Beijing/Overseas/Shanghai/Hangzhou).
 - **Golden posting window**: Weekday evenings **20:30 – 22:30** (all 500–2,200+ view posts launched in `20:11–23:31`, vs midday `13:00–15:00` troughs).
@@ -29,26 +29,18 @@ HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `not
 ```json
 {
   "author": "@与忘",
+  "blog_home": "gaojiachang.github.io",
   "series_footer": "专题名称",
   "cover": {
-    "kicker": "搜广推前沿专题 · 论文精读",
-    "count_badge": "6 篇顶会全景拆解",
     "title_html": "OneModel <span class=\"em\">统一召粗精</span>",
-    "subtitle": "从端到端生成替代到共享主干与跨层复用",
-    "org_pills": [
-      { "text": "快手 OneRec", "hot": true },
-      { "text": "字节 OneTrans-V2" },
-      { "text": "Yandex Sona" },
-      { "text": "阿里 / 华为 / Pinterest" }
-    ],
+    "subtitle": "从端到端生成替代到共享主干 · 6 篇顶会拆解",
     "routes": [
       { "theme": "purple", "label": "流派一 · 端到端生成", "models": "OneRec · UniGRF · Sona" },
       { "theme": "teal", "label": "流派二 · 共享主干级联", "models": "OneTrans-V2 · UniPinRec" },
       { "theme": "blue", "label": "流派三 · 渐进跨层复用", "models": "OmniPreRank" }
     ],
     "hero_image": "overview_routes.png",
-    "hero_caption_html": "全景对比：<strong>OneTrans-V2 Fig. 1</strong> · 三大工业级统一路线",
-    "hero_right": "左滑看全景对比表 →"
+    "hero_note": "图示：OneTrans-V2 Fig. 1（三大统一路线）"
   },
   "overview": {
     "badge": "一图速查 · 横向全景对比",
@@ -109,8 +101,7 @@ HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `not
       { "theme": "purple", "head": "2. 一线判断二", "body": "2 行内直给核心工程洞察。" },
       { "theme": "teal", "head": "3. 一线判断三", "body": "2 行内直给核心工程洞察。" }
     ],
-    "debate_prompt": "你们团队现在押注生成式替代，还是共享主干贯通级联？",
-    "blog_url": "gaojiachang.github.io/notes/onemodel-cascade.html"
+    "debate_prompt": "你们团队现在押注生成式替代，还是共享主干贯通级联？"
   }
 }
 ```

@@ -27,14 +27,14 @@ Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding
 ## 2. Build & Render 3:4 Carousel Cards (`N + 3` Slides)
 Target **9–12 slides** (hard Xiaohongshu cap: 18). Save JSON spec + output PNGs under `<Artifact Directory Path>/scratch/xhs_<slug>/` (**NEVER** write exported PNGs into the git workspace unless explicitly requested).
 
-- **`01_cover.png`（专属高点击封面，严禁纯文字截屏）**：
-  - Top kicker + paper count pill → huge 1-line/2-line headline (`<span class="em">` on core keyword) → concise subtitle → **single-row** org/star-model pills → 2- or 3-stream route bar → crisp hero official architecture diagram (pick the clearest, most recognizable overview or flagship architecture figure with balanced aspect ratio ~1.3–1.8).
+- **`01_cover.png`（极简高点击封面，严禁纯文字截屏与多余小字胶囊）**：
+  - **严格克制文字杂项**：不要加顶部专题/篇数胶囊，也不要加机构标签行（避免小字分散注意力）。只保留：超大主标题（`82px`，核心词 `<span class="em">`）→ 1 行副标 → 简洁的 2/3 流派路线条 → 超大高清官方架构主图（选最清晰、辨识度最高的总览图或旗舰架构图，占比 ~60%+）→ **右下角极小导流角标**（仅印博客主页 `gaojiachang.github.io`，不放具体文章路径）。
 - **`02_overview.png`（全景速查表，核心收藏钩子）**：
   - 2 or 3 color-coded stream cards + compact N-row comparison table (`论文·机构 | 核心载体/定位 | 关键范式 | 一句话机制`) + 4 shared takeaways box. Keep org/tag cells single-line (`nowrap`).
 - **`03..(N+2)_<paper>.png`（每篇 1 张精读卡）**：
   - Color-coded by stream (`purple` / `teal` / `blue`): stream pill + page number → paper title + venue/arXiv pills + 1-line punchy tagline → official architecture figure(s) → tinted `Motivation` strip → **3 concise numbered mechanism blocks** (intuitive engineering prose, **no heavy LaTeX formula dumps** — leave derivations for the blog) → optional yellow `辨析`/`点评` strip.
-- **`<last>_outro.png`（深色总结 + 安全博客导流尾图）**：
-  - Evolution / paradigm strip → 3 candid frontline takeaways → amber debate prompt bar → safe visual blog URL box (`gaojiachang.github.io/notes/<slug>.html`, zero links needed in comments).
+- **`<last>_outro.png`（深色总结尾图）**：
+  - Evolution / paradigm strip → 3 candid frontline takeaways → amber debate prompt bar → compact bottom-right homepage pill (`gaojiachang.github.io` only, no giant banner and no specific sub-URL).
 
 Run the reusable renderer (PowerShell 5.1 safe):
 ```powershell
@@ -44,7 +44,7 @@ python ".agents/skills/blog-rednote/scripts/render_xhs_deck.py" "<deck.json>" "<
 ## 3. Mandatory Visual QA (Never Skip)
 1. Confirm renderer output: every PNG is exact `2160 × 2880` (`ratio = 0.7500`) with zero unescaped angle-bracket tokens (such as raw `<think>`, `<rate>`, `<CLS>` — must use `&lt;...&gt;` in JSON text).
 2. Inspect **every rendered PNG** with `read_file` (in parallel batches of 5):
-   - Check zero clipped text, zero vertical overflow, zero orphan 2nd-row pills on `01_cover.png`, zero ugly mid-token wraps in `02_overview.png`, zero single-word widow captions, and balanced whitespace on `outro`.
+   - Check zero clipped text, zero vertical overflow, zero distracting small badge clutter on `01_cover.png`, zero ugly mid-token wraps in `02_overview.png`, zero single-word widow captions, and balanced whitespace on `outro`.
    - Fix any flaw in `<deck.json>`, re-render, and re-verify modified slides before replying.
 
 ## 4. Write High-Conversion Copy Package

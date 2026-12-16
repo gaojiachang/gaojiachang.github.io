@@ -372,46 +372,17 @@ html, body {
 
 COVER_CSS = """
 .cover-card {
-  padding: 50px 54px 40px;
-  background: linear-gradient(180deg, #faf9ff 0%, #ffffff 34%, #ffffff 100%);
-}
-
-.cover-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.cover-kicker {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: #18181b;
-  color: #ffffff;
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-.cover-count {
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  border: 1.5px solid var(--accent-border);
-  color: var(--accent);
-  font-size: 21px;
-  font-weight: 800;
+  padding: 66px 54px 38px;
+  background: linear-gradient(180deg, #faf9ff 0%, #ffffff 30%, #ffffff 100%);
 }
 
 .cover-h1 {
-  font-size: 72px;
+  font-size: 86px;
   font-weight: 900;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  line-height: 1.13;
+  letter-spacing: -0.028em;
   color: #111114;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .cover-h1 .em {
@@ -419,43 +390,18 @@ COVER_CSS = """
 }
 
 .cover-sub {
-  font-size: 31px;
+  font-size: 34px;
   font-weight: 700;
   color: #3f3f46;
   line-height: 1.35;
-  margin-bottom: 22px;
-}
-
-.org-row {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 10px;
-  margin-bottom: 24px;
-}
-
-.org-pill {
-  padding: 7px 14px;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1.5px solid #e4e4e7;
-  font-size: 19.5px;
-  font-weight: 700;
-  color: #27272a;
-  white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-}
-
-.org-pill.hot {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
+  margin-bottom: 30px;
 }
 
 .route-bar {
   display: grid;
   align-items: stretch;
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 
 .route-bar.cols-2 {
@@ -469,8 +415,8 @@ COVER_CSS = """
 }
 
 .route-box {
-  padding: 15px 18px;
-  border-radius: 14px;
+  padding: 18px 20px;
+  border-radius: 15px;
   border: 2px solid;
 }
 
@@ -479,9 +425,9 @@ COVER_CSS = """
 .route-box.t-blue   { background: var(--blue-soft);   border-color: var(--blue-border); }
 
 .route-label {
-  font-size: 21.5px;
+  font-size: 22.5px;
   font-weight: 800;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   white-space: nowrap;
 }
 
@@ -490,7 +436,7 @@ COVER_CSS = """
 .route-box.t-blue   .route-label { color: var(--blue); }
 
 .route-models {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 600;
   color: #3f3f46;
   line-height: 1.35;
@@ -503,42 +449,69 @@ COVER_CSS = """
   color: #a1a1aa;
 }
 
-.hero-frame {
+.hero-stage {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.hero-frame {
+  width: 100%;
+  max-height: 100%;
   background: #ffffff;
   border: 2px solid #e4e4e7;
   border-radius: 20px;
-  padding: 18px 20px 14px;
+  padding: 24px 20px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  box-shadow: 0 10px 30px rgba(91, 61, 245, 0.08);
-  min-height: 0;
+  box-shadow: 0 10px 30px rgba(91, 61, 245, 0.075);
 }
 
 .hero-frame img {
   width: 100%;
-  flex: 1;
-  min-height: 0;
+  max-height: 760px;
   object-fit: contain;
   display: block;
 }
 
-.hero-caption {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #f0f0f4;
+.cover-foot {
+  margin-top: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 18.5px;
-  color: #52525b;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.cover-fig-note {
+  font-size: 17px;
+  color: #a1a1aa;
   font-weight: 600;
 }
 
-.hero-caption strong {
-  color: var(--accent);
-  font-weight: 800;
+.blog-corner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: #f4f4f6;
+  border: 1px solid #e4e4e7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #52525b;
+  letter-spacing: 0.01em;
+}
+
+.blog-corner .b-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 """
 
@@ -719,11 +692,11 @@ OUTRO_CSS = """
 }
 
 .outro-h2 {
-  font-size: 50px;
+  font-size: 54px;
   font-weight: 900;
   line-height: 1.22;
   color: #ffffff;
-  margin-bottom: 24px;
+  margin-bottom: 32px;
   letter-spacing: -0.02em;
 }
 
@@ -733,7 +706,7 @@ OUTRO_CSS = """
   display: grid;
   grid-template-columns: 1fr 34px 1fr 34px 1fr;
   align-items: stretch;
-  margin-bottom: 28px;
+  margin-bottom: 36px;
 }
 
 .evo-track.no-arrows {
@@ -744,8 +717,8 @@ OUTRO_CSS = """
 .evo-node {
   background: rgba(255, 255, 255, 0.06);
   border: 1.5px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  padding: 16px 16px;
+  border-radius: 15px;
+  padding: 20px 18px;
 }
 
 .evo-node.highlight {
@@ -754,10 +727,10 @@ OUTRO_CSS = """
 }
 
 .evo-step {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
   color: #a78bfa;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -765,16 +738,16 @@ OUTRO_CSS = """
 .evo-node.highlight .evo-step { color: #5eead4; }
 
 .evo-main {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
   color: #ffffff;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .evo-sub {
-  font-size: 17px;
+  font-size: 18px;
   color: #a1a1aa;
-  line-height: 1.38;
+  line-height: 1.42;
 }
 
 .evo-arr {
@@ -789,44 +762,44 @@ OUTRO_CSS = """
 .takeaways {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin-bottom: 26px;
+  gap: 24px;
+  margin-bottom: 34px;
 }
 
 .tk-card {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-left: 5px solid #8b5cf6;
-  border-radius: 0 14px 14px 0;
-  padding: 22px 24px;
+  border-radius: 0 15px 15px 0;
+  padding: 26px 28px;
 }
 
 .tk-card.t-teal { border-left-color: #2dd4bf; }
 .tk-card.t-blue { border-left-color: #60a5fa; }
 
 .tk-head {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 800;
   color: #ffffff;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .tk-body {
-  font-size: 22px;
-  line-height: 1.56;
+  font-size: 23.5px;
+  line-height: 1.62;
   color: #d4d4d8;
 }
 
 .debate-box {
   background: rgba(250, 204, 21, 0.1);
   border: 1.5px solid rgba(250, 204, 21, 0.35);
-  border-radius: 14px;
-  padding: 18px 24px;
+  border-radius: 15px;
+  padding: 24px 28px;
   margin-bottom: 24px;
-  font-size: 21.5px;
+  font-size: 23.5px;
   font-weight: 700;
   color: #fef08a;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .debate-box span {
@@ -834,46 +807,36 @@ OUTRO_CSS = """
   font-weight: 600;
 }
 
-.blog-box {
+.outro-foot {
   margin-top: auto;
-  background: linear-gradient(135deg, rgba(91, 61, 245, 0.25) 0%, rgba(13, 148, 136, 0.18) 100%);
-  border: 1.5px solid rgba(167, 139, 250, 0.45);
-  border-radius: 18px;
-  padding: 24px 28px;
-}
-
-.blog-kicker {
-  font-size: 19.5px;
-  font-weight: 700;
-  color: #c4b5fd;
-  margin-bottom: 8px;
-}
-
-.blog-desc {
-  font-size: 22.5px;
-  font-weight: 700;
-  color: #ffffff;
-  margin-bottom: 14px;
-  line-height: 1.45;
-}
-
-.blog-url {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 23.5px;
-  font-weight: 800;
-  color: #ffffff;
-  background: rgba(9, 10, 18, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  padding: 13px 20px;
-  margin-bottom: 12px;
-}
-
-.blog-tip {
-  font-size: 18.5px;
-  color: #d4d4d8;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  font-size: 18px;
+  color: #a1a1aa;
+}
+
+.outro-blog-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 17.5px;
+  font-weight: 700;
+  color: #e4e4e7;
+}
+
+.outro-blog-pill .o-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a78bfa;
 }
 """
 
@@ -888,14 +851,11 @@ def wrap_doc(title: str, extra_css: str, body: str) -> str:
 
 def render_cover(deck: dict, img_dir: Path | None) -> str:
     c = deck["cover"]
-    pills = "\n".join(
-        f'<span class="org-pill{" hot" if p.get("hot") else ""}">{p["text"]}</span>'
-        for p in c["org_pills"]
-    )
-    routes = c["routes"]
+    blog_home = deck.get("blog_home", "gaojiachang.github.io")
+    routes = c.get("routes", [])
+    route_html = ""
     if len(routes) == 2:
-        route_html = f"""
-  <div class="route-bar cols-2">
+        route_html = f"""  <div class="route-bar cols-2">
     <div class="route-box t-{routes[0].get('theme', 'purple')}">
       <div class="route-label">{routes[0]['label']}</div>
       <div class="route-models">{routes[0]['models']}</div>
@@ -906,7 +866,7 @@ def render_cover(deck: dict, img_dir: Path | None) -> str:
       <div class="route-models">{routes[1]['models']}</div>
     </div>
   </div>"""
-    else:
+    elif len(routes) >= 3:
         boxes = "\n".join(
             f"""    <div class="route-box t-{r.get('theme', 'purple')}">
       <div class="route-label">{r['label']}</div>
@@ -917,25 +877,22 @@ def render_cover(deck: dict, img_dir: Path | None) -> str:
         route_html = f'  <div class="route-bar cols-3">\n{boxes}\n  </div>'
 
     hero_uri = resolve_img_uri(c["hero_image"], img_dir)
-    hero_right = c.get("hero_right", "左滑看全景对比表 →")
+    fig_note = c.get("hero_note", "")
     return wrap_doc(
         "01 Cover",
         COVER_CSS,
         f"""<div class="card cover-card">
-  <div class="cover-top">
-    <span class="cover-kicker">{c['kicker']}</span>
-    <span class="cover-count">{c['count_badge']}</span>
-  </div>
   <h1 class="cover-h1">{c['title_html']}</h1>
   <div class="cover-sub">{c['subtitle']}</div>
-  <div class="org-row">{pills}</div>
 {route_html}
-  <div class="hero-frame">
-    <img src="{hero_uri}" alt="Hero Architecture" />
-    <div class="hero-caption">
-      <span>{c['hero_caption_html']}</span>
-      <span>{hero_right}</span>
+  <div class="hero-stage">
+    <div class="hero-frame">
+      <img src="{hero_uri}" alt="Hero Architecture" />
     </div>
+  </div>
+  <div class="cover-foot">
+    <span class="cover-fig-note">{fig_note}</span>
+    <span class="blog-corner"><span class="b-dot"></span>{blog_home}</span>
   </div>
 </div>""",
     )
@@ -1071,6 +1028,7 @@ def render_paper(
 def render_outro(deck: dict, total_pages: int) -> str:
     o = deck["outro"]
     author = deck.get("author", "@与忘")
+    blog_home = deck.get("blog_home", o.get("blog_home", "gaojiachang.github.io"))
     phases = o["phases"]
     show_arrows = o.get("phase_arrows", True)
     if show_arrows:
@@ -1121,14 +1079,9 @@ def render_outro(deck: dict, total_pages: int) -> str:
   <div class="debate-box">
     评论区聊聊：<span>{o['debate_prompt']}</span>
   </div>
-  <div class="blog-box">
-    <div class="blog-kicker">完整网页精读笔记（零压缩 · 带公式推导与原图缩放）</div>
-    <div class="blog-desc">欢迎收藏本篇并前往个人博客查阅完整版 &amp; 论文直链：</div>
-    <div class="blog-url">{o['blog_url']}</div>
-    <div class="blog-tip">
-      <span>也可直接点击小红书主页简介直达</span>
-      <span>{author} · 持续更新搜广推专题</span>
-    </div>
+  <div class="outro-foot">
+    <span>{author} · 完整网页笔记（含公式与原图）见主页博客</span>
+    <span class="outro-blog-pill"><span class="o-dot"></span>{blog_home}</span>
   </div>
 </div>""",
     )
