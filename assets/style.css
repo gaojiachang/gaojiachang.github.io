@@ -166,10 +166,10 @@ html[data-theme="dark"] .icon-sun {
 
 /* About page */
 .about-name {
-  margin: 0 0 22px;
+  margin: 0 0 10px;
   font-size: clamp(2.1rem, 4vw, 2.75rem);
   font-weight: 300;
-  line-height: 1.2;
+  line-height: 1.18;
   letter-spacing: -0.02em;
   color: var(--text-strong);
 }
@@ -178,12 +178,26 @@ html[data-theme="dark"] .icon-sun {
   font-weight: 700;
 }
 
+.about-meta {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 26px;
+}
+
 .about-name-zh {
-  font-size: 0.44em;
+  font-size: 1.08rem;
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  line-height: 1;
   color: var(--text-muted);
-  margin-left: 0.45em;
+}
+
+.about-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--divider);
+  flex-shrink: 0;
 }
 
 .about-xhs {
@@ -192,8 +206,6 @@ html[data-theme="dark"] .icon-sun {
   justify-content: center;
   height: 22px;
   padding: 0 8px;
-  margin-left: 0.42em;
-  vertical-align: 0.1em;
   border-radius: 999px;
   background: #ff2442;
   color: #ffffff !important;
