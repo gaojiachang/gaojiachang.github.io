@@ -104,7 +104,7 @@ html, body {
 .card {
   width: 1080px;
   height: 1440px;
-  padding: 46px 56px 40px;
+  padding: 44px 48px 40px;
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -129,41 +129,10 @@ html, body {
   --theme-border: var(--blue-border);
 }
 
-.top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 22px;
-  flex-shrink: 0;
-}
-
-.stream-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--theme);
-  background: var(--theme-soft);
-  border: 1.5px solid var(--theme-border);
-}
-
-.stream-badge .dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--theme);
-}
-
-.page-num {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 21px;
-  font-weight: 700;
-  color: #a1a1aa;
-  letter-spacing: 0.06em;
+/* Paper card top accent bar + clean header (zero arXiv pill, zero redundant badges) */
+.paper-card {
+  border-top: 8px solid var(--theme);
+  padding: 36px 46px 38px;
 }
 
 .paper-head {
@@ -171,12 +140,19 @@ html, body {
   flex-shrink: 0;
 }
 
+.paper-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .paper-title {
-  font-size: 46px;
-  font-weight: 800;
-  line-height: 1.18;
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1.16;
   color: var(--ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
 }
 
 .paper-title .idx {
@@ -184,52 +160,48 @@ html, body {
   margin-right: 6px;
 }
 
-.meta-row {
+.paper-right-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  flex-wrap: wrap;
+  gap: 14px;
+  flex-shrink: 0;
 }
 
-.pill {
+.venue-tag {
   display: inline-flex;
   align-items: center;
-  padding: 4px 14px;
-  border-radius: 999px;
-  font-size: 19px;
-  font-weight: 600;
-  background: var(--surface);
-  color: var(--ink-2);
-  border: 1px solid var(--line);
-}
-
-.pill.venue {
+  padding: 6px 16px;
+  border-radius: 10px;
+  font-size: 21px;
+  font-weight: 800;
   background: var(--theme-soft);
   color: var(--theme);
-  border-color: var(--theme-border);
-  font-weight: 700;
+  border: 1.5px solid var(--theme-border);
+  white-space: nowrap;
 }
 
-.pill.mono {
+.page-num {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 18px;
-  color: var(--muted);
+  font-size: 22px;
+  font-weight: 700;
+  color: #a1a1aa;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .tagline {
-  margin-top: 12px;
-  font-size: 24px;
-  font-weight: 600;
+  margin-top: 10px;
+  font-size: 25.5px;
+  font-weight: 700;
   color: var(--ink-2);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .fig-box {
   background: #ffffff;
   border: 1.5px solid var(--line);
   border-radius: 16px;
-  padding: 16px 18px 14px;
+  padding: 16px;
   margin-bottom: 18px;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.045);
   display: flex;
@@ -241,14 +213,14 @@ html, body {
 
 .fig-box img {
   width: 100%;
-  max-height: 430px;
+  max-height: 515px;
   object-fit: contain;
   display: block;
 }
 
 .fig-box.dual {
-  gap: 12px;
-  padding: 14px 18px 12px;
+  gap: 14px;
+  padding: 16px;
 }
 
 .fig-divider {
@@ -257,22 +229,13 @@ html, body {
   background: #eceef2;
 }
 
-.fig-cap {
-  width: 100%;
-  margin-top: 10px;
-  font-size: 17px;
-  color: var(--muted);
-  text-align: left;
-  line-height: 1.4;
-}
-
 .motive {
   background: var(--theme-soft);
-  border-left: 5px solid var(--theme);
-  border-radius: 0 12px 12px 0;
-  padding: 14px 18px;
+  border-left: 6px solid var(--theme);
+  border-radius: 0 13px 13px 0;
+  padding: 16px 20px;
   margin-bottom: 18px;
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1.52;
   color: var(--ink-2);
   flex-shrink: 0;
@@ -284,40 +247,41 @@ html, body {
 }
 
 .steps {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  flex: 1;
+  gap: 14px;
+  min-height: 0;
 }
 
 .step-item {
+  flex: 1;
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 16px;
   background: var(--surface);
-  border: 1px solid #eceef3;
-  border-radius: 13px;
-  padding: 14px 18px;
+  border: 1.5px solid #eceef3;
+  border-radius: 14px;
+  padding: 16px 22px;
 }
 
 .step-num {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--theme);
   color: #ffffff;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
 }
 
 .step-body {
-  font-size: 22.5px;
-  line-height: 1.52;
+  font-size: 24.5px;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
@@ -337,12 +301,12 @@ html, body {
 }
 
 .note-strip {
-  margin-top: 12px;
-  padding: 11px 16px;
-  border-radius: 10px;
+  margin-top: 14px;
+  padding: 14px 20px;
+  border-radius: 12px;
   background: #fffbeb;
-  border: 1px solid #fde68a;
-  font-size: 19.5px;
+  border: 1.5px solid #fde68a;
+  font-size: 21.5px;
   line-height: 1.48;
   color: #78350f;
   flex-shrink: 0;
@@ -351,28 +315,11 @@ html, body {
 .note-strip strong {
   color: #92400e;
 }
-
-.footer {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 18px;
-  color: var(--muted);
-  flex-shrink: 0;
-}
-
-.footer strong {
-  color: var(--ink-2);
-  font-weight: 700;
-}
 """
 
 COVER_CSS = """
 .cover-card {
-  padding: 46px 46px 32px;
+  padding: 46px 46px 28px;
   background: linear-gradient(180deg, #faf9ff 0%, #ffffff 28%, #ffffff 100%);
 }
 
@@ -390,7 +337,7 @@ COVER_CSS = """
 }
 
 .cover-sub {
-  font-size: 32px;
+  font-size: 33px;
   font-weight: 700;
   color: #3f3f46;
   line-height: 1.32;
@@ -437,7 +384,7 @@ COVER_CSS = """
 .route-box.t-blue   .route-label { color: var(--blue); }
 
 .route-models {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 600;
   color: #3f3f46;
   line-height: 1.4;
@@ -445,7 +392,7 @@ COVER_CSS = """
 
 .route-desc {
   margin-top: 6px;
-  font-size: 17.5px;
+  font-size: 18.5px;
   color: #52525b;
   line-height: 1.42;
 }
@@ -474,7 +421,7 @@ COVER_CSS = """
   background: #ffffff;
   border: 2px solid #e4e4e7;
   border-radius: 20px;
-  padding: 20px 18px;
+  padding: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -494,7 +441,7 @@ COVER_CSS = """
   border-left: 5px solid var(--accent);
   border-radius: 0 14px 14px 0;
   padding: 16px 22px;
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 600;
   color: var(--ink-2);
   line-height: 1.48;
@@ -506,7 +453,7 @@ COVER_CSS = """
   font-weight: 800;
 }
 
-/* Dual-panel contrasting cover (fills 3:4 vertically with zero blank void) */
+/* Dual-panel contrasting cover */
 .dual-panels {
   flex: 1;
   display: flex;
@@ -535,7 +482,7 @@ COVER_CSS = """
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 20px;
+  padding: 14px 20px;
   flex-shrink: 0;
 }
 
@@ -544,7 +491,7 @@ COVER_CSS = """
 .hero-panel.t-blue   .panel-head { background: var(--blue-soft);   border-bottom: 1.5px solid var(--blue-border); }
 
 .panel-label {
-  font-size: 23px;
+  font-size: 24px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -554,8 +501,8 @@ COVER_CSS = """
 .hero-panel.t-blue   .panel-label { color: var(--blue); }
 
 .panel-models {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 19.5px;
+  font-weight: 700;
   color: #52525b;
   white-space: nowrap;
 }
@@ -563,7 +510,7 @@ COVER_CSS = """
 .panel-body {
   flex: 1;
   min-height: 0;
-  padding: 12px 16px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -581,34 +528,26 @@ COVER_CSS = """
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
   padding: 10px 0;
   flex-shrink: 0;
 }
 
 .bridge-pill {
-  padding: 5px 18px;
+  padding: 6px 20px;
   border-radius: 999px;
   background: #f4f4f6;
   border: 1px solid #e4e4e7;
-  font-size: 19px;
+  font-size: 20.5px;
   font-weight: 700;
   color: #3f3f46;
 }
 
 .cover-foot {
-  margin-top: 14px;
+  margin-top: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-end;
   flex-shrink: 0;
-}
-
-.cover-fig-note {
-  font-size: 16.5px;
-  color: #a1a1aa;
-  font-weight: 600;
 }
 
 .blog-corner {
@@ -635,12 +574,25 @@ COVER_CSS = """
 """
 
 OVERVIEW_CSS = """
+.ov-card {
+  border-top: 8px solid var(--accent);
+  padding: 36px 46px 38px;
+}
+
+.ov-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
 .ov-title {
-  font-size: 43px;
+  font-size: 46px;
   font-weight: 900;
   color: var(--ink);
   letter-spacing: -0.02em;
-  margin-bottom: 18px;
 }
 
 .ov-title span { color: var(--accent); }
@@ -649,6 +601,7 @@ OVERVIEW_CSS = """
   display: grid;
   gap: 14px;
   margin-bottom: 18px;
+  flex-shrink: 0;
 }
 
 .paradigm-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
@@ -656,7 +609,7 @@ OVERVIEW_CSS = """
 
 .p-card {
   border-radius: 14px;
-  padding: 15px 18px;
+  padding: 16px 20px;
   border: 1.5px solid;
 }
 
@@ -665,9 +618,9 @@ OVERVIEW_CSS = """
 .p-card.t-blue   { background: var(--blue-soft);   border-color: var(--blue-border);   border-top: 5px solid var(--blue); }
 
 .p-card h3 {
-  font-size: 21.5px;
+  font-size: 24px;
   font-weight: 800;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
 
 .p-card.t-purple h3 { color: var(--accent); }
@@ -675,21 +628,26 @@ OVERVIEW_CSS = """
 .p-card.t-blue   h3 { color: var(--blue); }
 
 .p-card p {
-  font-size: 18.5px;
-  line-height: 1.48;
+  font-size: 21px;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
 .matrix-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   border: 1.5px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
   margin-bottom: 18px;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  min-height: 0;
 }
 
 table.matrix {
   width: 100%;
+  height: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -697,10 +655,10 @@ table.matrix {
 table.matrix thead th {
   background: #18181b;
   color: #ffffff;
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 800;
   text-align: left;
-  padding: 13px 14px;
+  padding: 15px 16px;
 }
 
 table.matrix tbody tr {
@@ -711,8 +669,8 @@ table.matrix tbody tr:last-child { border-bottom: 0; }
 table.matrix tbody tr:nth-child(even) { background: #fafafc; }
 
 table.matrix tbody td {
-  padding: 13.5px 14px;
-  font-size: 19px;
+  padding: 14px 16px;
+  font-size: 21px;
   line-height: 1.42;
   color: var(--ink-2);
   vertical-align: middle;
@@ -721,24 +679,24 @@ table.matrix tbody td {
 .m-name {
   font-weight: 800;
   color: var(--ink);
-  font-size: 20px;
+  font-size: 22px;
   display: block;
 }
 
 .m-org {
-  font-size: 16px;
+  font-size: 18px;
   color: var(--muted);
   font-weight: 600;
-  margin-top: 2px;
+  margin-top: 3px;
   display: block;
   white-space: nowrap;
 }
 
 .m-tag {
   display: inline-block;
-  padding: 3px 10px;
-  border-radius: 7px;
-  font-size: 16.5px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  font-size: 18.5px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -750,25 +708,26 @@ table.matrix tbody td {
 .common-box {
   background: var(--surface);
   border: 1.5px solid var(--line);
-  border-radius: 14px;
-  padding: 18px 22px;
+  border-radius: 15px;
+  padding: 20px 24px;
+  flex-shrink: 0;
 }
 
 .common-title {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
   color: var(--ink);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .common-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 20px;
+  gap: 12px 22px;
 }
 
 .common-item {
-  font-size: 19px;
+  font-size: 21px;
   line-height: 1.48;
   color: var(--ink-2);
 }
@@ -781,51 +740,44 @@ table.matrix tbody td {
 
 OUTRO_CSS = """
 .outro-card {
-  padding: 54px 56px 46px;
+  padding: 48px 50px 34px;
   background: linear-gradient(155deg, #111322 0%, #191d36 52%, #131628 100%);
   color: #f4f4f5;
 }
 
-.outro-top {
+.outro-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 16px;
   margin-bottom: 30px;
-}
-
-.outro-badge {
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: rgba(124, 92, 255, 0.2);
-  border: 1.5px solid rgba(167, 139, 250, 0.45);
-  color: #c4b5fd;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.outro-page {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 21px;
-  font-weight: 700;
-  color: #71717a;
+  flex-shrink: 0;
 }
 
 .outro-h2 {
   font-size: 54px;
   font-weight: 900;
-  line-height: 1.22;
+  line-height: 1.2;
   color: #ffffff;
-  margin-bottom: 32px;
   letter-spacing: -0.02em;
 }
 
 .outro-h2 span { color: #a78bfa; }
 
+.outro-page {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: #71717a;
+  white-space: nowrap;
+}
+
 .evo-track {
   display: grid;
   grid-template-columns: 1fr 34px 1fr 34px 1fr;
   align-items: stretch;
-  margin-bottom: 36px;
+  margin-bottom: 32px;
+  flex-shrink: 0;
 }
 
 .evo-track.no-arrows {
@@ -846,7 +798,7 @@ OUTRO_CSS = """
 }
 
 .evo-step {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
   color: #a78bfa;
   margin-bottom: 6px;
@@ -857,23 +809,23 @@ OUTRO_CSS = """
 .evo-node.highlight .evo-step { color: #5eead4; }
 
 .evo-main {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   color: #ffffff;
   margin-bottom: 6px;
 }
 
 .evo-sub {
-  font-size: 18px;
-  color: #a1a1aa;
-  line-height: 1.42;
+  font-size: 20px;
+  color: #c4c4cc;
+  line-height: 1.44;
 }
 
 .evo-arr {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 900;
   color: #71717a;
 }
@@ -883,7 +835,7 @@ OUTRO_CSS = """
   display: flex;
   flex-direction: column;
   gap: 24px;
-  margin-bottom: 30px;
+  margin-bottom: 28px;
 }
 
 .tk-card {
@@ -902,14 +854,14 @@ OUTRO_CSS = """
 .tk-card.t-blue { border-left-color: #60a5fa; }
 
 .tk-head {
-  font-size: 30px;
+  font-size: 31px;
   font-weight: 800;
   color: #ffffff;
   margin-bottom: 12px;
 }
 
 .tk-body {
-  font-size: 25px;
+  font-size: 25.5px;
   line-height: 1.62;
   color: #d4d4d8;
 }
@@ -918,12 +870,12 @@ OUTRO_CSS = """
   background: rgba(250, 204, 21, 0.1);
   border: 1.5px solid rgba(250, 204, 21, 0.35);
   border-radius: 15px;
-  padding: 24px 28px;
-  margin-bottom: 26px;
-  font-size: 24px;
+  padding: 22px 26px;
+  margin-bottom: 22px;
+  font-size: 23.5px;
   font-weight: 700;
   color: #fef08a;
-  line-height: 1.55;
+  line-height: 1.5;
   flex-shrink: 0;
 }
 
@@ -933,33 +885,29 @@ OUTRO_CSS = """
 }
 
 .outro-foot {
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 18px;
-  color: #a1a1aa;
+  justify-content: flex-end;
   flex-shrink: 0;
 }
 
 .outro-blog-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 9px;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(167, 139, 250, 0.35);
+  border: 1px solid rgba(167, 139, 250, 0.32);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 17.5px;
+  font-size: 16px;
   font-weight: 700;
-  color: #e4e4e7;
+  color: #d4d4d8;
 }
 
 .outro-blog-pill .o-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #a78bfa;
 }
@@ -977,7 +925,6 @@ def wrap_doc(title: str, extra_css: str, body: str) -> str:
 def render_cover(deck: dict, img_dir: Path | None) -> str:
     c = deck["cover"]
     blog_home = deck.get("blog_home", "gaojiachang.github.io")
-    fig_note = c.get("hero_note", "")
 
     if c.get("hero_panels"):
         panels = c["hero_panels"]
@@ -1050,7 +997,6 @@ def render_cover(deck: dict, img_dir: Path | None) -> str:
   <div class="cover-sub">{c['subtitle']}</div>
 {main_html}
   <div class="cover-foot">
-    <span class="cover-fig-note">{fig_note}</span>
     <span class="blog-corner"><span class="b-dot"></span>{blog_home}</span>
   </div>
 </div>""",
@@ -1059,7 +1005,6 @@ def render_cover(deck: dict, img_dir: Path | None) -> str:
 
 def render_overview(deck: dict, total_pages: int) -> str:
     ov = deck["overview"]
-    author = deck.get("author", "@与忘")
     cols_cls = "cols-2" if len(ov["paradigms"]) <= 2 else "cols-3"
     p_cards = "\n".join(
         f"""    <div class="p-card t-{p.get('theme', 'purple')}">
@@ -1068,7 +1013,7 @@ def render_overview(deck: dict, total_pages: int) -> str:
     </div>"""
         for p in ov["paradigms"]
     )
-    widths = ov.get("table_widths", ["25%", "20%", "19%", "36%"])
+    widths = ov.get("table_widths", ["27%", "21%", "17%", "35%"])
     headers = "\n".join(
         f'          <th style="width: {w};">{h}</th>'
         for h, w in zip(ov["table_headers"], widths)
@@ -1089,12 +1034,11 @@ def render_overview(deck: dict, total_pages: int) -> str:
     return wrap_doc(
         "02 Overview",
         OVERVIEW_CSS,
-        f"""<div class="card theme-purple">
-  <div class="top-bar">
-    <span class="stream-badge"><span class="dot"></span>{ov.get('badge', '一图速查 · 横向全景对比')}</span>
+        f"""<div class="card ov-card theme-purple">
+  <div class="ov-head">
+    <h2 class="ov-title">{ov['title_html']}</h2>
     <span class="page-num">02 / {total_pages:02d}</span>
   </div>
-  <h2 class="ov-title">{ov['title_html']}</h2>
   <div class="paradigm-grid {cols_cls}">
 {p_cards}
   </div>
@@ -1114,23 +1058,17 @@ def render_overview(deck: dict, total_pages: int) -> str:
 {commons_html}
     </div>
   </div>
-  <div class="footer">
-    <span><strong>{author}</strong> · 搜广推论文精读（建议先收藏对照）</span>
-    <span>左滑逐篇拆解架构图 →</span>
-  </div>
 </div>""",
     )
 
 
 def render_paper(
-    deck: dict, paper: dict, page_idx: int, total_pages: int, is_last_paper: bool, img_dir: Path | None
+    deck: dict, paper: dict, page_idx: int, total_pages: int, img_dir: Path | None
 ) -> str:
-    author = deck.get("author", "@与忘")
-    series = deck.get("series_footer", "搜广推论文精读")
     theme = paper.get("theme", "purple")
     imgs = paper.get("images") or ([paper["image"]] if "image" in paper else [])
     if len(imgs) == 2:
-        h1, h2 = paper.get("dual_heights", [215, 285])
+        h1, h2 = paper.get("dual_heights", [235, 305])
         fig_inner = (
             f'    <img src="{resolve_img_uri(imgs[0], img_dir)}" style="max-height:{h1}px;" alt="" />\n'
             '    <div class="fig-divider"></div>\n'
@@ -1138,7 +1076,7 @@ def render_paper(
         )
         fig_cls = "fig-box dual"
     else:
-        mh = paper.get("fig_max_height", 430)
+        mh = paper.get("fig_max_height", 515)
         fig_inner = f'    <img src="{resolve_img_uri(imgs[0], img_dir)}" style="max-height:{mh}px;" alt="" />'
         fig_cls = "fig-box"
 
@@ -1150,43 +1088,35 @@ def render_paper(
         for i, st in enumerate(paper["steps"], 1)
     )
     note_html = f'  <div class="note-strip">{paper["note_strip"]}</div>' if paper.get("note_strip") else ""
-    footer_right = "左滑看核心总结与博客直达 →" if is_last_paper else "完整公式版见主页博客 · 左滑下一篇 →"
+    title_size = " style=\"font-size: 40px;\"" if len(paper["title"]) > 18 else ""
     return wrap_doc(
         f"{page_idx:02d} {paper['title']}",
         "",
-        f"""<div class="card theme-{theme}">
-  <div class="top-bar">
-    <span class="stream-badge"><span class="dot"></span>{paper['stream_label']}</span>
-    <span class="page-num">{page_idx:02d} / {total_pages:02d}</span>
-  </div>
+        f"""<div class="card paper-card theme-{theme}">
   <div class="paper-head">
-    <h2 class="paper-title"><span class="idx">{paper['idx']}.</span>{paper['title']}</h2>
-    <div class="meta-row">
-      <span class="pill venue">{paper['venue']}</span>
-      <span class="pill mono">{paper['arxiv']}</span>
+    <div class="paper-title-row">
+      <h2 class="paper-title"{title_size}><span class="idx">{paper['idx']}.</span>{paper['title']}</h2>
+      <div class="paper-right-meta">
+        <span class="venue-tag">{paper['venue']}</span>
+        <span class="page-num">{page_idx:02d} / {total_pages:02d}</span>
+      </div>
     </div>
     <div class="tagline">{paper['tagline']}</div>
   </div>
   <div class="{fig_cls}">
 {fig_inner}
-    <div class="fig-cap">{paper['fig_caption']}</div>
   </div>
   <div class="motive"><strong>Motivation：</strong>{paper['motive']}</div>
   <div class="steps">
 {steps_html}
   </div>
 {note_html}
-  <div class="footer">
-    <span><strong>{author}</strong> · {series}</span>
-    <span>{footer_right}</span>
-  </div>
 </div>""",
     )
 
 
 def render_outro(deck: dict, total_pages: int) -> str:
     o = deck["outro"]
-    author = deck.get("author", "@与忘")
     blog_home = deck.get("blog_home", o.get("blog_home", "gaojiachang.github.io"))
     phases = o["phases"]
     show_arrows = o.get("phase_arrows", True)
@@ -1203,7 +1133,7 @@ def render_outro(deck: dict, total_pages: int) -> str:
             )
             if idx < len(phases) - 1:
                 parts.append('    <div class="evo-arr">→</div>')
-        evo_html = f'  <div class="evo-track">\n' + "\n".join(parts) + "\n  </div>"
+        evo_html = '  <div class="evo-track">\n' + "\n".join(parts) + "\n  </div>"
     else:
         parts = [
             f"""    <div class="evo-node{' highlight' if ph.get('highlight') else ''}">
@@ -1226,11 +1156,10 @@ def render_outro(deck: dict, total_pages: int) -> str:
         f"{total_pages:02d} Outro",
         OUTRO_CSS,
         f"""<div class="card outro-card">
-  <div class="outro-top">
-    <span class="outro-badge">{o.get('badge', '核心复盘 · 演进判断')}</span>
+  <div class="outro-head">
+    <h2 class="outro-h2">{o['title_html']}</h2>
     <span class="outro-page">{total_pages:02d} / {total_pages:02d}</span>
   </div>
-  <h2 class="outro-h2">{o['title_html']}</h2>
 {evo_html}
   <div class="takeaways">
 {tks}
@@ -1239,7 +1168,6 @@ def render_outro(deck: dict, total_pages: int) -> str:
     评论区聊聊：<span>{o['debate_prompt']}</span>
   </div>
   <div class="outro-foot">
-    <span>{author} · 完整网页笔记（含公式与原图）见主页博客</span>
     <span class="outro-blog-pill"><span class="o-dot"></span>{blog_home}</span>
   </div>
 </div>""",
@@ -1278,7 +1206,7 @@ def main() -> int:
         slides.append(
             (
                 f"{page_idx:02d}_{slug}",
-                render_paper(deck, paper, page_idx, total_pages, i == len(papers) - 1, args.img_dir),
+                render_paper(deck, paper, page_idx, total_pages, args.img_dir),
             )
         )
     slides.append((f"{total_pages:02d}_outro", render_outro(deck, total_pages)))

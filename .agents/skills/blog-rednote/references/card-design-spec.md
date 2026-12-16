@@ -28,9 +28,7 @@ HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `not
 
 ```json
 {
-  "author": "@与忘",
   "blog_home": "gaojiachang.github.io",
-  "series_footer": "专题名称",
   "cover": {
     "title_html": "OneModel <span class=\"em\">统一召粗精</span>",
     "subtitle": "从端到端生成替代到共享主干 · 6 篇顶会拆解",
@@ -50,19 +48,17 @@ HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `not
         "image": "onetrans_v2_arch.png"
       }
     ],
-    "panel_bridge": "↓  两条工业主线的架构对照  ↓",
-    "hero_note": "图示：OneRec × OneTrans-V2"
+    "panel_bridge": "↓  两条工业主线的架构对照  ↓"
   },
   "// single_hero_alternative": "若只需 1 张总览大图，去掉 hero_panels，改填 routes (可带 desc) + hero_image + hero_takeaway_html 避免纵向大片留白。",
   "overview": {
-    "badge": "一图速查 · 横向全景对比",
     "title_html": "6 篇 <span>OneModel</span> 统一召粗精全景速查表",
     "paradigms": [
       { "theme": "purple", "title": "流派一 · 端到端生成（3 篇）", "desc": "一句话定位与权衡。" },
       { "theme": "teal", "title": "流派二 · 共享主干（2 篇）", "desc": "一句话定位与权衡。" }
     ],
     "table_headers": ["论文 · 机构", "统一范式", "核心抓手", "一句话机制"],
-    "table_widths": ["25%", "20%", "19%", "36%"],
+    "table_widths": ["28%", "22%", "17%", "33%"],
     "rows": [
       {
         "name": "1. OneRec",
@@ -75,22 +71,19 @@ HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `not
     ],
     "common_title": "六篇工作的四大共同规律",
     "commons": [
-      { "lead": "① 打破目标割裂", "text": "用同一份用户表征或单模型贯穿多阶段" }
+      { "lead": "① 打破漏斗割裂", "text": "用同一份用户表征或单模型贯穿多阶段" }
     ]
   },
   "papers": [
     {
       "slug": "onerec",
       "theme": "purple",
-      "stream_label": "流派一 · 端到端生成接管漏斗",
       "idx": "1",
       "title": "OneRec",
       "venue": "快手 · arXiv '25",
-      "arxiv": "arXiv:2502.18965",
-      "tagline": "一句话精准定位（≤34字）",
+      "tagline": "一句话精准定位（≤32字）",
       "images": ["onerec_arch.png"],
-      "fig_max_height": 430,
-      "fig_caption": "<strong>Fig. 1</strong>：简洁 1 行图注（不写 arXiv 编号与点击放大）。",
+      "fig_max_height": 515,
       "motive": "1–2 行痛点说明。",
       "steps": [
         { "head": "核心模块一", "body": "2 行内讲清机制与直觉。" },
@@ -101,7 +94,6 @@ HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `not
     }
   ],
   "outro": {
-    "badge": "核心复盘 · 演进判断",
     "title_html": "读完 6 篇的<span>真实体感</span>与路线判断",
     "phases": [
       { "step": "Route 1", "main": "端到端生成", "sub": "OneRec / Sona<br/>体验天花板高" },

@@ -28,14 +28,15 @@ Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding
 Target **9–12 slides** (hard Xiaohongshu cap: 18). Save JSON spec + output PNGs under `<Artifact Directory Path>/scratch/xhs_<slug>/` (**NEVER** write exported PNGs into the git workspace unless explicitly requested).
 
 - **`01_cover.png`（极简高点击封面，严禁纯文字截屏、多余小字胶囊与大块留白）**：
-  - **严格克制文字杂项**：不要加顶部专题/篇数胶囊，也不要加机构标签行。只保留超大主标题（`84px`，核心词 `<span class="em">`）→ 1 行副标 → 视觉主内容 → **右下角极小导流角标**（仅印博客主页 `gaojiachang.github.io`，不放具体文章路径）。
+  - **严格克制文字杂项**：不要加顶部专题/篇数胶囊、不要加机构标签行、不要加底部 `图示：...` 小字。只保留超大主标题（`84px`，核心词 `<span class="em">`）→ 1 行副标 → 视觉主内容 → **右下角极小导流角标**（仅印博客主页 `gaojiachang.github.io`，不放具体文章路径）。
   - **填满 3:4 纵向空间、杜绝大片留白**：两流派对立/演进专题**优先用 `hero_panels` 上下双架构图对照模式**（上紫下青各嵌 1 张代表官方架构图 + 中间一句演进桥接条）；若是单张全景架构图（如 3 流派总览图），使用 `routes`（带 `desc`）+ `hero_image` + 底部 `hero_takeaway_html` 撑满构图。
 - **`02_overview.png`（全景速查表，核心收藏钩子）**：
-  - 2 or 3 color-coded stream cards + compact N-row comparison table (`论文·机构 | 核心载体/定位 | 关键范式 | 一句话机制`) + 4 shared takeaways box. Keep org/tag cells single-line (`nowrap`).
-- **`03..(N+2)_<paper>.png`（每篇 1 张精读卡）**：
-  - Color-coded by stream (`purple` / `teal` / `blue`): stream pill + page number → paper title + venue/arXiv pills + 1-line punchy tagline → official architecture figure(s) → tinted `Motivation` strip → **3 concise numbered mechanism blocks** (intuitive engineering prose, **no heavy LaTeX formula dumps** — leave derivations for the blog) → optional yellow `辨析`/`点评` strip.
+  - 顶部去冗余小徽标，仅保留大标题 + 右上角页码；2 或 3 块彩色流派卡 + `flex: 1` 满铺的 N 行全景对比表 + 底部 4 条共同规律（无底部冗余页脚与大块留白）。
+- **`03..(N+2)_<paper>.png`（每篇 1 张精读卡，零小字零留白）**：
+  - 顶部彩色细条区分流派（`purple` / `teal` / `blue`）；**砍掉所有无用小标签与小字**——**严禁放 `arXiv` 编号、严禁放顶部流派大胶囊、严禁放图下冗余小字 `Fig. X` 图注、严禁放底部重复页脚**！
+  - 单行主标题右侧只留 **1 枚机构·顶会标签 + 页码** → 1 行定位副标 → **更大尺寸的官方架构图（`max-height: 450–530px`）** → `Motivation` 色条 → `flex: 1` 均分满铺的 **3 条核心机制大字卡片（`24.5px`）** → 可选 `辨析`/`点评` 浅黄条。
 - **`<last>_outro.png`（深色总结尾图，撑满纵深无大块空黑）**：
-  - Evolution / paradigm strip → 3 candid frontline takeaways（`.tk-card` `flex: 1` 均分纵向空间）→ amber debate prompt bar → compact bottom-right homepage pill (`gaojiachang.github.io` only, no giant banner and no specific sub-URL).
+  - 去掉左上角小胶囊，直接大标题 + 页码 → 演进/路线条 → 3 条 `flex: 1` 大字一线体感卡片 → 琥珀色单行评论区提问条 → 右下角极小主页角标（仅 `gaojiachang.github.io`）。
 
 Run the reusable renderer (PowerShell 5.1 safe):
 ```powershell
@@ -45,7 +46,7 @@ python ".agents/skills/blog-rednote/scripts/render_xhs_deck.py" "<deck.json>" "<
 ## 3. Mandatory Visual QA (Never Skip)
 1. Confirm renderer output: every PNG is exact `2160 × 2880` (`ratio = 0.7500`) with zero unescaped angle-bracket tokens (such as raw `<think>`, `<rate>`, `<CLS>` — must use `&lt;...&gt;` in JSON text).
 2. Inspect **every rendered PNG** with `read_file` (in parallel batches of 5):
-   - Check zero clipped text, zero vertical overflow, zero distracting small badge clutter on `01_cover.png`, zero ugly mid-token wraps in `02_overview.png`, zero single-word widow captions, and balanced whitespace on `outro`.
+   - Check zero clipped text, zero vertical overflow, zero dead top/bottom whitespace, zero useless small tags (`arXiv` pills, tiny figure captions, redundant top/bottom footers), zero ugly mid-token wraps, and single-line titles/debate prompts without orphan characters.
    - Fix any flaw in `<deck.json>`, re-render, and re-verify modified slides before replying.
 
 ## 4. Write High-Conversion Copy Package
