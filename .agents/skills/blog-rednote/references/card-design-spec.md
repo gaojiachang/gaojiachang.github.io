@@ -1,0 +1,116 @@
+# RedNote Card Design & Funnel Spec
+
+Data-backed reference for `.agents/skills/blog-rednote/SKILL.md` and `scripts/render_xhs_deck.py`.
+
+## 1. Account-Validated Traffic Rules
+Derived from Creator Center funnel analysis across 11 RecSys notes:
+- **Zero URLs in comments or body**: Posting `https://...` in pinned comments repeatedly locked notes into ~200-impression follower-only pools (`69%` fan share, near-zero home feed push); even bare domains risk mild throttling. Put the blog path **visually inside the final outro card (`gaojiachang.github.io/notes/<slug>.html`)** and mention `完整网页版见主页简介链接` in prose/pinned comment.
+- **Cover image drives CTR (target ≥ 15%)**: High-contrast architecture/pipeline covers achieved `12.4%–15.0%` CTR; pure text screenshots dropped below `10%`. Never crop a raw blog lead paragraph onto Slide 1.
+- **Collect hook drives secondary push (target ≥ 8% collect rate)**: Notes with explicit `1️⃣ 2️⃣ 3️⃣` model rosters in the body + a Slide 2 comparison matrix hit `8.5%` collect rate (`19%` total engagement), whereas verbatim academic lead paragraphs collapsed to `0%–2.2%`.
+- **Real comments unlock 10k+ pools**: Pinned comments should state 2–3 candid frontline engineering critiques/observations + a concrete binary/multi-choice question for working RecSys engineers (primary audience: 80% male, 89% age 18–34, Beijing/Overseas/Shanghai/Hangzhou).
+- **Golden posting window**: Weekday evenings **20:30 – 22:30** (all 500–2,200+ view posts launched in `20:11–23:31`, vs midday `13:00–15:00` troughs).
+
+## 2. Title Width Formula
+Xiaohongshu displays ~20 full-width units cleanly without truncation:
+- Count each CJK char / full-width punctuation / emoji as `1.0`, each ASCII letter / digit / space as `0.5`.
+- Keep total width `<= 20.0`.
+- Formula: `[1–2 Org / Star Model Anchors] + [Core Topic] + [Paper Count / Low-Cost Promise]` (e.g. `快手OneRec-Think！7篇看懂推荐Reasoning`).
+
+## 3. Theme Palette (Supports 2 or 3 Streams)
+- `purple` (Stream 1): `#5b3df5` / soft `#f3f0ff` / border `#d8ccff`
+- `teal` (Stream 2): `#0d9488` / soft `#eefcf9` / border `#99e6da`
+- `blue` (Stream 3): `#2563eb` / soft `#eff6ff` / border `#bfdbfe`
+
+## 4. JSON Schema for `scripts/render_xhs_deck.py`
+
+HTML inline tags allowed inside rich text fields (`steps[].body`, `motive`, `note_strip`, `cover.title_html`, `overview.title_html`, `outro.title_html`): `<strong>`, `<span class="code-chip">`, `<span class="em">`, `<br/>`.
+**IMPORTANT**: Always escape literal angle-bracket tokens like `&lt;think&gt;`, `&lt;CLS&gt;`, `&lt;rate&gt;` in JSON text so Chrome does not swallow them as HTML tags (the renderer automatically fails if unescaped non-HTML `<...>` tokens are detected).
+
+```json
+{
+  "author": "@与忘",
+  "series_footer": "专题名称",
+  "cover": {
+    "kicker": "搜广推前沿专题 · 论文精读",
+    "count_badge": "6 篇顶会全景拆解",
+    "title_html": "OneModel <span class=\"em\">统一召粗精</span>",
+    "subtitle": "从端到端生成替代到共享主干与跨层复用",
+    "org_pills": [
+      { "text": "快手 OneRec", "hot": true },
+      { "text": "字节 OneTrans-V2" },
+      { "text": "Yandex Sona" },
+      { "text": "阿里 / 华为 / Pinterest" }
+    ],
+    "routes": [
+      { "theme": "purple", "label": "流派一 · 端到端生成", "models": "OneRec · UniGRF · Sona" },
+      { "theme": "teal", "label": "流派二 · 共享主干级联", "models": "OneTrans-V2 · UniPinRec" },
+      { "theme": "blue", "label": "流派三 · 渐进跨层复用", "models": "OmniPreRank" }
+    ],
+    "hero_image": "overview_routes.png",
+    "hero_caption_html": "全景对比：<strong>OneTrans-V2 Fig. 1</strong> · 三大工业级统一路线",
+    "hero_right": "左滑看全景对比表 →"
+  },
+  "overview": {
+    "badge": "一图速查 · 横向全景对比",
+    "title_html": "6 篇 <span>OneModel</span> 统一召粗精全景速查表",
+    "paradigms": [
+      { "theme": "purple", "title": "流派一 · 端到端生成（3 篇）", "desc": "一句话定位与权衡。" },
+      { "theme": "teal", "title": "流派二 · 共享主干（2 篇）", "desc": "一句话定位与权衡。" }
+    ],
+    "table_headers": ["论文 · 机构", "统一范式", "核心抓手", "一句话机制"],
+    "table_widths": ["25%", "20%", "19%", "36%"],
+    "rows": [
+      {
+        "name": "1. OneRec",
+        "org": "快手 · arXiv '25",
+        "tag": "Session 生成",
+        "tag_theme": "purple",
+        "col3": "DPO / IPA 偏好对齐",
+        "col4": "单模型直接生成整页推荐序列，端到端替代多级漏斗"
+      }
+    ],
+    "common_title": "六篇工作的四大共同规律",
+    "commons": [
+      { "lead": "① 打破目标割裂", "text": "用同一份用户表征或单模型贯穿多阶段" }
+    ]
+  },
+  "papers": [
+    {
+      "slug": "onerec",
+      "theme": "purple",
+      "stream_label": "流派一 · 端到端生成接管漏斗",
+      "idx": "1",
+      "title": "OneRec",
+      "venue": "快手 · arXiv '25",
+      "arxiv": "arXiv:2502.18965",
+      "tagline": "一句话精准定位（≤34字）",
+      "images": ["onerec_arch.png"],
+      "fig_max_height": 430,
+      "fig_caption": "<strong>Fig. 1</strong>：简洁 1 行图注（不写 arXiv 编号与点击放大）。",
+      "motive": "1–2 行痛点说明。",
+      "steps": [
+        { "head": "核心模块一", "body": "2 行内讲清机制与直觉。" },
+        { "head": "核心模块二", "body": "2 行内讲清机制与直觉。" },
+        { "head": "核心模块三", "body": "2 行内讲清机制与直觉。" }
+      ],
+      "note_strip": "<strong>点评：</strong>可选，无辨析/点评时省略此字段。"
+    }
+  ],
+  "outro": {
+    "badge": "核心复盘 · 演进判断",
+    "title_html": "读完 6 篇的<span>真实体感</span>与路线判断",
+    "phases": [
+      { "step": "Route 1", "main": "端到端生成", "sub": "OneRec / Sona<br/>体验天花板高" },
+      { "step": "Route 2", "main": "共享主干级联", "sub": "OneTrans-V2 / UniPinRec<br/>稳妥兼容线上", "highlight": true },
+      { "step": "Route 3", "main": "渐进跨层复用", "sub": "OmniPreRank<br/>算力极致压榨" }
+    ],
+    "takeaways": [
+      { "theme": "purple", "head": "1. 一线判断一", "body": "2 行内直给核心工程洞察。" },
+      { "theme": "purple", "head": "2. 一线判断二", "body": "2 行内直给核心工程洞察。" },
+      { "theme": "teal", "head": "3. 一线判断三", "body": "2 行内直给核心工程洞察。" }
+    ],
+    "debate_prompt": "你们团队现在押注生成式替代，还是共享主干贯通级联？",
+    "blog_url": "gaojiachang.github.io/notes/onemodel-cascade.html"
+  }
+}
+```

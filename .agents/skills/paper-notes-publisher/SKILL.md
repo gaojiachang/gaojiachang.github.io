@@ -3,16 +3,15 @@ name: paper-notes-publisher
 description: >-
   Generate comparative academic paper reading notes as zero-build static HTML
   for this site (notes/<slug>.html), download official paper figures, register
-  entries in notes/notes.js, verify KaTeX math and HTML integrity, publish to
-  origin/main, and output ready-to-paste Xiaohongshu copy (blog title + lead
-  paragraph + hashtags). Use whenever the user provides a note title and a set
-  of papers (arXiv links/IDs, titles, PDFs, or screenshots) to produce a new
-  paper reading note and Xiaohongshu copy.
+  entries in notes/notes.js, verify KaTeX math and HTML integrity, and publish
+  to origin/main. Use whenever the user provides a note title and a set of
+  papers (arXiv links/IDs, titles, PDFs, or screenshots) to produce a new paper
+  reading note.
 ---
 
 # Paper Notes Publisher
 
-Given a **title** (optional `**emphasized**` spans) and **paper list** (arXiv IDs/URLs, titles, PDFs, or screenshots), produce: official figures in `images/<slug>/`, a minimal HTML note at `notes/<slug>.html` (skeleton in [html-template.md](./references/html-template.md)), a registry entry in `notes/notes.js`, a validated push to `origin/main`, and Xiaohongshu copy.
+Given a **title** (optional `**emphasized**` spans) and **paper list** (arXiv IDs/URLs, titles, PDFs, or screenshots), produce: official figures in `images/<slug>/`, a minimal HTML note at `notes/<slug>.html` (skeleton in [html-template.md](./references/html-template.md)), a registry entry in `notes/notes.js`, and a validated push to `origin/main`.
 
 ## 1. Sources & Official Figures
 - **Ground truth only**: Resolve exact title, arXiv ID/version, org/venue, and date. Fetch full text from `https://arxiv.org/html/<id>` (fallback: PDF/LaTeX) into the scratch directory (never commit scratch text). Never invent mechanisms, equations, symbols, or metrics.
@@ -54,12 +53,4 @@ Copy the skeleton from [html-template.md](./references/html-template.md) and kee
    - `node --check notes/notes.js`
    - Run the strict KaTeX + forbidden-markup script from [html-template.md](./references/html-template.md) (0 KaTeX errors, 0 unclosed `$`/`$$`, 0 legacy tags, 0 raw `**`/backticks, 0 raw `<`/`>` in math).
    - Run Python `HTMLParser` + regex hygiene check: balanced tags (ignore void tags in `handle_endtag`), zero forbidden strings (`part-card`, `block-parts`, `flow-strip`, `takeaway-box`, `zoom-hint`, `点击放大`, `对照原图`, `<p><strong>模型结构</strong></p>`, `①②③④⑤`, `arXiv` in `<figcaption>`), 1 `Motivation：` per paper (+ optional author-grounded `Insight：`), all `<img src>` exist on disk with **0 orphan images** in `images/<slug>/`, and no bloated `<p>`/`<li>` (> ~220–240 visible chars).
-3. **Commit & push safely**: Explicitly run `git add notes/<slug>.html notes/notes.js images/<slug>` (**NEVER** `git add -A` or `git add .`), commit, and `git push origin main`.
-
-## 5. Xiaohongshu Copy
-After confirming the commit and live URL (`https://gaojiachang.github.io/notes/<slug>.html`), output **strictly**:
-1. **Title**: Exact plain-text blog title (`notes.js` `title` — no alternatives).
-2. **Body**: Verbatim plain-text lead `<p>` (strip HTML tags — no rewritten summary, bullet lists, or call-to-actions).
-3. **Tags**: 8–10 targeted `#hashtags` on the last line.
-
-No posting tips, extra commentary, or bare external URLs inside the copy.
+3. **Commit & push safely**: Explicitly run `git add notes/<slug>.html notes/notes.js images/<slug>` (**NEVER** `git add -A` or `git add .`), commit, and `git push origin main`. Report the commit hash and live URL (`https://gaojiachang.github.io/notes/<slug>.html`).
