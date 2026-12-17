@@ -57,7 +57,7 @@ python ".agents/skills/blog-rednote/scripts/render_xhs_deck.py" "<deck.json>" "<
 
 ### 1.4 Write High-Conversion Copy Package & Deliver Phase 1 Output
 Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](./references/card-design-spec.md):
-- **标题（1 首选 + 2 备选）**：严格控制在小红书 **20 字宽内**（`中文字/标点计 1，英文/数字计 0.5 ≤ 20`）；必须含 **大厂/爆款模型锚点**（如字节、快手、阿里、Meta、OneRec、OneTrans 等）+ **数量/低成本承诺**（如 `6篇看懂`、`一图速览`），禁用纯抽象英文缩写。
+- **标题（1 首选 + 2 备选）**：严格控制在小红书 **20 字宽内**（`中文字/标点计 1，英文/数字计 0.5 ≤ 20`）；**必须把本专题热度最高的具体明星模型/论文名放到标题最前面蹭热度**（如 `快手OneRec-Think！7篇看懂推荐Reasoning`、`快手AgentX！10篇看懂Agent自进化推荐`），不要只堆裸公司名或纯抽象英文缩写，并同步将该热点模型名加入末尾 `#标签`。
 - **正文文案（严禁直接粘贴博客学术导语）**：
   1. 1 句一线痛点反问/场景钩子（打破滑屏惯性）；
   2. `1️⃣ 2️⃣ 3️⃣` 按流派列出全部具体论文与大厂名（喂饱站内搜索召回 + 拉高收藏率）；**正文里不要出现裸尖括号 token（如 `<think>`）**，改写为 `「think」` 或 `think`，避免小红书富文本编辑器/草稿箱将其当 HTML 标签吞掉；

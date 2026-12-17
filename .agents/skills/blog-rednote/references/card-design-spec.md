@@ -17,7 +17,7 @@ Derived from Creator Center funnel analysis across 11 RecSys notes:
 Xiaohongshu displays ~20 full-width units cleanly without truncation:
 - Count each CJK char / full-width punctuation / emoji as `1.0`, each ASCII letter / digit / space as `0.5`.
 - Keep total width `<= 20.0`.
-- Formula: `[1–2 Org / Star Model Anchors] + [Core Topic] + [Paper Count / Low-Cost Promise]` (e.g. `快手OneRec-Think！7篇看懂推荐Reasoning`).
+- Formula: `[大厂 + 本篇最热具体明星模型/论文名]！+ [N篇看懂 / 低成本承诺] + [核心主题]` — 标题开头必须点名最热爆款模型蹭精准搜索流量（不要只列裸大厂名），并在末尾 `#标签` 同步带上 `#模型名`（例：`快手OneRec-Think！7篇看懂推荐Reasoning`、`快手AgentX！10篇看懂Agent自进化推荐`）。
 
 ## 3. Theme Palette (Supports 2 or 3 Streams)
 - `purple` (Stream 1): `#5b3df5` / soft `#f3f0ff` / border `#d8ccff`
