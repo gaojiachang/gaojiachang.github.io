@@ -2,31 +2,35 @@
 name: blog-rednote
 description: >-
   Convert an existing blog reading note (notes/<slug>.html or blog URL/slug)
-  into a complete Xiaohongshu (RedNote) publishing package and pre-fill the
-  Creator Center draft ready for human confirmation: high-CTR titles, rendered
-  3:4 Retina PNG carousel cards (2160x2880), Xiaohongshu-native copy with
-  clicked system topic tags, zero-URL pinned comment, visibility exclusion, and
-  scheduled publish time set to 18:00 WITHOUT clicking Publish until the user
-  explicitly confirms. Use whenever the user provides a blog note and asks to
-  prepare or publish a Xiaohongshu post.
+  into a Xiaohongshu (RedNote) publishing package in two phases. Phase 1
+  (DEFAULT): generate high-CTR titles, visually QA'd 3:4 Retina PNG carousel
+  cards (2160x2880), Xiaohongshu-native copy with hashtags, and a zero-URL
+  pinned comment, then STOP without opening the browser. Phase 2 (OPT-IN ONLY,
+  when the user explicitly requests operating/publishing to Xiaohongshu):
+  pre-fill Creator Center with ordered PNGs, clicked blue system topic tags,
+  visibility exclusion, and 18:00 scheduled time WITHOUT clicking Publish until
+  explicit human confirmation. Use whenever the user provides a blog note and
+  asks to generate or publish a Xiaohongshu post.
 ---
 
 # Blog to RedNote (小红书转化套件)
 
-Given an existing blog note (`notes/<slug>.html`, a slug/title in `notes/notes.js`, or a live `gaojiachang.github.io/notes/<slug>.html` URL), run the full 5-stage pipeline to prepare the Xiaohongshu post and **stop right before clicking Publish** for human confirmation:
-1. **标题**（1 首选 + 2 备选）
-2. **3:4 高清配图 PNG 套组**（`2160 × 2880`，复用 `images/<slug>/` 官方架构图，输出到对话 scratch 目录，不污染 Git 仓库）
-3. **正文文案 + 系统点击打上的 6–8 个蓝色话题标签**
-4. **置顶评论**（零外链、高讨论度，留待发布后贴出）
-5. **创作服务平台自动填单 + 定时 18:00（严禁自动点发布，仅人工确认后发布）**
+Given an existing blog note (`notes/<slug>.html`, a slug/title in `notes/notes.js`, or a live `gaojiachang.github.io/notes/<slug>.html` URL), execute in **two strictly separated phases**:
+
+- **Phase 1 · 内容生成（默认必做，跑完即停）**：产出标题、3:4 高清 PNG 套图（`2160 × 2880`，不污染 Git 仓库）、小红书正文文案与标签、零外链置顶评论，**默认不打开浏览器、不操作小红书后台**。
+- **Phase 2 · 操作小红书后台（仅用户明确指定时执行）**：只有当用户明确说“帮我填到小红书 / 发布 / 定时发布”等指令时，才唤起浏览器自动上传配图、填正文并点击蓝色系统话题、配可见范围与定时 18:00，并在**人工确认前硬停止（绝不自动点发布）**。
 
 Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding`, `beam search`, `session`, `token`, `logit`, `KV Cache`, `dropout`, `rollout` in English; `召回` for retrieval stage). Full JSON schema, color themes, and anti-restriction checklist live in [card-design-spec.md](./references/card-design-spec.md).
 
-## 1. Read Source Blog & Figures
+---
+
+## Phase 1: Generate Content Package (Default — Stop Here Unless Asked)
+
+### 1.1 Read Source Blog & Figures
 1. Read `notes/<slug>.html` completely and list `images/<slug>/` with image pixel dimensions/aspect ratios (`pymupdf` for `.png`, `viewBox` for `.svg`).
 2. Extract ground-truth facts only: blog title, live URL (`https://gaojiachang.github.io/notes/<slug>.html`), shared takeaways, 2–3 paradigm streams, and each paper's exact name, org/venue, arXiv ID, official figure(s), `Motivation`, core mechanisms, and any `辨析`/`点评`. Never invent paper claims or metrics.
 
-## 2. Build & Render 3:4 Carousel Cards (`N + 3` Slides)
+### 1.2 Build & Render 3:4 Carousel Cards (`N + 3` Slides)
 Target **9–12 slides** (hard Xiaohongshu cap: 18). Save JSON spec + output PNGs under `<Artifact Directory Path>/scratch/xhs_<slug>/` (**NEVER** write exported PNGs into the git workspace unless explicitly requested).
 
 - **`01_cover.png`（极简高点击封面，严禁纯文字截屏、多余小字胶囊与大块留白）**：
@@ -45,13 +49,13 @@ Run the reusable renderer (PowerShell 5.1 safe):
 python ".agents/skills/blog-rednote/scripts/render_xhs_deck.py" "<deck.json>" "<out_dir>" --img-dir "images/<slug>"
 ```
 
-## 3. Mandatory Visual QA (Never Skip)
+### 1.3 Mandatory Visual QA (Never Skip)
 1. Confirm renderer output: every PNG is exact `2160 × 2880` (`ratio = 0.7500`) with zero unescaped angle-bracket tokens (such as raw `<think>`, `<rate>`, `<CLS>` — must use `&lt;...&gt;` in JSON text).
 2. Inspect **every rendered PNG** with `read_file` (in parallel batches of 5):
    - Check zero clipped text, zero vertical overflow, zero dead top/bottom whitespace, zero useless small tags (`arXiv` pills, tiny figure captions, redundant top/bottom footers), zero ugly mid-token wraps, and single-line titles/debate prompts without orphan characters.
    - Fix any flaw in `<deck.json>`, re-render, and re-verify modified slides before replying.
 
-## 4. Write High-Conversion Copy Package
+### 1.4 Write High-Conversion Copy Package & Deliver Phase 1 Output
 Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](./references/card-design-spec.md):
 - **标题（1 首选 + 2 备选）**：严格控制在小红书 **20 字宽内**（`中文字/标点计 1，英文/数字计 0.5 ≤ 20`）；必须含 **大厂/爆款模型锚点**（如字节、快手、阿里、Meta、OneRec、OneTrans 等）+ **数量/低成本承诺**（如 `6篇看懂`、`一图速览`），禁用纯抽象英文缩写。
 - **正文文案（严禁直接粘贴博客学术导语）**：
@@ -63,24 +67,30 @@ Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](
 - **置顶评论（核心防限流红线）**：
   - **绝对禁止**放 `https://`、完整链接或裸域名（实测外链置顶极易触发降权锁死公域池）；
   - 写 **2–3 条懂行的一线犀利体感/真实暴论**（直指工程妥协、线上延迟或范式演进）+ 一句自然提示“完整网页笔记直接点我主页简介链接看” + 抛一个引发在职算法工程师回复的问题。
+- **Phase 1 交付格式（默认到此结束，绝不主动启动浏览器）**：
+  1. **一、标题方案**（首选 + 2 备选，附字宽校验）
+  2. **二、3:4 高清配图清单**（保存目录 + 全部 PNG 可点击 `file:///` 链接，按上传顺序编号）
+  3. **三、正文文案**（单一代码块，含末尾 `#标签`，一键复制）
+  4. **四、发布后置顶评论**（单一代码块，零外链，一键复制）
+  - 末尾用一句话询问是否需要进入 Phase 2 自动填单到小红书后台。
 
-## 5. Pre-Fill Creator Center & Schedule 18:00 (Human-Confirmed Publish Gate)
-Unless the user asks for assets/copy only, finish by pre-filling the live Xiaohongshu publish page via the `browser` subagent — **WITHOUT clicking Publish**:
+---
+
+## Phase 2: Operate Xiaohongshu Creator Center (Opt-In ONLY)
+
+**Trigger gate**: Run Phase 2 **ONLY** when the user explicitly requests operating Xiaohongshu (e.g., “帮我填到小红书”, “上传草稿”, “帮我定时发布”). Never launch the `browser` subagent automatically during Phase 1.
+
 1. **Stage PNGs for upload**: Copy all rendered `01_...png` → `NN_outro.png` from scratch into `<Artifact Directory Path>/browser_sandbox/uploads/` (bare filenames) before calling the `browser` subagent.
 2. **Open publish page**: Navigate to `https://creator.xiaohongshu.com/publish/publish?from=tab_switch&target=image` (switch to `上传图文` if needed; if login is required, pause and let the user sign in directly in the browser pane).
 3. **Upload & fill content**:
    - Upload all PNGs in exact order (`01` → `NN`) and wait until all thumbnails settle with zero spinners.
-   - Enter the recommended title and verify the `xx / 20` counter has zero truncation.
+   - Enter the chosen/recommended title and verify the `xx / 20` counter has zero truncation.
    - Enter the body copy **without raw `#tag` text**.
    - **Click every hashtag from system autocomplete**: at the bottom of the editor, type each `#<tag>` one by one, wait for Xiaohongshu's topic dropdown popup, and **click the matching suggestion** so every tag becomes a real blue `<a class="tiptap-topic">` tag (verify all tags converted).
 4. **Set visibility & scheduled time**:
    - **可见范围**：默认选择「**不给谁看**」→ 搜索 `9470971322`（`sleepy momo`）勾选并确认（除非用户明确要求其他权限）。
-   - **发布时间**：勾选「**定时发布**」，设为 **18:00**（当前早于 `16:55` 设为今天 `YYYY-MM-DD 18:00`，否则按小红书提前量规则设为次日 `18:00` 或询问用户）。
-5. **HARD STOP — DO NOT PUBLISH**:
+   - **发布时间**：勾选「**定时发布**」，设为 **18:00**（当前早于 `16:55` 设为今天 `YYYY-MM-DD 18:00`，否则按小红书提前量规则设为次日 `18:00` 或按用户指定时间）。
+5. **HARD STOP — Human Confirmation Required Before Publishing**:
    - **NEVER** click 「定时发布」/「发布」/「暂存离开」 automatically, and never delete existing notes unprompted.
-   - Leave the browser right on the fully filled publish page with a verification screenshot, and output the 5-part handoff checklist:
-     1. **一、已填表单核对状态**（图片顺序、标题字数、蓝色系统话题数、权限设置、定时 `18:00` 状态 + 备选标题）
-     2. **二、3:4 高清配图清单**（保存目录与可点击 `file:///` 链接）
-     3. **三、正文文案**（代码块备份）
-     4. **四、发布后置顶评论**（零外链，单一代码块一键复制）
-     5. **五、人工确认放行**：明确请用户核对浏览器页面，**仅在用户回复确认发布后**，才执行点击红色「定时发布」提交并回报 `publish/success` 结果。
+   - Leave the browser right on the fully filled publish page with a verification screenshot, summarize the verified form state (images, title counter, blue topic count, visibility, `18:00` schedule), and wait.
+   - **ONLY after explicit human confirmation**, click the red 「定时发布」 button and report the `publish/success` confirmation.
