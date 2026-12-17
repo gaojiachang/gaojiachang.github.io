@@ -623,6 +623,15 @@ OVERVIEW_CSS = """
   margin-bottom: 7px;
 }
 
+.paradigm-grid.cols-3 .p-card h3 {
+  font-size: 21px;
+  white-space: nowrap;
+}
+
+.paradigm-grid.cols-3 .p-card p {
+  font-size: 19px;
+}
+
 .p-card.t-purple h3 { color: var(--accent); }
 .p-card.t-teal   h3 { color: var(--teal); }
 .p-card.t-blue   h3 { color: var(--blue); }
@@ -674,6 +683,31 @@ table.matrix tbody td {
   line-height: 1.42;
   color: var(--ink-2);
   vertical-align: middle;
+}
+
+table.matrix.dense thead th {
+  font-size: 19px;
+  padding: 11px 13px;
+}
+
+table.matrix.dense tbody td {
+  padding: 8px 13px;
+  font-size: 18.5px;
+  line-height: 1.35;
+}
+
+table.matrix.dense .m-name {
+  font-size: 19.5px;
+}
+
+table.matrix.dense .m-org {
+  font-size: 15.5px;
+  margin-top: 2px;
+}
+
+table.matrix.dense .m-tag {
+  font-size: 16px;
+  padding: 3px 9px;
 }
 
 .m-name {
@@ -1031,6 +1065,7 @@ def render_overview(deck: dict, total_pages: int) -> str:
         f'      <div class="common-item"><strong>{cm["lead"]}</strong>：{cm["text"]}</div>'
         for cm in ov["commons"]
     )
+    table_cls = "matrix dense" if len(ov["rows"]) >= 9 else "matrix"
     return wrap_doc(
         "02 Overview",
         OVERVIEW_CSS,
@@ -1043,7 +1078,7 @@ def render_overview(deck: dict, total_pages: int) -> str:
 {p_cards}
   </div>
   <div class="matrix-wrap">
-    <table class="matrix">
+    <table class="{table_cls}">
       <thead><tr>
 {headers}
       </tr></thead>
