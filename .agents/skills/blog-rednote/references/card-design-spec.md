@@ -9,7 +9,7 @@ Derived from Creator Center funnel analysis across 11 RecSys notes:
 - **Collect hook drives secondary push (target ≥ 8% collect rate)**: Notes with explicit `1️⃣ 2️⃣ 3️⃣` model rosters in the body + a Slide 2 comparison matrix hit `8.5%` collect rate (`19%` total engagement), whereas verbatim academic lead paragraphs collapsed to `0%–2.2%`.
 - **Real comments unlock 10k+ pools**: Pinned comments should state 2–3 candid frontline engineering critiques/observations + a concrete binary/multi-choice question for working RecSys engineers (primary audience: 80% male, 89% age 18–34, Beijing/Overseas/Shanghai/Hangzhou).
 - **Default publish workflow settings**:
-  - **Scheduled time**: Default to **`18:00`** (`定时发布`) — today `YYYY-MM-DD 18:00` if local time is before `16:55`, otherwise next day `18:00` (or per user instruction). **Always stop before clicking submit** until explicit human confirmation.
+  - **Scheduled time**: Default to **`18:00`** (`定时发布`) — today `YYYY-MM-DD 18:00` if local time is before `16:55`, otherwise next day `18:00` (or per user instruction). In Phase 2 (once explicitly triggered by the user), verify all fields and click submit directly.
   - **Visibility**: Default to `不给谁看` excluding `sleepy momo` (`9470971322`) unless user specifies otherwise.
   - **Rich-text editor hygiene**: Never paste raw `#tag` text (click every topic suggestion from Xiaohongshu's dropdown so it becomes `<a class="tiptap-topic">`); avoid literal `<think>`-style angle brackets in body copy (use `「think」` or `think` so draft sanitization never strips them).
 

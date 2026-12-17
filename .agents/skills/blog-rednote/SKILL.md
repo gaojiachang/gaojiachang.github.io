@@ -6,11 +6,11 @@ description: >-
   (DEFAULT): generate high-CTR titles, visually QA'd 3:4 Retina PNG carousel
   cards (2160x2880), Xiaohongshu-native copy with hashtags, and a zero-URL
   pinned comment, then STOP without opening the browser. Phase 2 (OPT-IN ONLY,
-  when the user explicitly requests operating/publishing to Xiaohongshu):
-  pre-fill Creator Center with ordered PNGs, clicked blue system topic tags,
-  visibility exclusion, and 18:00 scheduled time WITHOUT clicking Publish until
-  explicit human confirmation. Use whenever the user provides a blog note and
-  asks to generate or publish a Xiaohongshu post.
+  when the user explicitly requests publishing to Xiaohongshu): upload ordered
+  PNGs to Creator Center, fill title/body, click blue system topic tags, set
+  visibility exclusion and 18:00 scheduled time, and directly submit the
+  scheduled publish. Use whenever the user provides a blog note and asks to
+  generate or publish a Xiaohongshu post.
 ---
 
 # Blog to RedNote (小红书转化套件)
@@ -18,7 +18,7 @@ description: >-
 Given an existing blog note (`notes/<slug>.html`, a slug/title in `notes/notes.js`, or a live `gaojiachang.github.io/notes/<slug>.html` URL), execute in **two strictly separated phases**:
 
 - **Phase 1 · 内容生成（默认必做，跑完即停）**：产出标题、3:4 高清 PNG 套图（`2160 × 2880`，不污染 Git 仓库）、小红书正文文案与标签、零外链置顶评论，**默认不打开浏览器、不操作小红书后台**。
-- **Phase 2 · 操作小红书后台（仅用户明确指定时执行）**：只有当用户明确说“帮我填到小红书 / 发布 / 定时发布”等指令时，才唤起浏览器自动上传配图、填正文并点击蓝色系统话题、配可见范围与定时 18:00，并在**人工确认前硬停止（绝不自动点发布）**。
+- **Phase 2 · 操作小红书后台并定时发布（仅用户明确指定时执行）**：只有当用户审完 Phase 1 并明确下达“进入 Phase 2 / 帮我发布 / 定时发布”等指令时，才唤起浏览器上传配图、填正文并点击蓝色系统话题、配可见范围与定时 18:00，校验无误后**直接点击「定时发布」完成提交**。
 
 Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding`, `beam search`, `session`, `token`, `logit`, `KV Cache`, `dropout`, `rollout` in English; `召回` for retrieval stage). Full JSON schema, color themes, and anti-restriction checklist live in [card-design-spec.md](./references/card-design-spec.md).
 
@@ -72,13 +72,13 @@ Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](
   2. **二、3:4 高清配图清单**（保存目录 + 全部 PNG 可点击 `file:///` 链接，按上传顺序编号）
   3. **三、正文文案**（单一代码块，含末尾 `#标签`，一键复制）
   4. **四、发布后置顶评论**（单一代码块，零外链，一键复制）
-  - 末尾用一句话询问是否需要进入 Phase 2 自动填单到小红书后台。
+  - 末尾用一句话询问是否需要进入 Phase 2 直接定时发布到小红书。
 
 ---
 
-## Phase 2: Operate Xiaohongshu Creator Center (Opt-In ONLY)
+## Phase 2: Publish to Xiaohongshu Creator Center (Opt-In ONLY)
 
-**Trigger gate**: Run Phase 2 **ONLY** when the user explicitly requests operating Xiaohongshu (e.g., “帮我填到小红书”, “上传草稿”, “帮我定时发布”). Never launch the `browser` subagent automatically during Phase 1.
+**Trigger gate**: Run Phase 2 **ONLY** when the user explicitly requests publishing/operating Xiaohongshu (e.g., “进入 Phase 2”, “帮我发布”, “定时发布”). Never launch the `browser` subagent automatically during Phase 1.
 
 1. **Stage PNGs for upload**: Copy all rendered `01_...png` → `NN_outro.png` from scratch into `<Artifact Directory Path>/browser_sandbox/uploads/` (bare filenames) before calling the `browser` subagent.
 2. **Open publish page**: Navigate to `https://creator.xiaohongshu.com/publish/publish?from=tab_switch&target=image` (switch to `上传图文` if needed; if login is required, pause and let the user sign in directly in the browser pane).
@@ -89,8 +89,8 @@ Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](
    - **Click every hashtag from system autocomplete**: at the bottom of the editor, type each `#<tag>` one by one, wait for Xiaohongshu's topic dropdown popup, and **click the matching suggestion** so every tag becomes a real blue `<a class="tiptap-topic">` tag (verify all tags converted).
 4. **Set visibility & scheduled time**:
    - **可见范围**：默认选择「**不给谁看**」→ 搜索 `9470971322`（`sleepy momo`）勾选并确认（除非用户明确要求其他权限）。
-   - **发布时间**：勾选「**定时发布**」，设为 **18:00**（当前早于 `16:55` 设为今天 `YYYY-MM-DD 18:00`，否则按小红书提前量规则设为次日 `18:00` 或按用户指定时间）。
-5. **HARD STOP — Human Confirmation Required Before Publishing**:
-   - **NEVER** click 「定时发布」/「发布」/「暂存离开」 automatically, and never delete existing notes unprompted.
-   - Leave the browser right on the fully filled publish page with a verification screenshot, summarize the verified form state (images, title counter, blue topic count, visibility, `18:00` schedule), and wait.
-   - **ONLY after explicit human confirmation**, click the red 「定时发布」 button and report the `publish/success` confirmation.
+   - **发布时间**：勾选「**定时发布**」，设为 **18:00**（当前早于 `16:55` 设为今天 `YYYY-MM-DD 18:00`，否则设为次日 `18:00` 或按用户指定时间）。
+5. **Pre-Submit Verify & Directly Publish**:
+   - Verify all PNGs (`N/18`), untruncated title, full body copy, all blue `<a class="tiptap-topic">` tags, `不给谁看` (`已选择1人`), and scheduled time (`YYYY-MM-DD 18:00`) are intact (if any validation/lead-time error appears, pause and report instead of guessing).
+   - **Never click 「暂存离开」** and never delete existing notes unprompted.
+   - Click the red **「定时发布」** button directly, wait for `creator.xiaohongshu.com/publish/success` (`发布成功`), and report the confirmed publish time + summary (plus the ready-to-paste zero-URL pinned comment for after it goes live).
