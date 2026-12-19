@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=c256e18" />
+    <link rel="stylesheet" href="../assets/style.css?v=6c2c9fe" />
     <style>
       .title-em {
         font-weight: 700;
@@ -23,8 +23,8 @@
       /* Taxonomy / group cards */
       .group-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
         margin: 16px 0 22px;
       }
 
@@ -187,7 +187,7 @@
 
         <article class="prose">
           <p>
-            传统工业推荐系统普遍按“召回 → 粗排 → 精排”拆成多个独立模型，即便早期生成式架构（如 HSTU）统一了网络积木，各阶段在线上仍各自训练与部署，导致用户行为序列反复编码、跨阶段目标割裂与算力分散。近期快手、字节、Pinterest 等机构沿着 OneModel 路线探索打通多阶段漏斗；本文梳理 6 篇代表工作，对比端到端生成接管漏斗、共享主干贯通召排以及渐进式计算复用三条演进路径。
+            传统工业推荐系统普遍按“召回 → 粗排 → 精排”拆成多个独立模型，即便早期生成式架构（如 HSTU）统一了网络积木，各阶段在线上仍各自训练与部署，导致用户行为序列反复编码、跨阶段目标割裂与算力分散。近期快手、字节、Pinterest 等机构沿着 OneModel 路线探索打通多阶段漏斗；本文梳理 6 篇代表工作，对比端到端生成接管漏斗与共享主干贯通级联两条演进路径。
           </p>
 
           <figure class="paper-fig fig-narrow">
@@ -217,7 +217,7 @@
             </li>
           </ul>
 
-          <h3 id="group-similarities" data-toc-text="分组相同点">（2）分组相同点：按漏斗统一形态划分为三大流派</h3>
+          <h3 id="group-similarities" data-toc-text="分组相同点">（2）分组相同点：按漏斗统一形态划分为两大流派</h3>
           <div class="group-grid">
             <div class="group-card">
               <h4>流派一 · 端到端生成接管漏斗</h4>
@@ -228,16 +228,9 @@
             </div>
             <div class="group-card">
               <h4>流派二 · 共享主干贯通级联</h4>
-              <div class="members">OneTrans-V2 / UniPinRec</div>
+              <div class="members">OneTrans-V2 / UniPinRec / OmniPreRank</div>
               <p>
-                保留漏斗逐层缩减候选集的工程结构，将耗时的用户行为编码收拢进同一 Transformer 主干与共享上下文缓存，同时允许各阶段维持独立的候选特征交互与召回形态。
-              </p>
-            </div>
-            <div class="group-card">
-              <h4>流派三 · 渐进式跨层计算复用</h4>
-              <div class="members">OmniPreRank</div>
-              <p>
-                面向强耦合外部竞价与业务规则的商业广告漏斗，不强行拆除阶段过滤边界，而在单模型内部按网络深度切分多轮打分，跨过外部筛选后直接复用幸存候选的中间状态续算。
+                保留漏斗逐层缩减候选集与外部过滤的工程结构，将耗时编码收拢进同一 Transformer 主干，在跨阶段或跨层之间共享上下文缓存与中间表征，兼顾特征交互与业务规则约束。
               </p>
             </div>
           </div>
@@ -615,7 +608,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=c256e18"></script>
-    <script src="../assets/app.js?v=c256e18"></script>
+    <script src="./notes.js?v=6c2c9fe"></script>
+    <script src="../assets/app.js?v=6c2c9fe"></script>
   </body>
 </html>
