@@ -814,9 +814,18 @@ OUTRO_CSS = """
   flex-shrink: 0;
 }
 
+.evo-track.cols-2 {
+  grid-template-columns: 1fr 56px 1fr;
+}
+
 .evo-track.no-arrows {
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
+}
+
+.evo-track.no-arrows.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
 }
 
 .evo-node {
@@ -1155,6 +1164,8 @@ def render_outro(deck: dict, total_pages: int) -> str:
     blog_home = deck.get("blog_home", o.get("blog_home", "gaojiachang.github.io"))
     phases = o["phases"]
     show_arrows = o.get("phase_arrows", True)
+    phase_sep = o.get("phase_sep", "→")
+    cols_cls = " cols-2" if len(phases) == 2 else ""
     if show_arrows:
         parts = []
         for idx, ph in enumerate(phases):
@@ -1167,8 +1178,8 @@ def render_outro(deck: dict, total_pages: int) -> str:
     </div>"""
             )
             if idx < len(phases) - 1:
-                parts.append('    <div class="evo-arr">→</div>')
-        evo_html = '  <div class="evo-track">\n' + "\n".join(parts) + "\n  </div>"
+                parts.append(f'    <div class="evo-arr">{phase_sep}</div>')
+        evo_html = f'  <div class="evo-track{cols_cls}">\n' + "\n".join(parts) + "\n  </div>"
     else:
         parts = [
             f"""    <div class="evo-node{' highlight' if ph.get('highlight') else ''}">
@@ -1178,7 +1189,7 @@ def render_outro(deck: dict, total_pages: int) -> str:
     </div>"""
             for ph in phases
         ]
-        evo_html = '  <div class="evo-track no-arrows">\n' + "\n".join(parts) + "\n  </div>"
+        evo_html = f'  <div class="evo-track no-arrows{cols_cls}">\n' + "\n".join(parts) + "\n  </div>"
 
     tks = "\n".join(
         f"""    <div class="tk-card t-{tk.get('theme', 'purple')}">

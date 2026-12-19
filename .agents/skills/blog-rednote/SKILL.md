@@ -4,8 +4,8 @@ description: >-
   Convert an existing blog reading note (notes/<slug>.html or blog URL/slug)
   into a Xiaohongshu (RedNote) publishing package in two phases. Phase 1
   (DEFAULT): generate high-CTR titles, visually QA'd 3:4 Retina PNG carousel
-  cards (2160x2880), Xiaohongshu-native copy with hashtags, and a zero-URL
-  pinned comment, then STOP without opening the browser. Phase 2 (OPT-IN ONLY,
+  cards (2160x2880), and Xiaohongshu-native copy with hashtags (no pinned
+  comment), then STOP without opening the browser. Phase 2 (OPT-IN ONLY,
   when the user explicitly requests publishing to Xiaohongshu): upload ordered
   PNGs to Creator Center, fill title/body, click blue system topic tags, set
   visibility exclusion and 18:00 scheduled time, and directly submit the
@@ -17,7 +17,7 @@ description: >-
 
 Given an existing blog note (`notes/<slug>.html`, a slug/title in `notes/notes.js`, or a live `gaojiachang.github.io/notes/<slug>.html` URL), execute in **two strictly separated phases**:
 
-- **Phase 1 · 内容生成（默认必做，跑完即停）**：产出标题、3:4 高清 PNG 套图（`2160 × 2880`，不污染 Git 仓库）、小红书正文文案与标签、零外链置顶评论，**默认不打开浏览器、不操作小红书后台**。
+- **Phase 1 · 内容生成（默认必做，跑完即停）**：产出标题、3:4 高清 PNG 套图（`2160 × 2880`，不污染 Git 仓库）、小红书正文文案与标签（**不生成也不挂置顶评论**），**默认不打开浏览器、不操作小红书后台**。
 - **Phase 2 · 操作小红书后台并定时发布（仅用户明确指定时执行）**：只有当用户审完 Phase 1 并明确下达“进入 Phase 2 / 帮我发布 / 定时发布”等指令时，才唤起浏览器上传配图、填正文并点击蓝色系统话题、配可见范围与定时 18:00，校验无误后**直接点击「定时发布」完成提交**。
 
 Follow [glossary.md](../papers-blog/references/glossary.md) strictly (`embedding`, `beam search`, `session`, `token`, `logit`, `KV Cache`, `dropout`, `rollout` in English; `召回` for retrieval stage). Full JSON schema, color themes, and anti-restriction checklist live in [card-design-spec.md](./references/card-design-spec.md).
@@ -64,14 +64,11 @@ Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](
   3. 1 句业务/技术演进总结 + 温和引导 `完整网页版（含公式推导与原图）见主页链接`（**禁止出现网址或域名**）；
   4. 1 句具体二选一/三选一互动问题拉评论；
   5. 末行附 **6–8 个精准 `#标签`**（大类高频词 + 具体明星模型词）。
-- **置顶评论（核心防限流红线）**：
-  - **绝对禁止**放 `https://`、完整链接或裸域名（实测外链置顶极易触发降权锁死公域池）；
-  - 写 **2–3 条懂行的一线犀利体感/真实暴论**（直指工程妥协、线上延迟或范式演进）+ 一句自然提示“完整网页笔记直接点我主页简介链接看” + 抛一个引发在职算法工程师回复的问题。
+- **不生成置顶评论**：不再挂置顶评论，Phase 1 与 Phase 2 均无需生成或提供置顶评论（导流仅通过封面/尾图右下角极小 `gaojiachang.github.io` 主页角标 + 正文温和提示“完整网页版见主页简介链接”）。
 - **Phase 1 交付格式（默认到此结束，绝不主动启动浏览器）**：
   1. **一、标题方案**（首选 + 2 备选，附字宽校验）
   2. **二、3:4 高清配图清单**（保存目录 + 全部 PNG 可点击 `file:///` 链接，按上传顺序编号）
   3. **三、正文文案**（单一代码块，含末尾 `#标签`，一键复制）
-  4. **四、发布后置顶评论**（单一代码块，零外链，一键复制）
   - 末尾用一句话询问是否需要进入 Phase 2 直接定时发布到小红书。
 
 ---
@@ -93,4 +90,4 @@ Apply the account-validated Xiaohongshu funnel rules from [card-design-spec.md](
 5. **Pre-Submit Verify & Directly Publish**:
    - Verify all PNGs (`N/18`), untruncated title, full body copy, all blue `<a class="tiptap-topic">` tags, `不给谁看` (`已选择1人`), and scheduled time (`YYYY-MM-DD 18:00`) are intact (if any validation/lead-time error appears, pause and report instead of guessing).
    - **Never click 「暂存离开」** and never delete existing notes unprompted.
-   - Click the red **「定时发布」** button directly, wait for `creator.xiaohongshu.com/publish/success` (`发布成功`), and report the confirmed publish time + summary (plus the ready-to-paste zero-URL pinned comment for after it goes live).
+   - Click the red **「定时发布」** button directly, wait for `creator.xiaohongshu.com/publish/success` (`发布成功`), and report the confirmed publish time + summary.
