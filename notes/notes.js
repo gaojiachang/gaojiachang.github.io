@@ -7,6 +7,13 @@
 //   window.PV_CONFIG = { provider: "custom", baseUrl: "https://your-worker.workers.dev" };
 window.NOTES = [
   {
+    title: "GR 里的语义 ID 到底怎么量化？",
+    titleHtml: "GR 里的<strong>语义 ID</strong> 到底怎么量化？",
+    file: "sid-quantization.html",
+    createdAt: "2026-12-20 01:30",
+    keywords: "GR 生成式推荐 语义 ID Semantic ID SID 量化 离散化 RQ-VAE 残差量化 对比量化 正交旋转 RQ-KMeans OPQ MPQ FSQ 稀疏稠密 TIGER CoST DOS GRID RPG REG4Rec RecGPT COBRA",
+  },
+  {
     title: "OneModel统一召粗精",
     titleHtml: "<strong>OneModel</strong>统一召粗精",
     file: "onemodel-cascade.html",
