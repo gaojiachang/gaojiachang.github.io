@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=77964ac" />
+    <link rel="stylesheet" href="../assets/style.css?v=895b903" />
     <style>
       .title-em {
         font-weight: 700;
@@ -586,21 +586,13 @@
           <p>
             因为候选间前向相互独立，续算结果在数值上与从头跑完 $L$ 层完全等价、无任何近似误差；随后 Deep heads 更新 pLTR 与 pGMV 并重新竞价，筛出最终 400 条送入精排。由于行为序列随深度逐层截断，最耗时的长序列计算集中在前 $N$ 层，跨过滤复用省去的算力远超浅层数占比本身。
           </p>
-
-          <h4>竞价同机房直连与渐进式边界定位</h4>
-          <p>
-            此前竞价是跨机房 CPU RPC 服务，若两轮粗排都走跨机房往返会直接拉爆延迟。系统侧把竞价迁至同机房 GPU 与预测节点低延迟直连，在预测端直接合出 ECPM 再回传引擎；GPU 显存缓存池配 100ms TTL 与硬容量上限，一旦缓存超限或路由超时自动降级回 Round 1 浅层 ECPM 分，无需跨深度校准即可守住 SLA。
-          </p>
-          <p>
-            <strong>边界说明</strong>：严格来看，OmniPreRank 目前线上仅合并了粗排内部的浅/深两级（上游召回与下游精排仍各自独立），论文也将其明确定位为迈向“单模型多深度统一排序”的务实第一步——为强耦合竞价与规则过滤的商业系统提供了一种不推倒重来、可渐进合并的替代范式。
-          </p>
         </article>
       </div>
     </main>
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=77964ac"></script>
-    <script src="../assets/app.js?v=77964ac"></script>
+    <script src="./notes.js?v=895b903"></script>
+    <script src="../assets/app.js?v=895b903"></script>
   </body>
 </html>
