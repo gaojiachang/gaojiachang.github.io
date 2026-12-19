@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=61473c2" />
+    <link rel="stylesheet" href="../assets/style.css?v=77964ac" />
     <style>
       .title-em {
         font-weight: 700;
@@ -569,7 +569,7 @@
             广告系统按 $\mathrm{ECPM}_i = \mathrm{pLTR}_i \cdot b_i$ 排序，其中出价 $b_i = \mathcal{B}(\mathrm{pGMV}_i; \bm{z}_i)$ 由竞价策略基于预期交易额 $\mathrm{pGMV}_i = \mathrm{pCVR}_i \cdot \mathrm{pAMT}_i$ 算得。OmniPreRank 基于 EST 轻量交叉注意力主干（图 b，用非行为 token $\bm{N}$ 查询行为 token $\bm{B}$，复杂度 $O(n_{\mathrm{N}} n_{\mathrm{B}} d)$ 且行为序列逐层截断），把原独立排序与估值模型统一进同一 $L = N + M$ 层 Transformer。
           </p>
           <p>
-            主干在浅层 $\ell_{\mathrm{S}} = N$（线上取 $N = 1$）与深层 $\ell_{\mathrm{D}} = L$（$L = 4$）各挂一套独立多任务预测头 $h_{\mathrm{S}}, h_{\mathrm{D}}$，两级均同时输出 $(\mathrm{pLTR}, \mathrm{pCVR}, \mathrm{pAMT})$ 以支持每轮竞价。训练时对每条样本跑满全部 $L$ 层，同时优化浅/深两级的精排 ECPM 保序损失与估值蒸馏损失，迫使前 $N$ 层既能直接给出高保真初筛分，又保留足够支撑后续深层续算的中间表征。
+            主干在浅层 $\ell_{\mathrm{S}} = N$（线上取 $N = 1$）与深层 $\ell_{\mathrm{D}} = L$（$L = 4$）各挂一套独立多任务预测头 $h_{\mathrm{S}}, h_{\mathrm{D}}$，两级均同时输出 $(\mathrm{pLTR}, \mathrm{pCVR}, \mathrm{pAMT})$ 以支持每轮竞价。训练时对每条样本跑满全部 $L$ 层，以下游精排输出为监督，同时优化浅/深两级粗排对精排 ECPM 偏序的保序损失与估值蒸馏损失，迫使前 $N$ 层既能直接给出高保真初筛分，又保留足够支撑后续深层续算的中间表征。
           </p>
 
           <h4>跨外部过滤的浅→深状态续算（Two-Round Continuation）</h4>
@@ -600,7 +600,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=61473c2"></script>
-    <script src="../assets/app.js?v=61473c2"></script>
+    <script src="./notes.js?v=77964ac"></script>
+    <script src="../assets/app.js?v=77964ac"></script>
   </body>
 </html>
