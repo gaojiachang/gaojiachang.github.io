@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=444c5c2" />
+    <link rel="stylesheet" href="../assets/style.css?v=a996b95" />
     <style>
       .title-em {
         font-weight: 700;
@@ -524,14 +524,22 @@
 
           <h4>单阶段双头联合训练：召回与排序互相反哺</h4>
           <p>
-            同一条混合序列跑完一次共享 GPT-2 主干后分叉出两个任务头，单阶段同步优化（图右下）：<strong>Pin Decoder</strong> 在所有未掩盖历史位置 $H$ 上延续 PinRec 的下一物品连续 embedding 预测（带流行度 LogQ 纠偏的 Sampled Softmax）；<strong>Action Decoder</strong> 在所有被掩盖位置（20% 被 mask 的历史位置 $\mathcal{M}_{\text{past}}$ 与全部 $k$ 个未来候选）上，为每种互动 $c$（点击、收藏、隐藏等）各挂一个 MLP 头 $h_{\psi_c}$ 计算加权 BCE 排序损失：
+            同一条混合序列过一次共享 GPT-2 主干后分叉出两个任务头，在单阶段同步优化（图右下）：
           </p>
+          <ul>
+            <li>
+              <strong>召回端（Pin Decoder）</strong>：在所有未掩盖历史位置 $H$ 上延续 PinRec 的下一物品连续 embedding 预测，用带流行度 LogQ 纠偏的 Sampled Softmax 计算 $\mathcal{L}_{\text{item}}$。
+            </li>
+            <li>
+              <strong>排序端（Action Decoder）</strong>：在所有动作被掩盖的位置（20% 被 mask 的历史位置 $\mathcal{M}_{\text{past}}$ 与全部 $k$ 个未来候选）上，为每种互动 $c$（点击、收藏、隐藏等）各挂一个 MLP 头 $h_{\psi_c}$ 计算加权 BCE 损失 $\mathcal{L}_{\text{action}}$。
+            </li>
+          </ul>
           $$\begin{aligned}
           \mathcal{L}_{\text{item}} &= \frac{1}{|H|} \sum_{t \in H} L_s\!\left(\hat{i}_{u,t},\, i_{u,t+1}\right) \\[6pt]
           \mathcal{L}_{\text{action}} &= \sum_{c=1}^{C} w_c \left[ \frac{1}{|\mathcal{M}_{\text{past}}|} \sum_{i \in \mathcal{M}_{\text{past}}} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z_i), a_i^{(c)}\right) + \frac{1}{k} \sum_{j=1}^{k} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z'_j), a'^{(c)}_j\right) \right]
           \end{aligned}$$
           <p>
-            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续 embedding，$z_i, z'_j$ 分别为历史与候选位置的隐状态。如果采用“先训召回、再冻结物品 embedding 微调排序”的两阶段方案，为了兼容已有 Faiss 索引只能锁死 embedding 模块，排序上限会明显受限；单阶段联合训练让共享 embedding 同时吃到全库召回分布与曝光页精细正负例梯度，既保住原 PinRec 召回率，排序 Hit@3 也高于纯排序变体与线上精排基线。
+            其中 $\hat{i}_{u,t}$ 为预测的下一物品 embedding，$z_i, z'_j$ 分别为历史与候选隐状态。若采用两阶段“先训召回、再冻结 embedding 微调排序”，为兼容 Faiss 索引锁死表征会拉低排序上限；单阶段联训让共享 embedding 同时吸收全库分布与曝光页精细梯度，召回持平 PinRec，排序 Hit@3 超越纯排序变体与线上精排基线。
           </p>
 
           <h4>线上协同服务：跨进程 KV Cache 共享与 ANN 无缝接力</h4>
@@ -607,7 +615,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=444c5c2"></script>
-    <script src="../assets/app.js?v=444c5c2"></script>
+    <script src="./notes.js?v=a996b95"></script>
+    <script src="../assets/app.js?v=a996b95"></script>
   </body>
 </html>
