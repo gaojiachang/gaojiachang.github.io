@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GR 里的语义 ID 到底怎么量化？ | Jiachang Gao</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <script>
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="../assets/katex/katex.min.css" />
+    <link rel="stylesheet" href="../assets/style.css?v=3cfc0d1" />
+    <style>
+      .title-em {
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      /* Clean 3-column summary table */
+      .sid-table-wrap {
+        margin: 16px 0 24px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        overflow-x: auto;
+        background: var(--bg);
+      }
+
+      table.sid-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+        line-height: 1.55;
+      }
+
+      table.sid-table thead th {
+        text-align: left;
+        padding: 10px 12px;
+        background: var(--bg-subtle);
+        color: var(--text-strong);
+        font-weight: 700;
+        border-bottom: 1px solid var(--divider);
+        white-space: nowrap;
+      }
+
+      table.sid-table tbody tr.stream-row td {
+        padding: 7px 12px;
+        background: var(--bg-subtle);
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 0.84rem;
+        border-top: 1px solid var(--divider);
+        border-bottom: 1px solid var(--divider);
+      }
+
+      table.sid-table tbody td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--divider);
+        vertical-align: top;
+        color: var(--text);
+      }
+
+      table.sid-table tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      table.sid-table .t-paper {
+        font-weight: 700;
+        color: var(--text-strong);
+        white-space: nowrap;
+      }
+
+      table.sid-table .t-sub {
+        display: block;
+        font-size: 0.76rem;
+        font-weight: 400;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      /* Paper header metadata (single-line title + 2 pills) */
+      .paper-meta {
+        margin: -2px 0 14px;
+        font-size: 0.84rem;
+        line-height: 1.65;
+        color: var(--text-muted);
+      }
+
+      .paper-fulltitle {
+        font-style: italic;
+        color: var(--text-muted);
+        margin-right: 6px;
+      }
+
+      .meta-pill {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: 1px;
+        padding: 1px 8px;
+        margin: 0 5px 0 0;
+        border-radius: 999px;
+        border: 1px solid var(--divider);
+        background: var(--bg-subtle);
+        color: var(--text);
+        font-size: 0.74rem;
+        line-height: 1.45;
+        white-space: nowrap;
+      }
+
+      .meta-pill:last-child {
+        margin-right: 0;
+      }
+
+      .meta-pill a {
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      /* Motivation strips */
+      .motive-box {
+        padding: 12px 16px;
+        margin: 12px 0 18px;
+        border-left: 3px solid var(--accent);
+        background: var(--bg-subtle);
+        border-radius: 0 6px 6px 0;
+        font-size: 0.95rem;
+        line-height: 1.75;
+      }
+
+      .motive-box strong.m-tag {
+        color: var(--accent);
+        margin-right: 4px;
+      }
+
+      .prose .motive-box ol {
+        margin: 4px 0 0;
+        padding-left: 1.35em;
+      }
+
+      .prose .motive-box li {
+        margin: 4px 0;
+        line-height: 1.72;
+      }
+
+      .prose .motive-box li:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Official figure wrapper (white canvas guarantees dark-mode legibility) */
+      .prose figure.paper-fig {
+        margin: 18px 0 22px;
+        padding: 12px 12px 10px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--bg-subtle);
+      }
+
+      .prose figure.paper-fig .fig-canvas {
+        background: #ffffff;
+        border-radius: 5px;
+        padding: 12px;
+        overflow: hidden;
+      }
+
+      .prose figure.paper-fig img {
+        margin: 0 auto;
+        border: 0;
+        border-radius: 2px;
+        width: 100%;
+        height: auto;
+        background: #ffffff;
+      }
+
+      .prose figure.paper-fig.fig-narrow img {
+        max-width: 440px;
+      }
+
+      .prose figure.paper-fig.fig-medium img {
+        max-width: 560px;
+      }
+
+      .prose figure.paper-fig figcaption {
+        margin-top: 9px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .zoom-overlay img {
+        padding: 14px;
+        background: #ffffff;
+      }
+    </style>
+  </head>
+  <body class="note-page" data-active="notes" data-root="../">
+    <main class="note-shell page-container">
+      <div>
+        <h1 class="note-title">
+          GR 里的<span class="title-em">语义 ID</span> 到底怎么量化？
+        </h1>
+
+        <article class="prose">
+          <p>
+            在生成式推荐（GR）中，如何把连续物品 embedding 离散化为语义 ID（SID），直接决定了下游模型的表达上限与解码形态。自 Google TIGER 用 RQ-VAE 带火这一范式以来，华为、Meta、腾讯等机构陆续跳出默认欧氏残差模板，衍生出对比量化、正交旋转、K-Means、OPQ、MPQ、FSQ 乃至稀疏-稠密级联等路线。本文砍掉下游推荐器细节，只拆解 8 篇工业代表作的 <code>Item → SID</code> 量化机制，对比<strong>串行残差量化</strong>与<strong>并行与无码本量化</strong>两大阵营。
+          </p>
+
+          <div class="sid-table-wrap">
+            <table class="sid-table">
+              <thead>
+                <tr>
+                  <th style="width: 24%;">论文</th>
+                  <th style="width: 34%;">量化方式（全拼）</th>
+                  <th style="width: 42%;">核心做法</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="stream-row">
+                  <td colspan="3">一、串行残差量化（纵向逐层剥残差，构建粗 → 细前缀树）</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#tiger">1. TIGER</a></span><span class="t-sub">Google · NeurIPS '23</span></td>
+                  <td>Residual-Quantized Variational Autoencoder (RQ-VAE)</td>
+                  <td>逐层扣残差查最近邻码字建前缀树，末位加去重码防碰撞</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#cost">2. CoST</a></span><span class="t-sub">华为诺亚 · RecSys '24</span></td>
+                  <td>Contrastive Quantization (Contrastive RQ-VAE)</td>
+                  <td>用批内 InfoNCE 对比损失替代 MSE 重建，保留物品邻域结构</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#dos">3. DOS</a></span><span class="t-sub">美团 · WWW '26</span></td>
+                  <td>Orthogonal Residual Quantization (ORQ)</td>
+                  <td>每层先正交旋转并拆分主/次特征，只量化任务显著维再传残差</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#grid">4. GRID</a></span><span class="t-sub">Snap · CIKM '25</span></td>
+                  <td>Residual K-Means (RK-Means)</td>
+                  <td>抛弃 VAE 与直通梯度估计，用逐层残差 K-Means 规避码本坍缩</td>
+                </tr>
+                <tr class="stream-row">
+                  <td colspan="3">二、并行与无码本量化（跳出串行前缀树：横向切分、隐式网格与软硬级联）</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#rpg">5. RPG</a></span><span class="t-sub">Meta AI · KDD '25</span></td>
+                  <td>Optimized Product Quantization (OPQ)</td>
+                  <td>正交旋转并切分独立子空间，并行量化出长达 64 位无序长码</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#reg4rec">6. REG4Rec</a></span><span class="t-sub">阿里巴巴 · ICDE '26</span></td>
+                  <td>MoE-based Parallel Quantization (MPQ)</td>
+                  <td>多专家独立编码器并行查多码本，经 MoE 门控重建并加正交正则</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#recgpt">7. RecGPT</a></span><span class="t-sub">腾讯 &amp; 港大 · EMNLP '25</span></td>
+                  <td>Finite Scalar Quantization (FSQ)</td>
+                  <td>有界标量逐维四舍五入映射隐式整数网格，彻底取消显式查找码本</td>
+                </tr>
+                <tr>
+                  <td><span class="t-paper"><a href="#cobra">8. COBRA</a></span><span class="t-sub">百度 · NeurIPS '25</span></td>
+                  <td>Cascaded Sparse-Dense Representation</td>
+                  <td>冻结 RQ-VAE 出稀疏 SID 定类目，级联可训练稠密向量补全细节</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2 id="residual" data-toc-text="一、串行残差量化">一、串行残差量化</h2>
+
+          <!-- 1. TIGER -->
+          <h3 id="tiger" data-toc-text="1. TIGER">1. TIGER</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">Recommender Systems with Generative Retrieval</span>
+            <span class="meta-pill">Google · NeurIPS '23</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2305.05065" target="_blank" rel="noopener">arXiv:2305.05065v2</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>传统随机分配的原子物品 ID 彼此孤立，无法在相似物品或冷启新品间共享语义信息，也不利于生成式模型泛化。</li>
+              <li>单层 VQ-VAE 或局部敏感哈希（LSH）虽能离散化，但缺乏“由粗到细”的层次语义结构，难以让相似物品共享前缀。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/tiger_rqvae.png" alt="TIGER RQ-VAE 官方量化图 Figure 3" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>TIGER Fig. 3</strong>：左端 DNN Encoder 将内容 embedding 压成初始残差 $\bm{r}_0$，中间方框依次在 3 层独立码本（<code>codebook_1</code>～<code>3</code>）查最近邻码字并逐层扣除残差（$d=0,1,2$），产出有序语义码 $(7, 1, 4)$，再将选中码字求和送右端 DNN Decoder 重建输入。
+            </figcaption>
+          </figure>
+
+          <h4>递归残差量化与 STE 联合训练</h4>
+          <p>
+            TIGER 把语音（SoundStream）与图像（RQ-VAE）领域的残差向量量化引入推荐，确立了 SID 的基准范式。先用冻结的 Sentence-T5 将商品标题、类目、描述编成语义向量 $\bm{x} \in \mathbb{R}^d$，经 DNN Encoder 映射到隐向量 $\bm{z} = E(\bm{x})$ 作为初始残差 $\bm{r}_0 = \bm{z}$。
+          </p>
+          <p>
+            量化器维护 $m$ 层独立码本 $\mathcal{C}_l = \{\bm{e}_k\}_{k=1}^{K}$（每层大小 $K$）。在第 $l$ 层（$l = 0, \dots, m-1$），查找离当前残差最近的码字索引 $c_l$ 并把差值传给下一层，最后把选中的 $m$ 个码字相加得到量化表征 $\hat{\bm{z}}$ 送入 Decoder 重建 $\hat{\bm{x}}$：
+          </p>
+          $$\begin{aligned}
+          c_l &= \arg\min_{k} \|\bm{r}_l - \bm{e}_k\|_2, \qquad \bm{r}_{l+1} = \bm{r}_l - \bm{e}_{c_l} \\[6pt]
+          \mathcal{L}(\bm{x}) &= \|\bm{x} - \hat{\bm{x}}\|_2^2 + \sum_{l=0}^{m-1}\left(\|\operatorname{sg}[\bm{r}_l] - \bm{e}_{c_l}\|_2^2 + \beta\|\bm{r}_l - \operatorname{sg}[\bm{e}_{c_l}]\|_2^2\right)
+          \end{aligned}$$
+          <p>
+            上式第二行借助停梯度算子 $\operatorname{sg}[\cdot]$（直通估计 STE）同步更新编解码器与各层码本：前一项把码本向量拉向残差，后一项约束编码器输出靠近选中码字。这样产出的元组 $(c_0, \dots, c_{m-1})$ 天然具备层次性——前几位对应大类粗语义，后几位刻画细粒度差异。
+          </p>
+
+          <h4>码本坍缩预防与碰撞消解</h4>
+          <p>
+            神经网络码本随机初始化时极易发生<strong>码本坍缩</strong>（大部分物品挤进极少数码字）。TIGER 采用首个训练 batch 的 K-Means 聚类中心初始化每层码本，保证早期覆盖均匀。
+          </p>
+          <p>
+            离线训练完成后，若多个内容极近的商品被分到同一码串（如 <code>(12, 24, 52)</code>），TIGER 在末尾追加一位自增去重码变成 <code>(12, 24, 52, 0)</code>、<code>(12, 24, 52, 1)</code>，确保每个物品在映射表中全局唯一。
+          </p>
+
+          <!-- 2. CoST -->
+          <h3 id="cost" data-toc-text="2. CoST">2. CoST</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">CoST: Contrastive Quantization based Semantic Tokenization for Generative Recommendation</span>
+            <span class="meta-pill">华为诺亚 · RecSys '24</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2404.14774" target="_blank" rel="noopener">arXiv:2404.14774v2</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>图像 VQ-VAE 需要像素级还原所以依赖 MSE 重建损失，但推荐召回的核心诉求是<strong>区分不同物品并保持邻域相对关系</strong>，而非逐点还原原始文本向量。</li>
+              <li>纯 MSE 重建逐条独立优化每个物品，容易扭曲全局物品间的相似度分布，导致离散后的语义空间区分度不足。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig fig-medium">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/cost_quant.png" alt="CoST 重建量化与对比量化对比图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>CoST Fig. 2</strong>：上半为共享的 3 层残差量化编解码流程；下半对比两种训练目标——左下为传统 Reconstruction Loss（逐点拉近单个输入与输出），右下为 CoST 的 Contrastive Loss（在 batch 内拉近自身输入输出正样本对，推开与其他物品重构向量的负样本对）。
+            </figcaption>
+          </figure>
+
+          <h4>用对比量化损失替代 MSE 重建</h4>
+          <p>
+            CoST 保留了与 TIGER 相同的残差量化结构（同样使用 Sentence-T5 / E5 编码文本、$M$ 层码本递归扣残差、首个 batch K-Means 初始化），只对<strong>最核心的优化目标</strong>动刀——把表征学习里的 InfoNCE 对比学习引入量化器训练。
+          </p>
+          <p>
+            对当前物品输入向量 $\bm{x}_0$ 与经残差量化再解码后的向量 $\hat{\bm{x}}_0$，CoST 将 $(\bm{x}_0, \hat{\bm{x}}_0)$ 视作正样本对，把同一 batch 内其余 $K$ 个物品的重构向量 $\{\hat{\bm{x}}_i\}_{i=1}^K$ 作为负样本，以余弦相似度 $\langle \cdot, \cdot \rangle$ 与温度系数 $\tau$ 构造对比损失 $\mathcal{L}_{\text{cl}}$，并与标准残差量化损失 $\mathcal{L}_{\text{rq}}$ 联合优化：
+          </p>
+          $$\begin{aligned}
+          \mathcal{L}_{\text{cl}} &= -\log \frac{\exp\!\left(\langle \bm{x}_0, \hat{\bm{x}}_0 \rangle / \tau\right)}{\sum_{i=0}^{K} \exp\!\left(\langle \bm{x}_0, \hat{\bm{x}}_i \rangle / \tau\right)} \\[6pt]
+          \mathcal{L}_{\text{co}} &= \alpha \mathcal{L}_{\text{cl}} + \mathcal{L}_{\text{rq}}
+          \end{aligned}$$
+          <p>
+            放弃绝对欧氏重建误差、改用相对相似度对比后，码本不再把容量浪费在还原与推荐无关的文本噪声上，而是把相近物品聚拢、无关物品推开，显著拉高了下游生成式召回的 Recall 与 NDCG。
+          </p>
+
+          <!-- 3. DOS -->
+          <h3 id="dos" data-toc-text="3. DOS">3. DOS</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">DOS: Dual-Flow Orthogonal Semantic IDs for Recommendation in Meituan</span>
+            <span class="meta-pill">美团 · WWW '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2602.04460" target="_blank" rel="noopener">arXiv:2602.04460v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>离线纯靠内容重建训出的码本与下游推荐生成空间严重脱节（Codebook-Generation Gap），缺乏协同上下文感知。</li>
+              <li>大模型产出的语义向量各维度混杂且包含大量任务无关噪声，直接做残差量化会造成严重的语义失真。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/dos_orq.png" alt="DOS 双流正交残差量化架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>DOS Fig. 1</strong>：左栏 (a) 为用户历史序列与目标物品的双流共享码本框架，两路经 1 层 Transformer 编码后送入同一共享 ORQ 码本并做点击预测；右栏 (b) 为单层 ORQ 内部流程——正交旋转 $\bm{W}_{\text{orth}}$ 后经 <code>MLP_w</code> 选 Top-$k$ 拆出主特征 $\bm{X}_{\text{pri}}$ 与次特征 $\bm{X}_{\text{sec}}$，本层仅量化 $\bm{X}_{\text{pri}}$ 并将残差与 $\bm{X}_{\text{sec}}$ 拼入下一层。
+            </figcaption>
+          </figure>
+
+          <h4>正交旋转与主/次特征分层剥离（ORQ）</h4>
+          <p>
+            美团 DOS 借鉴 OPQ 的正交旋转思想，但将其嵌入串行残差的每一层。先用模板让 Qwen3-0.6B-embedding 编码餐厅类目、起送价、招牌菜等结构化文本；进入每层 ORQ 后，分三步把任务相关语义逐层提纯出来：
+          </p>
+          <ol>
+            <li><strong>正交旋转去相关</strong>：乘以可学习正交矩阵 $\bm{W}_{\text{orth}}$ 将输入 $\bm{X}$ 旋至低失真方向，并通过正交正则 $\mathcal{L}_{\text{Orth}} = \|\bm{W}_{\text{orth}}\bm{W}_{\text{orth}}^\top - \bm{I}\|_2^2$ 保证旋转无损保距。</li>
+            <li><strong>Top-$k$ 拆出正交主/次特征</strong>：用两层网络 $\text{MLP}_w$ 给旋转后每个维度打显著性分，取 Top-$k$ 生成二值掩码 $\bm{W}_{\text{mask}}$，把 $\bm{X}_{\text{orth}}$ 切成严格正交（$\bm{X}_{\text{pri}} \cdot \bm{X}_{\text{sec}} = 0$）的主特征 $\bm{X}_{\text{pri}}$ 与次特征 $\bm{X}_{\text{sec}}$，并最大化 $\bm{X}_{\text{pri}}$ 与点击标签 $Y$ 的互信息 $\mathcal{L}_{\text{Mutual}}$。</li>
+            <li><strong>主特征量化 + 残差携次特征下传</strong>：本层码本只对任务最显著的 $\bm{X}_{\text{pri}}$ 找最近邻码字 $\bm{C}_i$ 算残差，再把残差与暂未处理的次特征 $\bm{X}_{\text{sec}}$ 拼接送入下一层：</li>
+          </ol>
+          $$\begin{aligned}
+          \bm{X}_{\text{orth}} &= \bm{W}_{\text{orth}}\bm{X}, \qquad \bm{X}_{\text{pri}} = \bm{W}_{\text{mask}}\bm{X}_{\text{orth}}, \qquad \bm{X}_{\text{sec}} = (\bm{1} - \bm{W}_{\text{mask}})\bm{X}_{\text{orth}} \\[6pt]
+          \bm{X}_{\text{resi}} &= \bm{X}_{\text{pri}} - \bm{C}_i, \qquad \bm{X}_{\text{next}} = \bm{X}_{\text{sec}} \oplus \bm{X}_{\text{resi}}
+          \end{aligned}$$
+
+          <h4>双流共享码本注入协同信号</h4>
+          <p>
+            为弥合码本空间与生成空间的割裂，DOS 把用户历史点击序列与目标物品同时送入双塔，并强制两路共享<strong>同一套 ORQ 码本</strong>，将三层量化向量聚合后拼接计算点击预测损失 $\mathcal{L}_{\text{BCE}}$。联合优化 $\mathcal{L}_{\text{BCE}} + \alpha(\mathcal{L}_{\text{Orth}} + \mathcal{L}_{\text{Mutual}}) + \mathcal{L}_{\text{Recon}} + \mathcal{L}_{\text{VQ}}$，让码本天然对齐协同偏好并已在美团 App 全量上线。
+          </p>
+
+          <!-- 4. GRID -->
+          <h3 id="grid" data-toc-text="4. GRID">4. GRID</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">Generative Recommendation with Semantic IDs: A Practitioner's Handbook</span>
+            <span class="meta-pill">Snap · CIKM '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2507.22224" target="_blank" rel="noopener">arXiv:2507.22224v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>各篇生成式推荐论文的编码器、量化器与超参混在一起，业内普遍默认把 RQ-VAE 当首选，却很少剥离变量验证“到底需不需要神经网络自编码器”。</li>
+              <li>缺乏统一开源基准来系统评估量化算法、码本尺寸（深度 $L \times$ 宽度 $W$）与去重策略对下游召回的真实影响。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/grid_tok.png" alt="GRID 模块化 SID 量化架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>GRID Fig. 1</strong>：左栏 (a) 将生成式推荐解耦为左侧 Semantic ID Tokenization（可插拔 T5/Qwen/BERT 编码器 + K-Means/RQ-VAE/RVQ 量化器）与右侧 Generative Recommendation；右栏 (b) 展示在 GRID 中用 3 层残差码本复现 TIGER 的实例化流程。
+            </figcaption>
+          </figure>
+
+          <h4>残差 K-Means（RK-Means）：为什么去 VAE 反而更稳更强</h4>
+          <p>
+            GRID 将文本编码器（Flan-T5-L/XL/XXL）与下游生成主干严格固定，在同一套实验条件下横向评测三种串行残差量化器：<strong>RQ-VAE</strong>（带 MLP 编解码与重建损失）、<strong>R-VQ</strong>（去掉编解码器，直接用梯度更新残差码本）和 <strong>RK-Means</strong>（Residual Mini-Batch K-Means，完全不用反向传播，逐层对归一化残差跑 K-Means 聚类取质心，再扣除质心传给下一层）。
+          </p>
+          <p>
+            结果非常反直觉：在 Beauty、Toys、Sports 上，非神经 <strong>RK-Means 全面击败了 RQ-VAE</strong>（如 Toys 的 Recall@10 为 0.0577 vs 0.0514）。RQ-VAE 依赖直通梯度估计与重建损失平衡，极易在联合训练中抖动或码本利用率不足；而 RK-Means 直接在冻结语义空间逐层聚类（配残差归一化防坍缩），既无训练不稳，又更快更易复现。
+          </p>
+
+          <h4>码本形状、编码器尺寸与碰撞消解的实证结论</h4>
+          <ul>
+            <li><strong>码本不宜过深过宽</strong>：在 $L \times W$ 消融中，$3 \times 256$ 取得最优；把深度拉到 $4 \times 256$ 或 $5 \times 256$ 后，虽然理论上表征更细，但过长序列放大了自回归解码误差，Recall 与 NDCG 反而持续下滑。</li>
+            <li><strong>编码器规模与去重码</strong>：把文本编码器从 Flan-T5-Large 升到 XXL 带来稳定微幅收益；末位追加去重码（De-duplication）在三个数据集上一致优于不去重，证实消除碰撞对检索精度确有必要。</li>
+          </ul>
+
+          <h2 id="parallel-codebookfree" data-toc-text="二、并行与无码本量化">二、并行与无码本量化</h2>
+
+          <!-- 5. RPG -->
+          <h3 id="rpg" data-toc-text="5. RPG">5. RPG</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">Generating Long Semantic IDs in Parallel for Recommendation</span>
+            <span class="meta-pill">Meta AI · KDD '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2506.05781" target="_blank" rel="noopener">arXiv:2506.05781v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>传统串行残差 SID 为控制自回归 beam search 延迟，码长通常被迫锁死在 4 位左右，面对复杂多模态语义表达力严重不足。</li>
+              <li>串行残差存在明显的信息分布失衡（前几位负载过重、后几位残差近似噪声），且逐位依赖导致无法并行扩展到更长码长。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/rpg_opq.png" alt="RPG 并行长 SID 架构图 Figure 1" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>RPG Fig. 1</strong>：左栏展示每个物品被 OPQ 量化为一组无序并行 token（如 <code>c5, c23, c55</code>），输入侧聚合后过 Decoder 由多个独立 Head 并行预测全部码位（MTP）；右栏展示推理期在相似 SID 构成的图上从初始 beam 出发迭代传播，避开稀疏无效组合。
+            </figcaption>
+          </figure>
+
+          <h4>优化乘积量化（OPQ）：把 4 位串行码扩成 64 位无序并行码</h4>
+          <p>
+            RPG 将向量检索（Faiss）中成熟的<strong>优化乘积量化（OPQ）</strong>引入生成式推荐。不同于 RQ-VAE 的纵向逐层扣残差，OPQ 做的是<strong>横向子空间切分</strong>：先对连续语义向量 $\bm{x} \in \mathbb{R}^d$ 乘以正交旋转矩阵 $\bm{R}$ 均衡各维方差，再将旋转后的向量均匀切成 $m$ 段低维子向量 $[\bm{u}_1, \dots, \bm{u}_m]$，每段在各自独立的子码本 $\mathcal{C}^{(j)}$（大小 $M$）中并行寻找最近邻：
+          </p>
+          $$\begin{aligned}
+          \tilde{\bm{x}} &= \bm{R}\bm{x} = \left[\bm{u}_1;\, \bm{u}_2;\, \dots;\, \bm{u}_m\right], \qquad \bm{R}^\top \bm{R} = \bm{I} \\[6pt]
+          c_j &= \arg\min_{k \in \mathcal{C}^{(j)}} \|\bm{u}_j - \bm{e}_k^{(j)}\|_2, \qquad j = 1, \dots, m
+          \end{aligned}$$
+          <p>
+            这样产出的长元组 $(c_1, \dots, c_m)$ <strong>彻底取消了码位间的先后依赖</strong>，每个码位平等承载对应子空间的语义。由于不再需要串行自回归解码，RPG 将码长 $m$ 直接从 4 位扩展到最多 <strong>64 位</strong>，表达容量呈指数级提升。
+          </p>
+
+          <h4>并行长码的配套代价：如何应对极度稀疏的组合空间</h4>
+          <p>
+            并行预测虽然单步就能同时输出全部 $m$ 位码字，但组合空间会暴涨到 $256^{32} \approx 10^{77}$，远超十亿级真实物品库，直接独立拼接极易吐出不存在的无效码。RPG 为此在离线阶段按码字重合度把真实物品的 SID 连成一张近邻图，推理时从初始候选集出发在图上迭代传播 $q$ 步，始终只在合法物品节点间按各码位对数概率之和寻优，使推理复杂度与全库规模解耦。
+          </p>
+
+          <!-- 6. REG4Rec -->
+          <h3 id="reg4rec" data-toc-text="6. REG4Rec">6. REG4Rec</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">REG4Rec: Reasoning-Enhanced Generative Model for Large-Scale Recommendation Systems</span>
+            <span class="meta-pill">阿里巴巴 · ICDE '26</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2508.15308" target="_blank" rel="noopener">arXiv:2508.15308v2</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>传统残差量化强制按固定层级顺序编码（如大类 → 子类 → 单品），不仅容易发生早期预测错误向后级联，也锁死了物品的语义拆解路径。</li>
+              <li>用户挑选商品时往往关注颜色、品牌、价格等不同平行维度，需要一种无预设层级、多维度并行解耦的码本构造方式。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/reg4rec_mpq.png" alt="REG4Rec MPQ 并行多码本架构图 Fig. 2(a)" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>REG4Rec Fig. 2(a)</strong>：仅截取 MPQ 量化器部分——商品多模态向量并行送入 4 个独立编码器专家与各自码本选出无序语义 token，同时由底部 Router 产出专家路由权重，将各路选中码字加权求和后送顶部共享 Decoder 重建输入。
+            </figcaption>
+          </figure>
+
+          <h4>MoE 多码本并行量化（MPQ）与正交解耦</h4>
+          <p>
+            REG4Rec 下游虽做了多步推理与 GRPO，但其地基是完全独立于残差链的 <strong>MPQ（MoE-based Parallel Quantization）</strong>。它把文本、视觉与行为特征拼成统一物品向量 $\bm{v}_i$，然后并行喂给 $M$ 个独立的自编码器专家 $\{E_r\}_{r=1}^M$；每个专家将 $\bm{v}_i$ 投射到专属隐空间 $\bm{e}_i^r = E_r(\bm{v}_i)$，并在自己的码本 $\mathcal{C}_r = \{\bm{z}_1^r, \dots, \bm{z}_D^r\}$ 中独立查最近邻产出码字索引 $c_i^r$ 与码字向量 $\bm{z}_i^r$。
+          </p>
+          <p>
+            与 OPQ 直接按固定维度硬切向量不同，MPQ 引入一个 MoE 路由门控 $h_r(\bm{v}_i)$ 动态融合 $M$ 个专家的码字送共享解码器重建，并对各专家投影矩阵堆叠后的归一化矩阵 $\bar{\bm{W}}$ 施加正交正则，迫使不同码本学出互不冗余的语义视角（如材质、价格带、风格）：
+          </p>
+          $$\begin{aligned}
+          c_i^r &= \arg\min_{j} \|\bm{e}_i^r - \bm{z}_j^r\|_2, \qquad \bm{q}_i = \sum_{r=1}^{M} h_r(\bm{v}_i)\,\bm{z}_{c_i^r}^r \\[6pt]
+          \mathcal{L}_{\text{MPQ}} &= \|\bm{v}_i - \operatorname{Decoder}(\bm{q}_i)\|_2^2 + \alpha \left\|\bar{\bm{W}}^\top \bar{\bm{W}} - \bm{I}\right\|_F^2
+          \end{aligned}$$
+          <p>
+            最终每个物品对应一组无预设先后关系的并行语义码 $\{c_i^1, \dots, c_i^M\}$：既避免了串行残差的误差累积，又让下游可以根据当前用户意图自由决定先落哪个语义维度的码本。
+          </p>
+
+          <!-- 7. RecGPT -->
+          <h3 id="recgpt" data-toc-text="7. RecGPT">7. RecGPT</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">RecGPT: A Foundation Model for Sequential Recommendation</span>
+            <span class="meta-pill">腾讯 &amp; 港大 · EMNLP '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2506.06270" target="_blank" rel="noopener">arXiv:2506.06270v1</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>基于显式查找码本的 VQ-VAE / RQ-VAE 极易出现码本坍缩，需要依赖 K-Means 初始化、EMA 更新或辅助均衡损失才能勉强稳住训练。</li>
+              <li>跨平台、跨类目构建推荐基础模型时，需要一种与具体数据集解耦、能把任意新商品文本直接映入统一离散词表的零坍缩量化器。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig fig-narrow">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/recgpt_fsq.png" alt="RecGPT FSQ 有限标量量化图 Figure 2(i)" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>RecGPT Fig. 2(i)</strong>：仅截取统一物品分词模块——商品文本经 Sentence Transformer（MPNet）编码为连续语义向量并切分多段，再经 FSQ 投射为低维有界标量并直接四舍五入（如 <code>4 × 2 × 1 × 2</code> 隐式网格），按进制编码直接换算成整数 token 序列（<code>16, 13, 21, 74</code>）。
+            </figcaption>
+          </figure>
+
+          <h4>有限标量量化（FSQ）：干掉显式查找码本</h4>
+          <p>
+            RecGPT 把 Google DeepMind 在视觉 Tokenizer 领域提出的<strong>有限标量量化（FSQ, ICLR '24）</strong>搬进推荐系统，核心思路极其干净：<strong>不再维护任何可学习的码本查找表</strong>，而是把低维连续标量直接压缩到有限区间并逐维四舍五入，落点本身就构成一个天然均匀的隐式整数网格。
+          </p>
+          <p>
+            具体分三步完成 <code>Item → SID</code>：先用 MPNet 把商品标题、类目、描述编成语义向量 $\bm{e}_i \in \mathbb{R}^{d_L}$，并将其均匀切分为 $K$ 段子向量 $\bm{e}_i^k \in \mathbb{R}^{d_L / K}$；每段经线性层 $T_{\text{in}}$ 压到极低的 $d_{\text{fsq}}$ 维，过 Sigmoid 归一化到 $(0,1)$ 并缩放到 $[0, L-1]$ 后直接取整 $R[\cdot]$（每段隐式对应 $L^{d_{\text{fsq}}}$ 个离散格点，直接换算成一个 token ID），再用直通估计（STE）传回梯度：
+          </p>
+          $$\begin{aligned}
+          \operatorname{FSQ}(\bm{e}_i^k) &= (L - 1)\sigma\!\left(T_{\text{in}}(\bm{e}_i^k)\right) + \operatorname{sg}\!\left[R\!\left[(L - 1)\sigma\!\left(T_{\text{in}}(\bm{e}_i^k)\right)\right] - (L - 1)\sigma\!\left(T_{\text{in}}(\bm{e}_i^k)\right)\right] \\[6pt]
+          \mathcal{L}_{\text{fsq}} &= \sum_{i=0}^{N-1} \left\|\bm{e}_i - \operatorname{Decoder}\!\left(\left[T_{\text{out}}(\hat{\bm{e}}_i^0), \dots, T_{\text{out}}(\hat{\bm{e}}_i^{K-1})\right]\right)\right\|_1
+          \end{aligned}$$
+          <p>
+            重建侧不再用简单 MLP + MSE，而是用多层双向 Transformer 解码器捕获 $K$ 个量化子向量间的上下文依赖，并改用对异常值更鲁棒的 $L_1$ 损失。因为没有显式码字竞争，FSQ 天然规避了码本坍缩与死码问题，也让任何冷启新品无需重训码本即可即时获得统一词表下的离散 token。
+          </p>
+
+          <!-- 8. COBRA -->
+          <h3 id="cobra" data-toc-text="8. COBRA">8. COBRA</h3>
+          <div class="paper-meta">
+            <span class="paper-fulltitle">Sparse Meets Dense: Unified Generative Recommendations with Cascaded Sparse-Dense Representations</span>
+            <span class="meta-pill">百度 · NeurIPS '25</span>
+            <span class="meta-pill"><a href="https://arxiv.org/abs/2503.02453" target="_blank" rel="noopener">arXiv:2503.02453v2</a></span>
+          </div>
+
+          <div class="motive-box">
+            <strong class="m-tag">Motivation：</strong>
+            <ol>
+              <li>无论离线量化器怎么改进，把高维连续表征硬压缩成几个离散整数必然存在不可逆的信息损失，难以保住广告与商品推荐所需的细粒度属性区分度。</li>
+              <li>此前尝试稀疏+稠密混合的工作（如 LIGER）直接固定预训练稠密向量且与稀疏 ID 同粒度并行，无法按“先粗后细”动态精化。</li>
+            </ol>
+          </div>
+
+          <figure class="paper-fig">
+            <div class="fig-canvas">
+              <img src="../images/sid-quantization/cobra_sd.png" alt="COBRA 稀疏-稠密级联表征架构图 Figure 2" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>COBRA Fig. 2</strong>：下半左侧为冻结的预训练 RQ-VAE 产出粗粒度 Sparse ID，下半右侧为端到端可训练的双向 Transformer 编码器提取 <code>[CLS]</code> 细粒度 Dense Vector；两路汇合成级联表征 <code>(ID, v)</code> 交错送入上方 Decoder，依次预测下一物品的稀疏 ID 与稠密向量。
+            </figcaption>
+          </figure>
+
+          <h4>稀疏 SID 定类目骨架 + 端到端稠密向量补全细节</h4>
+          <p>
+            COBRA 代表了对“纯硬离散量化”本身的反思，借鉴信息检索中经典的<strong>稀疏 + 稠密混合表示</strong>，不再指望离散码独自扛起全部信息量，而是为每个物品同时构造一对互补的级联表征 $(\text{ID}_t, \bm{v}_t)$：
+          </p>
+          <ul>
+            <li><strong>粗粒度稀疏 SID（$\text{ID}_t$）</strong>：沿用冻结的预训练 RQ-VAE 对商品文本属性做离散量化，负责提供稳定的类目骨架与离散检索约束，大幅收窄候选搜索空间。</li>
+            <li><strong>细粒度稠密向量（$\bm{v}_t$）</strong>：把商品类目、标题、品牌等属性展平并前置 <code>[CLS]</code>，送入一个<strong>随推荐目标端到端联合训练</strong>的双向 Transformer 编码器，取 <code>[CLS]</code> 输出作为连续向量 $\bm{v}_t$，动态保留被硬量化抹掉的细微语义与协同信号。</li>
+          </ul>
+
+          <h4>级联概率分解：从“硬码”条件过渡到“软向量”</h4>
+          <p>
+            在建模与生成目标上，COBRA 将下一物品的联合预测拆解为两步级联条件概率——先基于历史序列 $S_{1:t}$ 预测下一物品的稀疏 SID（交叉熵 $\mathcal{L}_{\text{sparse}}$），再<strong>以刚生成的稀疏 ID 为条件</strong>生成对应的连续稠密向量（对比检索损失 $\mathcal{L}_{\text{dense}}$）：
+          </p>
+          $$P(\text{ID}_{t+1}, \bm{v}_{t+1} \mid S_{1:t}) = P(\text{ID}_{t+1} \mid S_{1:t}) \cdot P(\bm{v}_{t+1} \mid \text{ID}_{t+1}, S_{1:t})$$
+          <p>
+            推理时先用 beam search 锁定高概率稀疏 SID 簇，再在簇内用生成的稠密向量做近邻精排（BeamFusion）。相当于在“纯离散生成”与“连续向量检索”之间架了一座桥，在百度 2 亿日活广告平台上验证了显著收益。
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <script src="../assets/katex/katex.min.js"></script>
+    <script src="../assets/katex/auto-render.min.js"></script>
+    <script src="./notes.js?v=3cfc0d1"></script>
+    <script src="../assets/app.js?v=3cfc0d1"></script>
+  </body>
+</html>
