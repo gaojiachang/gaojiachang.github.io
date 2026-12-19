@@ -494,8 +494,8 @@
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
             <ol>
-              <li>此前工作要么只统一模型积木（如 HSTU 的输入格式、训练和服务栈仍按阶段割裂），要么彻底换成 SID 端到端生成，难以与关键词/热门等既有召回源组合，也失去分阶段灰度与回滚能力。</li>
-              <li>召回与排序都已转向大 Transformer 编码用户行为，若不打通输入、训练与推理服务全栈，就无法消除双倍计算冗余。</li>
+              <li>召回与排序都已转向大 Transformer 编码同一份用户历史，但此前工作要么只统架构（如 HSTU 召回与排序输入格式割裂，无法共享计算），要么用 SID 推倒整个漏斗（难以混入关键词/热门等既有召回源，也失去分阶段灰度回滚能力）。</li>
+              <li>Pinterest 希望在保留现有 ANN 召回 + 排序漏斗的前提下实现<strong>全栈统一（输入、模型、训练、服务）</strong>：直接扩展线上召回模型 PinRec，让用户历史只编码一次、排序以极低增量成本复用召回算力。</li>
             </ol>
           </div>
 
@@ -508,35 +508,49 @@
             </figcaption>
           </figure>
 
-          <h4>掩码动作建模（MAM）：不翻倍长度打通输入格式</h4>
+          <h4>统一数据与输入：混合曝光样本 + 掩码动作建模（MAM）</h4>
           <p>
-            在 HSTU 里，为了做目标感知精排，必须把动作 token 交错插在物品之间（<code>[item, action, ...]</code>），这既让序列长度翻倍，又彻底破坏了与召回非交错序列的输入兼容性。UniPinRec 基于既有的连续向量生成式召回模型 PinRec，提出<strong>掩码动作建模（MAM）</strong>：将多热动作向量 $a_i$ 线性映射后沿特征维度直接拼接进物品 embedding，再投影到主干维度，使序列长度与位置结构同召回完全一致。
+            UniPinRec 直接在 Pinterest 线上召回模型 PinRec 上扩展：PinRec 本身用因果 GPT-2 编码用户历史正反馈序列，预测下一物品连续 embedding 去查 Faiss ANN。要把排序塞进同一个主干，先要跨过两道坎：一是召回只看正反馈序列，排序却离不开“曝光未点击”负例；二是像 HSTU 那样交错插入动作 token（<code>[item, action, ...]</code>）会让长度翻倍，彻底破坏与召回非交错输入的兼容性。
           </p>
           <p>
-            训练时对历史位置以概率 $p_{\text{mask}} = 0.2$ 独立掩盖动作，对未来候选位置则 100% 掩盖动作，并用独立的 <code>[MASK]</code> 类别替换（与“已曝光无动作”显式区分），杜绝信息泄漏。注意力层采用类似 M-FALCON 的定制因果掩码（图右上）：历史 $n$ 个位置标准因果注意，尾部 $k$ 个未来候选共享固定位置 ID 与时间戳、各自回看全部历史但<strong>彼此互不可见</strong>，候选区注意力复杂度从 $O((n+k)^2)$ 降至 $O(n^2 + nk)$。
+            数据侧的解法是把每条训练样本拼成「<strong>过去 $n$ 条互动历史 + 未来一次完整曝光页（Feedview，$k$ 个含未点击负例的候选 Pin）</strong>」（图左上）。为避免离线把长历史和海量曝光做大表 Join 造成存储膨胀，训练器内改用 Ray 按 <code>user_id</code> 实时内存桶化 Join，并对全无互动的曝光页下采样保留 10%，放大稀有互动信号。
+          </p>
+          <p>
+            输入侧提出<strong>掩码动作建模（MAM）</strong>（图左下）：不再单独插动作 token，而是把多热动作向量 $a_i$ 线性映射后沿特征维度直接拼进物品 embedding，使序列长度与召回完全一致。为防止“看着动作预测动作”泄漏标签，训练时历史动作以 20% 概率随机替换为专用 <code>[MASK]</code> 类（与“曝光无动作”显式区分），尾部 $k$ 个未来候选则 <strong>100% 掩盖动作</strong>，对齐线上推理时互动未知的状态。
+          </p>
+          <p>
+            整条序列一次送入 GPT-2 时采用定制因果掩码（图右上）：历史 $n$ 个位置保持标准因果注意；尾部 $k$ 个候选共享固定位置 ID 与时间戳，各自回看全部历史但<strong>彼此互不可见</strong>。这既保证了候选打分不受 batch 顺序干扰，又把注意力复杂度从 $O((n+k)^2)$ 降到 $O(n^2 + nk)$，直接为线上跨阶段复用 KV Cache 铺平结构前提。
           </p>
 
-          <h4>混合曝光数据基建与单阶段联合训练</h4>
+          <h4>单阶段双头联合训练：召回与排序互相反哺</h4>
           <p>
-            召回训练只需正反馈序列，排序训练则离不开含未点击负例的完整曝光页（Feedview）。为避免离线大表 Join 造成用户历史剧烈膨胀，作者在训练器内用 Ray 按用户 ID 桶化做内存实时 Join，把历史互动序列与后续完整曝光页动态拼成混合样本（并对无互动曝光页做 10% 下采样放大稀有互动信号）。
-          </p>
-          <p>
-            单阶段联合优化两个目标：在所有未掩盖历史位置 $H$ 上算带流行度 LogQ 纠偏的 Sampled Softmax 下一物品召回损失 $\mathcal{L}_{\text{item}}$（蓝框 Pin Decoder），同时在被掩盖的历史位置 $\mathcal{M}_{\text{past}}$ 与全部 $k$ 个未来候选位置上算 $C$ 类互动（点击、收藏、隐藏等）的加权 BCE 排序损失 $\mathcal{L}_{\text{action}}$（红框 Action Decoder）：
+            同一条混合序列跑完一次共享 GPT-2 主干后分叉出两个任务头，单阶段同步优化（图右下）：<strong>Pin Decoder</strong> 在所有未掩盖历史位置 $H$ 上延续 PinRec 的下一物品连续 embedding 预测（带流行度 LogQ 纠偏的 Sampled Softmax）；<strong>Action Decoder</strong> 在所有被掩盖位置（20% 被 mask 的历史位置 $\mathcal{M}_{\text{past}}$ 与全部 $k$ 个未来候选）上，为每种互动 $c$（点击、收藏、隐藏等）各挂一个 MLP 头 $h_{\psi_c}$ 计算加权 BCE 排序损失：
           </p>
           $$\begin{aligned}
           \mathcal{L}_{\text{item}} &= \frac{1}{|H|} \sum_{t \in H} L_s\!\left(\hat{i}_{u,t},\, i_{u,t+1}\right) \\[6pt]
           \mathcal{L}_{\text{action}} &= \sum_{c=1}^{C} w_c \left[ \frac{1}{|\mathcal{M}_{\text{past}}|} \sum_{i \in \mathcal{M}_{\text{past}}} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z_i), a_i^{(c)}\right) + \frac{1}{k} \sum_{j=1}^{k} \ell_{\text{BCE}}\!\left(h_{\psi_c}(z'_j), a'^{(c)}_j\right) \right]
           \end{aligned}$$
           <p>
-            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续 embedding，$z_i$ 与 $z'_j$ 分别为历史和候选位置的隐状态，$h_{\psi_c}$ 为第 $c$ 类动作的 MLP 预测头。联合训练让物品 embedding 模块同时吸收全库召回分布与曝光页精细排序梯度，避免了两阶段冻结微调带来的表征错位。
+            其中 $\hat{i}_{u,t}$ 为预测的下一物品连续 embedding，$z_i, z'_j$ 分别为历史与候选位置的隐状态。如果采用“先训召回、再冻结物品 embedding 微调排序”的两阶段方案，为了兼容已有 Faiss 索引只能锁死 embedding 模块，排序上限会明显受限；单阶段联合训练让共享 embedding 同时吃到全库召回分布与曝光页精细正负例梯度，既保住原 PinRec 召回率，排序 Hit@3 也高于纯排序变体与线上精排基线。
           </p>
 
-          <h4>跨进程 GPU KV-Cache 共享与 ANN 无缝协同</h4>
+          <h4>线上协同服务：跨进程 KV Cache 共享与 ANN 无缝接力</h4>
           <p>
-            区别于 SID 生成派，UniPinRec 完全兼容线上现有的 Triton + Faiss ANN 连续向量检索栈：召回节点算出历史序列后，用 <code>Faiss.search_and_reconstruct</code> 在一次调用里同时取回候选 Pin ID 与预存物品 embedding（省去排序侧重复查特征和过 embedding 层），并将历史 KV Cache 写入预分配的共享 GPU 显存池，再把 CUDA IPC 句柄暴露给下游独立进程中的排序节点。
+            大 Transformer 的推理大头在编码用户历史（$O(n^2)$）；正因为前面统一了输入格式、主干权重与物品 embedding 空间，UniPinRec 得以在几乎不改原有 Triton + Faiss 架构的前提下，把“召回 → ANN → 排序”串成一次历史编码的接力：
           </p>
+          <ol>
+            <li>
+              <strong>召回进程编码历史并写缓存</strong>：召回节点对用户历史 $n$ 个 token 跑一遍 GPT-2（$O(n^2)$），生成 query embedding 去查 CPU 上的 Faiss 索引；同时把历史各层的 KV Cache 写入预分配的共享 GPU 显存池，并通过 CUDA IPC 句柄暴露给下游排序进程。
+            </li>
+            <li>
+              <strong>ANN 单次带回候选与 embedding</strong>：利用 Faiss 索引原本就预存的物品向量，调用 <code>Faiss.search_and_reconstruct</code> 一次性拿回候选 Pin ID 及其物品 embedding，排序侧省去重复查特征和过 embedding 模块的开销，两阶段打分空间天然一致。
+            </li>
+            <li>
+              <strong>排序进程零拷贝增量解码</strong>：作为独立进程运行的排序节点直接映射共享 GPU 显存中的历史 KV Cache，只对这 $k$ 个候选 token 跑一次 $O(nk)$ 增量解码即可由 Action Decoder 出分（叠加 FlexAttention 与 FP8 融合核可进一步提速）。
+            </li>
+          </ol>
           <p>
-            排序节点零拷贝读取这份 $O(n^2)$ 历史缓存，只需对候选 token 跑一次 $O(nk)$ 增量解码即可出分（配合 FlexAttention 与 FP8 融合核进一步加速）。既省掉了重复编码用户的最大算力开销，又保留了微服务化分阶段灰度与无缝合流其他召回源的工程灵活性。
+            这样既把最贵的 $O(n^2)$ 用户历史编码从两遍省成一遍（线上端到端延迟 -11.1%、QPS +63.6%），又完整保留了微服务架构下混入其他召回源、分阶段独立灰度（如先落地 L0 召回 + L1 粗排）与随时回滚的工程灵活性。
           </p>
 
           <!-- 6. OmniPreRank -->
