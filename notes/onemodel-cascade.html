@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=1bc7bbb" />
+    <link rel="stylesheet" href="../assets/style.css?v=1b5d077" />
     <style>
       .title-em {
         font-weight: 700;
@@ -577,12 +577,8 @@
             线上推理将原本单轮粗排拆成两轮（$16{,}000 \to 2{,}000 \to 400$）：Round 1 对全部候选 $\mathcal{C}_q^{(0)}$ 跑前 $N$ 层并经 Shallow heads 与竞价策略计算首轮 ECPM 分数 $\bm{s}_q^{(1)}$，结合外部业务规则 $\mathcal{R}_q$ 筛出 Top-$K_1$ 幸存集 $\mathcal{C}_q^{(1)}$，同时将全包第 $N$ 层隐状态 $\bm{H}_i^{(N)}$ 缓存在当前 GPU 显存中。
           </p>
           <p>
-            Round 2 作为一条新请求到达时，引擎将幸存候选按原分包路由回持有缓存的同一张 GPU，跳过特征拉取、embedding 查表与前 $N$ 层计算，直接从缓存捞出对应行沿后缀层 $\mathcal{F}_{\text{post}} = \mathcal{F}_L \circ \cdots \circ \mathcal{F}_{N+1}$ 续算至第 $L$ 层：
+            Round 2 作为一条新请求到达时，引擎将幸存候选按原分包路由回持有缓存的同一张 GPU，跳过特征拉取、embedding 查表与前 $N$ 层计算，直接从缓存捞出对应行沿后缀层 $\mathcal{F}_{\text{post}} = \mathcal{F}_L \circ \cdots \circ \mathcal{F}_{N+1}$ 续算至第 $L$ 层。
           </p>
-          $$\begin{aligned}
-          \mathcal{C}_q^{(1)} &= \operatorname{Select}_{K_1}\!\left(\mathcal{C}_q^{(0)}, \bm{s}_q^{(1)}; \mathcal{R}_q\right) \\[6pt]
-          \bm{H}_i^{(L)} &= \mathcal{F}_{\text{post}}\!\left(\bm{H}_i^{(N)}\right), \qquad i \in \mathcal{C}_q^{(1)}
-          \end{aligned}$$
           <p>
             因为候选间前向相互独立，续算结果在数值上与从头跑完 $L$ 层完全等价、无任何近似误差；随后 Deep heads 更新 pLTR 与 pGMV 并重新竞价，筛出最终 400 条送入精排。由于行为序列随深度逐层截断，最耗时的长序列计算集中在前 $N$ 层，跨过滤复用省去的算力远超浅层数占比本身。
           </p>
@@ -592,7 +588,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=1bc7bbb"></script>
-    <script src="../assets/app.js?v=1bc7bbb"></script>
+    <script src="./notes.js?v=1b5d077"></script>
+    <script src="../assets/app.js?v=1b5d077"></script>
   </body>
 </html>
