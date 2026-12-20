@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=3cfc0d1" />
+    <link rel="stylesheet" href="../assets/style.css?v=5c1bc1e" />
     <style>
       .title-em {
         font-weight: 700;
@@ -229,7 +229,7 @@
                 <tr>
                   <td><span class="t-paper"><a href="#cost">2. CoST</a></span><span class="t-sub">华为诺亚 · RecSys '24</span></td>
                   <td>Contrastive Quantization (Contrastive RQ-VAE)</td>
-                  <td>用批内 InfoNCE 对比损失替代 MSE 重建，保留物品邻域结构</td>
+                  <td>用批内 InfoNCE 对比 loss 替代 MSE 重建，保留物品邻域结构</td>
                 </tr>
                 <tr>
                   <td><span class="t-paper"><a href="#dos">3. DOS</a></span><span class="t-sub">美团 · WWW '26</span></td>
@@ -239,7 +239,7 @@
                 <tr>
                   <td><span class="t-paper"><a href="#grid">4. GRID</a></span><span class="t-sub">Snap · CIKM '25</span></td>
                   <td>Residual K-Means (RK-Means)</td>
-                  <td>抛弃 VAE 与直通梯度估计，用逐层残差 K-Means 规避码本坍缩</td>
+                  <td>抛弃 VAE 与 STE，用逐层残差 K-Means 规避码本坍缩</td>
                 </tr>
                 <tr class="stream-row">
                   <td colspan="3">二、并行与无码本量化（跳出串行前缀树：横向切分、隐式网格与软硬级联）</td>
@@ -307,7 +307,7 @@
           \mathcal{L}(\bm{x}) &= \|\bm{x} - \hat{\bm{x}}\|_2^2 + \sum_{l=0}^{m-1}\left(\|\operatorname{sg}[\bm{r}_l] - \bm{e}_{c_l}\|_2^2 + \beta\|\bm{r}_l - \operatorname{sg}[\bm{e}_{c_l}]\|_2^2\right)
           \end{aligned}$$
           <p>
-            上式第二行借助停梯度算子 $\operatorname{sg}[\cdot]$（直通估计 STE）同步更新编解码器与各层码本：前一项把码本向量拉向残差，后一项约束编码器输出靠近选中码字。这样产出的元组 $(c_0, \dots, c_{m-1})$ 天然具备层次性——前几位对应大类粗语义，后几位刻画细粒度差异。
+            上式第二行借助停梯度算子 $\operatorname{sg}[\cdot]$ 与 STE 同步更新编解码器与各层码本：前一项把码本向量拉向残差，后一项约束编码器输出靠近选中码字。这样产出的元组 $(c_0, \dots, c_{m-1})$ 天然具备层次性——前几位对应大类粗语义，后几位刻画细粒度差异。
           </p>
 
           <h4>码本坍缩预防与碰撞消解</h4>
@@ -329,7 +329,7 @@
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
             <ol>
-              <li>图像 VQ-VAE 需要像素级还原所以依赖 MSE 重建损失，但推荐召回的核心诉求是<strong>区分不同物品并保持邻域相对关系</strong>，而非逐点还原原始文本向量。</li>
+              <li>图像 VQ-VAE 需要像素级还原所以依赖 MSE 重建 loss，但推荐召回的核心诉求是<strong>区分不同物品并保持邻域相对关系</strong>，而非逐点还原原始文本向量。</li>
               <li>纯 MSE 重建逐条独立优化每个物品，容易扭曲全局物品间的相似度分布，导致离散后的语义空间区分度不足。</li>
             </ol>
           </div>
@@ -343,12 +343,12 @@
             </figcaption>
           </figure>
 
-          <h4>用对比量化损失替代 MSE 重建</h4>
+          <h4>用对比量化 loss 替代 MSE 重建</h4>
           <p>
             CoST 保留了与 TIGER 相同的残差量化结构（同样使用 Sentence-T5 / E5 编码文本、$M$ 层码本递归扣残差、首个 batch K-Means 初始化），只对<strong>最核心的优化目标</strong>动刀——把表征学习里的 InfoNCE 对比学习引入量化器训练。
           </p>
           <p>
-            对当前物品输入向量 $\bm{x}_0$ 与经残差量化再解码后的向量 $\hat{\bm{x}}_0$，CoST 将 $(\bm{x}_0, \hat{\bm{x}}_0)$ 视作正样本对，把同一 batch 内其余 $K$ 个物品的重构向量 $\{\hat{\bm{x}}_i\}_{i=1}^K$ 作为负样本，以余弦相似度 $\langle \cdot, \cdot \rangle$ 与温度系数 $\tau$ 构造对比损失 $\mathcal{L}_{\text{cl}}$，并与标准残差量化损失 $\mathcal{L}_{\text{rq}}$ 联合优化：
+            对当前物品输入向量 $\bm{x}_0$ 与经残差量化再解码后的向量 $\hat{\bm{x}}_0$，CoST 将 $(\bm{x}_0, \hat{\bm{x}}_0)$ 视作正样本对，把同一 batch 内其余 $K$ 个物品的重构向量 $\{\hat{\bm{x}}_i\}_{i=1}^K$ 作为负样本，以余弦相似度 $\langle \cdot, \cdot \rangle$ 与温度系数 $\tau$ 构造对比 loss $\mathcal{L}_{\text{cl}}$，并与标准残差量化 loss $\mathcal{L}_{\text{rq}}$ 联合优化：
           </p>
           $$\begin{aligned}
           \mathcal{L}_{\text{cl}} &= -\log \frac{\exp\!\left(\langle \bm{x}_0, \hat{\bm{x}}_0 \rangle / \tau\right)}{\sum_{i=0}^{K} \exp\!\left(\langle \bm{x}_0, \hat{\bm{x}}_i \rangle / \tau\right)} \\[6pt]
@@ -399,7 +399,7 @@
 
           <h4>双流共享码本注入协同信号</h4>
           <p>
-            为弥合码本空间与生成空间的割裂，DOS 把用户历史点击序列与目标物品同时送入双塔，并强制两路共享<strong>同一套 ORQ 码本</strong>，将三层量化向量聚合后拼接计算点击预测损失 $\mathcal{L}_{\text{BCE}}$。联合优化 $\mathcal{L}_{\text{BCE}} + \alpha(\mathcal{L}_{\text{Orth}} + \mathcal{L}_{\text{Mutual}}) + \mathcal{L}_{\text{Recon}} + \mathcal{L}_{\text{VQ}}$，让码本天然对齐协同偏好并已在美团 App 全量上线。
+            为弥合码本空间与生成空间的割裂，DOS 把用户历史点击序列与目标物品同时送入双塔，并强制两路共享<strong>同一套 ORQ 码本</strong>，将三层量化向量聚合后拼接计算点击预测 loss $\mathcal{L}_{\text{BCE}}$。联合优化 $\mathcal{L}_{\text{BCE}} + \alpha(\mathcal{L}_{\text{Orth}} + \mathcal{L}_{\text{Mutual}}) + \mathcal{L}_{\text{Recon}} + \mathcal{L}_{\text{VQ}}$，让码本天然对齐协同偏好并已在美团 App 全量上线。
           </p>
 
           <!-- 4. GRID -->
@@ -429,10 +429,10 @@
 
           <h4>残差 K-Means（RK-Means）：为什么去 VAE 反而更稳更强</h4>
           <p>
-            GRID 将文本编码器（Flan-T5-L/XL/XXL）与下游生成主干严格固定，在同一套实验条件下横向评测三种串行残差量化器：<strong>RQ-VAE</strong>（带 MLP 编解码与重建损失）、<strong>R-VQ</strong>（去掉编解码器，直接用梯度更新残差码本）和 <strong>RK-Means</strong>（Residual Mini-Batch K-Means，完全不用反向传播，逐层对归一化残差跑 K-Means 聚类取质心，再扣除质心传给下一层）。
+            GRID 将文本编码器（Flan-T5-L/XL/XXL）与下游生成主干严格固定，在同一套实验条件下横向评测三种串行残差量化器：<strong>RQ-VAE</strong>（带 MLP 编解码与重建 loss）、<strong>R-VQ</strong>（去掉编解码器，直接用梯度更新残差码本）和 <strong>RK-Means</strong>（Residual Mini-Batch K-Means，完全不用反向传播，逐层对归一化残差跑 K-Means 聚类取质心，再扣除质心传给下一层）。
           </p>
           <p>
-            结果非常反直觉：在 Beauty、Toys、Sports 上，非神经 <strong>RK-Means 全面击败了 RQ-VAE</strong>（如 Toys 的 Recall@10 为 0.0577 vs 0.0514）。RQ-VAE 依赖直通梯度估计与重建损失平衡，极易在联合训练中抖动或码本利用率不足；而 RK-Means 直接在冻结语义空间逐层聚类（配残差归一化防坍缩），既无训练不稳，又更快更易复现。
+            结果非常反直觉：在 Beauty、Toys、Sports 上，非神经 <strong>RK-Means 全面击败了 RQ-VAE</strong>（如 Toys 的 Recall@10 为 0.0577 vs 0.0514）。RQ-VAE 依赖 STE 与重建 loss 平衡，极易在联合训练中抖动或码本利用率不足；而 RK-Means 直接在冻结语义空间逐层聚类（配残差归一化防坍缩），既无训练不稳，又更快更易复现。
           </p>
 
           <h4>码本形状、编码器尺寸与碰撞消解的实证结论</h4>
@@ -536,7 +536,7 @@
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
             <ol>
-              <li>基于显式查找码本的 VQ-VAE / RQ-VAE 极易出现码本坍缩，需要依赖 K-Means 初始化、EMA 更新或辅助均衡损失才能勉强稳住训练。</li>
+              <li>基于显式查找码本的 VQ-VAE / RQ-VAE 极易出现码本坍缩，需要依赖 K-Means 初始化、EMA 更新或辅助均衡 loss 才能勉强稳住训练。</li>
               <li>跨平台、跨类目构建推荐基础模型时，需要一种与具体数据集解耦、能把任意新商品文本直接映入统一离散词表的零坍缩量化器。</li>
             </ol>
           </div>
@@ -555,14 +555,14 @@
             RecGPT 把 Google DeepMind 在视觉 Tokenizer 领域提出的<strong>有限标量量化（FSQ, ICLR '24）</strong>搬进推荐系统，核心思路极其干净：<strong>不再维护任何可学习的码本查找表</strong>，而是把低维连续标量直接压缩到有限区间并逐维四舍五入，落点本身就构成一个天然均匀的隐式整数网格。
           </p>
           <p>
-            具体分三步完成 <code>Item → SID</code>：先用 MPNet 把商品标题、类目、描述编成语义向量 $\bm{e}_i \in \mathbb{R}^{d_L}$，并将其均匀切分为 $K$ 段子向量 $\bm{e}_i^k \in \mathbb{R}^{d_L / K}$；每段经线性层 $T_{\text{in}}$ 压到极低的 $d_{\text{fsq}}$ 维，过 Sigmoid 归一化到 $(0,1)$ 并缩放到 $[0, L-1]$ 后直接取整 $R[\cdot]$（每段隐式对应 $L^{d_{\text{fsq}}}$ 个离散格点，直接换算成一个 token ID），再用直通估计（STE）传回梯度：
+            具体分三步完成 <code>Item → SID</code>：先用 MPNet 把商品标题、类目、描述编成语义向量 $\bm{e}_i \in \mathbb{R}^{d_L}$，并将其均匀切分为 $K$ 段子向量 $\bm{e}_i^k \in \mathbb{R}^{d_L / K}$；每段经线性层 $T_{\text{in}}$ 压到极低的 $d_{\text{fsq}}$ 维，过 Sigmoid 归一化到 $(0,1)$ 并缩放到 $[0, L-1]$ 后直接取整 $R[\cdot]$（每段隐式对应 $L^{d_{\text{fsq}}}$ 个离散格点，直接换算成一个 token ID），再用 STE 传回梯度：
           </p>
           $$\begin{aligned}
           \operatorname{FSQ}(\bm{e}_i^k) &= (L - 1)\sigma\!\left(T_{\text{in}}(\bm{e}_i^k)\right) + \operatorname{sg}\!\left[R\!\left[(L - 1)\sigma\!\left(T_{\text{in}}(\bm{e}_i^k)\right)\right] - (L - 1)\sigma\!\left(T_{\text{in}}(\bm{e}_i^k)\right)\right] \\[6pt]
           \mathcal{L}_{\text{fsq}} &= \sum_{i=0}^{N-1} \left\|\bm{e}_i - \operatorname{Decoder}\!\left(\left[T_{\text{out}}(\hat{\bm{e}}_i^0), \dots, T_{\text{out}}(\hat{\bm{e}}_i^{K-1})\right]\right)\right\|_1
           \end{aligned}$$
           <p>
-            重建侧不再用简单 MLP + MSE，而是用多层双向 Transformer 解码器捕获 $K$ 个量化子向量间的上下文依赖，并改用对异常值更鲁棒的 $L_1$ 损失。因为没有显式码字竞争，FSQ 天然规避了码本坍缩与死码问题，也让任何冷启新品无需重训码本即可即时获得统一词表下的离散 token。
+            重建侧不再用简单 MLP + MSE，而是用多层双向 Transformer 解码器捕获 $K$ 个量化子向量间的上下文依赖，并改用对异常值更鲁棒的 $L_1$ loss。因为没有显式码字竞争，FSQ 天然规避了码本坍缩与死码问题，也让任何冷启新品无需重训码本即可即时获得统一词表下的离散 token。
           </p>
 
           <!-- 8. COBRA -->
@@ -601,7 +601,7 @@
 
           <h4>级联概率分解：从“硬码”条件过渡到“软向量”</h4>
           <p>
-            在建模与生成目标上，COBRA 将下一物品的联合预测拆解为两步级联条件概率——先基于历史序列 $S_{1:t}$ 预测下一物品的稀疏 SID（交叉熵 $\mathcal{L}_{\text{sparse}}$），再<strong>以刚生成的稀疏 ID 为条件</strong>生成对应的连续稠密向量（对比检索损失 $\mathcal{L}_{\text{dense}}$）：
+            在建模与生成目标上，COBRA 将下一物品的联合预测拆解为两步级联条件概率——先基于历史序列 $S_{1:t}$ 预测下一物品的稀疏 SID（交叉熵 $\mathcal{L}_{\text{sparse}}$），再<strong>以刚生成的稀疏 ID 为条件</strong>生成对应的连续稠密向量（对比检索 loss $\mathcal{L}_{\text{dense}}$）：
           </p>
           $$P(\text{ID}_{t+1}, \bm{v}_{t+1} \mid S_{1:t}) = P(\text{ID}_{t+1} \mid S_{1:t}) \cdot P(\bm{v}_{t+1} \mid \text{ID}_{t+1}, S_{1:t})$$
           <p>
@@ -613,7 +613,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=3cfc0d1"></script>
-    <script src="../assets/app.js?v=3cfc0d1"></script>
+    <script src="./notes.js?v=5c1bc1e"></script>
+    <script src="../assets/app.js?v=5c1bc1e"></script>
   </body>
 </html>
