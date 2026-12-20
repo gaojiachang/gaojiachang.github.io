@@ -13,7 +13,7 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="../assets/katex/katex.min.css" />
-    <link rel="stylesheet" href="../assets/style.css?v=5c1bc1e" />
+    <link rel="stylesheet" href="../assets/style.css?v=7557000" />
     <style>
       .title-em {
         font-weight: 700;
@@ -238,8 +238,8 @@
                 </tr>
                 <tr>
                   <td><span class="t-paper"><a href="#grid">4. GRID</a></span><span class="t-sub">Snap · CIKM '25</span></td>
-                  <td>Residual K-Means (RK-Means)</td>
-                  <td>抛弃 VAE 与 STE，用逐层残差 K-Means 规避码本坍缩</td>
+                  <td>RQ-VAE / R-VQ / Residual K-Means (RK-Means)</td>
+                  <td>横向拆解并对比三档串行残差量化器，证实砍掉 VAE 与梯度改用残差聚类反而更稳</td>
                 </tr>
                 <tr class="stream-row">
                   <td colspan="3">二、并行与无码本量化（跳出串行前缀树：横向切分、隐式网格与软硬级联）</td>
@@ -413,8 +413,8 @@
           <div class="motive-box">
             <strong class="m-tag">Motivation：</strong>
             <ol>
-              <li>各篇生成式推荐论文的编码器、量化器与超参混在一起，业内普遍默认把 RQ-VAE 当首选，却很少剥离变量验证“到底需不需要神经网络自编码器”。</li>
-              <li>缺乏统一开源基准来系统评估量化算法、码本尺寸（深度 $L \times$ 宽度 $W$）与去重策略对下游召回的真实影响。</li>
+              <li>自 TIGER 以来，业内普遍把 RQ-VAE 当作 SID 量化的默认方案，却很少有人在控制变量下验证：到底需不需要额外套一层神经网络自编码器？</li>
+              <li>联合训练自编码器与离散码本存在训练抖动、码本坍缩与高调参成本，亟需横向厘清不同串行残差量化范式的真实优劣。</li>
             </ol>
           </div>
 
@@ -423,23 +423,27 @@
               <img src="../images/sid-quantization/grid_tok.png" alt="GRID 模块化 SID 量化架构图 Figure 1" loading="lazy" />
             </div>
             <figcaption>
-              <strong>GRID Fig. 1</strong>：左栏 (a) 将生成式推荐解耦为左侧 Semantic ID Tokenization（可插拔 T5/Qwen/BERT 编码器 + K-Means/RQ-VAE/RVQ 量化器）与右侧 Generative Recommendation；右栏 (b) 展示在 GRID 中用 3 层残差码本复现 TIGER 的实例化流程。
+              <strong>GRID Fig. 1</strong>：左栏 (a) 将生成式推荐解耦为左侧 Semantic ID Tokenization（可插拔文本编码器 + RK-Means / R-VQ / RQ-VAE 三类串行量化器）与右侧生成主干；右栏 (b) 以 3 层残差码本展示 TIGER 的实例化链路。
             </figcaption>
           </figure>
 
-          <h4>残差 K-Means（RK-Means）：为什么去 VAE 反而更稳更强</h4>
+          <h4>从重到轻：三种串行残差量化器拆解</h4>
           <p>
-            GRID 将文本编码器（Flan-T5-L/XL/XXL）与下游生成主干严格固定，在同一套实验条件下横向评测三种串行残差量化器：<strong>RQ-VAE</strong>（带 MLP 编解码与重建 loss）、<strong>R-VQ</strong>（去掉编解码器，直接用梯度更新残差码本）和 <strong>RK-Means</strong>（Residual Mini-Batch K-Means，完全不用反向传播，逐层对归一化残差跑 K-Means 聚类取质心，再扣除质心传给下一层）。
+            GRID 严格固定上游文本编码器（Flan-T5）与下游生成模型，把串行残差量化按“做减法”的思路拆成三档同台评测，看每砍掉一层神经组件会发生什么：
           </p>
-          <p>
-            结果非常反直觉：在 Beauty、Toys、Sports 上，非神经 <strong>RK-Means 全面击败了 RQ-VAE</strong>（如 Toys 的 Recall@10 为 0.0577 vs 0.0514）。RQ-VAE 依赖 STE 与重建 loss 平衡，极易在联合训练中抖动或码本利用率不足；而 RK-Means 直接在冻结语义空间逐层聚类（配残差归一化防坍缩），既无训练不稳，又更快更易复现。
-          </p>
+          <ol>
+            <li><strong>RQ-VAE（自编码器 + STE 联合训练）</strong>：最重的基线方案。先对输入语义 embedding 做白化（whitening）防坍缩，再经可训练 MLP 编码器压入隐空间做 3 层残差量化，靠 STE 与重建 loss 端到端联合更新编解码器与码本（共训练 15k 步）。</li>
+            <li><strong>R-VQ（砍掉编解码器，保留逐层梯度更新）</strong>：去掉 MLP 编码器、解码器与重建任务，直接在冻结的语义向量空间按层串行训练（每层仅 1k 步）。每层先将残差向量归一化到统一长度（防止深层残差模长越缩越小、被离群点拉偏导致簇坍缩），再用梯度更新码本并扣除选中码字传给下一层。</li>
+            <li><strong>RK-Means（彻底去掉反向传播，纯逐层残差聚类）</strong>：连梯度下降与 STE 也一并抛弃，直接对每层归一化后的残差跑 Mini-Batch K-Means（每层 1k 步），把聚出的 $W$ 个质心直接当作该层码本，取最近质心索引作为当前位 SID，减掉质心后把剩余残差送入下一层继续聚类。</li>
+          </ol>
 
-          <h4>码本形状、编码器尺寸与碰撞消解的实证结论</h4>
-          <ul>
-            <li><strong>码本不宜过深过宽</strong>：在 $L \times W$ 消融中，$3 \times 256$ 取得最优；把深度拉到 $4 \times 256$ 或 $5 \times 256$ 后，虽然理论上表征更细，但过长序列放大了自回归解码误差，Recall 与 NDCG 反而持续下滑。</li>
-            <li><strong>编码器规模与去重码</strong>：把文本编码器从 Flan-T5-Large 升到 XXL 带来稳定微幅收益；末位追加去重码（De-duplication）在三个数据集上一致优于不去重，证实消除碰撞对检索精度确有必要。</li>
-          </ul>
+          <h4>同台对比：为什么“越做减法”反而越稳越强</h4>
+          <p>
+            在 Amazon Beauty、Toys、Sports 三个基准上，只用了五分之一训练步数的非神经 <strong>RK-Means 全面击败了 RQ-VAE</strong>（Recall@10 分别为 0.0639 vs 0.0593、0.0577 vs 0.0514、0.0353 vs 0.0312）；去掉编解码器的 <strong>R-VQ</strong> 也在 Beauty 与 Sports 上明显反超 RQ-VAE（0.0638 与 0.0352）。
+          </p>
+          <p>
+            原因很直接：RQ-VAE 把编码器空间变形与码本离散化绑在一起，梯度与重建 loss 相互拉扯极易引发抖动与码本利用率不足；当上游 LLM 语义向量本身已经足够清晰时，直接在其冻结空间上做逐层残差量化（R-VQ / RK-Means）反而避免了表征失真，既省算力又更易复现。
+          </p>
 
           <h2 id="parallel-codebookfree" data-toc-text="二、并行与无码本量化">二、并行与无码本量化</h2>
 
@@ -613,7 +617,7 @@
 
     <script src="../assets/katex/katex.min.js"></script>
     <script src="../assets/katex/auto-render.min.js"></script>
-    <script src="./notes.js?v=5c1bc1e"></script>
-    <script src="../assets/app.js?v=5c1bc1e"></script>
+    <script src="./notes.js?v=7557000"></script>
+    <script src="../assets/app.js?v=7557000"></script>
   </body>
 </html>
