@@ -12,4 +12,6 @@ Writing a new paper note? Keep the ML / RecSys terms below in natural English ra
 | `KV Cache` | 键值缓存 | Use `共享 KV Cache` |
 | `dropout` | 丢弃 / 随机失活 | Keep lowercase `dropout` |
 | `rollout` | 展开 / 推演轨迹（视语境） | Standard RL sampling term |
+| `STE` | 直通估计 / 直通梯度估计 | Keep `STE` directly without Chinese translation |
+| `loss` / `Loss` | 损失（训练损失函数语境） | Use `重建 loss`、`对比 loss`、`BCE loss`（仅“信息损失”等非损失函数语义保留中文） |
 | `召回`（for `Retrieval`） | 检索（推荐漏斗语境） | 推荐漏斗中 `Retrieval` 一律用 `召回`，仅 `ANN 向量检索` 等具体检索机制用 `检索` |
