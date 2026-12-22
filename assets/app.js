@@ -5,10 +5,17 @@
   var relRoot = body.dataset.root || "./";
   var isFile = window.location.protocol === "file:";
   var isNotePage = body.classList.contains("note-page");
+  var isHomePage = body.classList.contains("home-page") || active === "edu" || active === "about";
 
   function pageUrl(target) {
-    if (target === "about") return isFile ? relRoot + "index.html" : "/";
-    if (target === "notes") return isFile ? relRoot + "notes/index.html" : "/notes/";
+    if (target === "edu" || target === "about") {
+      if (isHomePage) return "#education";
+      return isFile ? relRoot + "index.html#education" : "/#education";
+    }
+    if (target === "notes") {
+      if (isHomePage) return "#notes";
+      return isFile ? relRoot + "index.html#notes" : "/#notes";
+    }
     return isFile ? relRoot + "notes/" + target : "/notes/" + target;
   }
 
@@ -32,12 +39,19 @@
   setTheme(getTheme());
 
   // Shared top navbar (no left brand, no "ctrl k" text, no footer)
+  var initialNav = isHomePage
+    ? window.location.hash === "#notes"
+      ? "notes"
+      : "edu"
+    : active === "about"
+      ? "edu"
+      : active;
   var header = document.createElement("header");
   header.className = "site-header";
   header.innerHTML =
     '<nav class="nav-inner" aria-label="Main navigation">' +
-    '<a class="nav-link' + (active === "about" ? " active" : "") + '" href="' + pageUrl("about") + '">about</a>' +
-    '<a class="nav-link' + (active === "notes" ? " active" : "") + '" href="' + pageUrl("notes") + '">notes</a>' +
+    '<a class="nav-link' + (initialNav === "edu" ? " active" : "") + '" data-nav="edu" href="' + pageUrl("edu") + '">edu</a>' +
+    '<a class="nav-link' + (initialNav === "notes" ? " active" : "") + '" data-nav="notes" href="' + pageUrl("notes") + '">notes</a>' +
     '<button id="search-toggle" class="icon-btn" type="button" title="Search" aria-label="Search">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<circle cx="11" cy="11" r="7"></circle>' +
@@ -56,6 +70,64 @@
     "</nav>" +
     (isNotePage ? '<div id="reading-progress" class="reading-progress" aria-hidden="true"></div>' : "");
   body.insertBefore(header, body.firstChild);
+
+  if (isHomePage) {
+    var eduNavLink = header.querySelector('[data-nav="edu"]');
+    var notesNavLink = header.querySelector('[data-nav="notes"]');
+    var eduAnchor = document.getElementById("education");
+    var notesAnchor = document.getElementById("notes");
+    if (eduNavLink && notesNavLink) {
+      var navClickLockUntil = 0;
+      var setHomeNavActive = function (which) {
+        eduNavLink.classList.toggle("active", which === "edu");
+        notesNavLink.classList.toggle("active", which === "notes");
+      };
+      var scrollToHomeAnchor = function (el, hash, which) {
+        navClickLockUntil = Date.now() + 700;
+        setHomeNavActive(which);
+        if (el) {
+          var absTop = el.getBoundingClientRect().top + window.scrollY;
+          var targetTop = absTop < 140 ? 0 : Math.max(0, absTop - 82);
+          window.scrollTo({ top: targetTop, behavior: "smooth" });
+        }
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", hash);
+        } else {
+          window.location.hash = hash;
+        }
+      };
+
+      eduNavLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        scrollToHomeAnchor(eduAnchor, "#education", "edu");
+      });
+      notesNavLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        scrollToHomeAnchor(notesAnchor, "#notes", "notes");
+      });
+
+      window.addEventListener("hashchange", function () {
+        if (window.location.hash === "#notes") setHomeNavActive("notes");
+        else if (window.location.hash === "#education" || !window.location.hash) setHomeNavActive("edu");
+      });
+
+      window.addEventListener(
+        "scroll",
+        function () {
+          if (Date.now() < navClickLockUntil || !notesAnchor) return;
+          var notesTop = notesAnchor.getBoundingClientRect().top;
+          var nearBottom =
+            window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+          if (notesTop <= 130 || (nearBottom && window.scrollY > 40)) {
+            setHomeNavActive("notes");
+          } else if (window.scrollY <= 20) {
+            setHomeNavActive("edu");
+          }
+        },
+        { passive: true }
+      );
+    }
+  }
 
   var themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {
@@ -1155,16 +1227,16 @@
     })
     .concat([
       {
-        title: "about",
-        url: pageUrl("about"),
-        section: "Page",
-        body: "Jiachang Gao 高家昌 BUPT Beijing University of Posts and Telecommunications Education",
+        title: "edu",
+        url: pageUrl("edu"),
+        section: "Section",
+        body: "Jiachang Gao 高家昌 BUPT Beijing University of Posts and Telecommunications Education edu about",
         fetchable: false,
       },
       {
         title: "notes",
         url: pageUrl("notes"),
-        section: "Page",
+        section: "Section",
         body: "paper reading notes 论文笔记",
         fetchable: false,
       },
@@ -1260,6 +1332,9 @@
       a.addEventListener("mouseenter", function () {
         updateSelection(idx);
       });
+      a.addEventListener("click", function () {
+        closeSearch();
+      });
       resultsEl.appendChild(a);
     });
   }
@@ -1292,7 +1367,9 @@
       updateSelection(selectedIdx - 1);
     } else if (e.key === "Enter" && currentItems[selectedIdx]) {
       e.preventDefault();
-      window.location.href = currentItems[selectedIdx].url;
+      var targetUrl = currentItems[selectedIdx].url;
+      closeSearch();
+      window.location.href = targetUrl;
     } else if (e.key === "Escape") {
       closeSearch();
     }
