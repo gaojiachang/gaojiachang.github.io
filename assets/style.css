@@ -191,7 +191,7 @@ body.home-page .nav-inner {
 }
 
 .about-name {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-size: 1.72rem;
   font-weight: 300;
   line-height: 1.22;
@@ -206,8 +206,9 @@ body.home-page .nav-inner {
 
 .about-meta {
   display: flex;
-  align-items: center;
-  gap: 11px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
   margin: 0;
 }
 
@@ -217,13 +218,6 @@ body.home-page .nav-inner {
   letter-spacing: 0.06em;
   line-height: 1;
   color: var(--text-muted);
-}
-
-.about-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--divider);
-  flex-shrink: 0;
 }
 
 .about-xhs {
