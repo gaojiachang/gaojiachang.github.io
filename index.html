@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,56 +12,91 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="./assets/style.css?v=b501b0a" />
+    <link rel="stylesheet" href="./assets/style.css?v=f9c6f2e" />
   </head>
-  <body data-active="about" data-root="./">
-    <main class="page-container">
-      <h1 class="about-name"><strong>Jiachang</strong> Gao</h1>
-      <div class="about-meta">
-        <span class="about-name-zh">高家昌</span>
-        <span class="about-sep" aria-hidden="true"></span>
-        <a class="about-xhs" href="https://www.xiaohongshu.com/user/profile/5e7c88c60000000001006e23" target="_blank" rel="noopener" title="小红书 · 与忘" aria-label="访问我的小红书主页">小红书</a>
-      </div>
-
-      <section aria-labelledby="education">
-        <h2 id="education" class="section-heading">Education</h2>
-        <ul class="edu-list">
-          <li>
-            <strong>2021 – 2025</strong> · <strong>Beijing University of Posts and Telecommunications (BUPT)</strong><br />
-            B.S. in Computer Science and Technology
-          </li>
-          <li>
-            <strong>2025 – 2028</strong> · <strong>Beijing University of Posts and Telecommunications (BUPT)</strong><br />
-            M.S. in Computer Technology
-          </li>
-        </ul>
-      </section>
-
-      <section class="about-notes" aria-labelledby="notes">
-        <div class="notes-section-head">
-          <h2 id="notes" class="section-heading">Notes</h2>
-          <div class="notes-toolbar" role="group" aria-label="排序方式">
-            <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
-              <span>时间</span>
-              <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="8" y1="3" x2="8" y2="13"></line>
-                <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
-              </svg>
-            </button>
-            <button id="notes-sort-pv" class="sort-tab" type="button" data-sort="pv" data-order="desc" aria-pressed="false" aria-label="按热度排序">
-              <span>热度</span>
-              <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="8" y1="3" x2="8" y2="13"></line>
-                <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
-              </svg>
-            </button>
-          </div>
+  <body class="home-page" data-active="edu" data-root="./">
+    <main class="home-shell">
+      <aside class="profile-sidebar" aria-label="Profile">
+        <h1 class="about-name"><strong>Jiachang</strong> Gao</h1>
+        <div class="about-meta">
+          <span class="about-name-zh">高家昌</span>
+          <span class="about-sep" aria-hidden="true"></span>
+          <a class="about-xhs" href="https://www.xiaohongshu.com/user/profile/5e7c88c60000000001006e23" target="_blank" rel="noopener" title="小红书 · 与忘" aria-label="访问我的小红书主页">小红书</a>
         </div>
-        <ul id="notes-list" class="notes-list"></ul>
-      </section>
+      </aside>
+
+      <div class="home-content">
+        <section class="home-section" aria-labelledby="education">
+          <h2 id="education" class="section-heading">Education</h2>
+          <ul class="edu-list">
+            <li>
+              <strong>2021 – 2025</strong> · <strong>Beijing University of Posts and Telecommunications (BUPT)</strong><br />
+              B.S. in Computer Science and Technology
+            </li>
+            <li>
+              <strong>2025 – 2028</strong> · <strong>Beijing University of Posts and Telecommunications (BUPT)</strong><br />
+              M.S. in Computer Technology
+            </li>
+          </ul>
+        </section>
+
+        <section class="home-section about-notes" aria-labelledby="notes">
+          <div class="notes-section-head">
+            <div class="notes-title-group">
+              <h2 id="notes" class="section-heading">Notes</h2>
+              <button
+                id="notes-stats-toggle"
+                class="notes-stat-total"
+                type="button"
+                aria-expanded="false"
+                aria-controls="notes-stats-body"
+                title="全部笔记历史累计浏览量之和，点击查看单日趋势"
+              >
+                <span>累计 PV</span>
+                <span id="notes-total-pv" class="notes-stat-value">—</span>
+                <svg class="notes-stats-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 6 8 10 12 6"></polyline>
+                </svg>
+              </button>
+            </div>
+            <div class="notes-sort-group" role="group" aria-label="排序方式">
+              <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
+                <span>时间</span>
+                <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="8" y1="3" x2="8" y2="13"></line>
+                  <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+                </svg>
+              </button>
+              <button id="notes-sort-pv" class="sort-tab" type="button" data-sort="pv" data-order="desc" aria-pressed="false" aria-label="按热度排序">
+                <span>热度</span>
+                <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="8" y1="3" x2="8" y2="13"></line>
+                  <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <section id="notes-stats-body" class="notes-stats-body" aria-label="单日热度折线图" hidden>
+            <div class="notes-chart-head">
+              <span id="notes-range-pv" class="notes-range-pv">14d PV —</span>
+              <div class="notes-range-tabs" role="group" aria-label="折线图时间范围">
+                <button class="range-tab" type="button" data-days="7" aria-pressed="false">7d</button>
+                <button class="range-tab active" type="button" data-days="14" aria-pressed="true">14d</button>
+                <button class="range-tab" type="button" data-days="30" aria-pressed="false">30d</button>
+              </div>
+            </div>
+            <div id="notes-chart-wrap" class="notes-chart-wrap" tabindex="0" role="img" aria-label="单日热度折线图">
+              <svg id="notes-chart-svg" class="notes-chart-svg" aria-hidden="true"></svg>
+              <div id="notes-chart-status" class="notes-chart-status" hidden></div>
+              <div id="notes-chart-tooltip" class="notes-chart-tooltip" hidden></div>
+            </div>
+          </section>
+          <ul id="notes-list" class="notes-list"></ul>
+        </section>
+      </div>
     </main>
 
-    <script src="./notes/notes.js?v=b501b0a"></script>
-    <script src="./assets/app.js?v=b501b0a"></script>
+    <script src="./notes/notes.js?v=f9c6f2e"></script>
+    <script src="./assets/app.js?v=f9c6f2e"></script>
   </body>
 </html>

@@ -1,82 +1,18 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>notes | Jiachang Gao</title>
+    <title>Notes | Jiachang Gao</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <meta http-equiv="refresh" content="0; url=../#notes" />
     <script>
-      try {
-        if (localStorage.getItem("theme") === "dark") {
-          document.documentElement.setAttribute("data-theme", "dark");
-        }
-      } catch (e) {}
+      window.location.replace(
+        window.location.protocol === "file:" ? "../index.html#notes" : "/#notes"
+      );
     </script>
-    <link rel="stylesheet" href="../assets/style.css?v=b501b0a" />
   </head>
-  <body data-active="notes" data-root="../">
-    <main class="page-container">
-      <div class="notes-toolbar">
-        <button
-          id="notes-stats-toggle"
-          class="notes-stat-total"
-          type="button"
-          aria-expanded="false"
-          aria-controls="notes-stats-body"
-          title="全部笔记历史累计浏览量之和，点击查看单日趋势"
-        >
-          <span>累计 PV</span>
-          <span id="notes-total-pv" class="notes-stat-value">—</span>
-          <svg class="notes-stats-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="4 6 8 10 12 6"></polyline>
-          </svg>
-        </button>
-        <div class="notes-sort-group" role="group" aria-label="排序方式">
-          <button id="notes-sort-time" class="sort-tab active" type="button" data-sort="time" data-order="desc" aria-pressed="true" aria-label="按创建时间排序（当前倒序）">
-            <span>时间</span>
-            <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="8" y1="3" x2="8" y2="13"></line>
-              <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
-            </svg>
-          </button>
-          <button id="notes-sort-pv" class="sort-tab" type="button" data-sort="pv" data-order="desc" aria-pressed="false" aria-label="按热度排序">
-            <span>热度</span>
-            <svg class="sort-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="8" y1="3" x2="8" y2="13"></line>
-              <polyline points="4.5 9.5 8 13 11.5 9.5"></polyline>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <section id="notes-stats-body" class="notes-stats-body" aria-label="单日热度折线图" hidden>
-        <div class="notes-chart-head">
-          <span id="notes-range-pv" class="notes-range-pv">14d PV —</span>
-          <div class="notes-range-tabs" role="group" aria-label="折线图时间范围">
-            <button class="range-tab" type="button" data-days="7" aria-pressed="false">7d</button>
-            <button class="range-tab active" type="button" data-days="14" aria-pressed="true">14d</button>
-            <button class="range-tab" type="button" data-days="30" aria-pressed="false">30d</button>
-          </div>
-        </div>
-        <div id="notes-chart-wrap" class="notes-chart-wrap" tabindex="0" role="img" aria-label="单日热度折线图">
-          <svg id="notes-chart-svg" class="notes-chart-svg" aria-hidden="true"></svg>
-          <div id="notes-chart-status" class="notes-chart-status" hidden></div>
-          <div id="notes-chart-tooltip" class="notes-chart-tooltip" hidden></div>
-        </div>
-      </section>
-      <ul id="notes-list" class="notes-list">
-        <li>
-          <a href="./unified-modeling.html">
-            <span class="note-row-title">Transformer统一建模<strong>超长序列</strong>和<strong>特征交互</strong></span>
-            <span class="note-row-meta">
-              <span class="note-row-pv" aria-label="浏览量">—</span>
-              <time class="note-row-date" datetime="2026-12-08 01:48">2026-12-08</time>
-            </span>
-          </a>
-        </li>
-      </ul>
-    </main>
-
-    <script src="./notes.js?v=b501b0a"></script>
-    <script src="../assets/app.js?v=b501b0a"></script>
+  <body>
+    <p>Redirecting to <a href="../#notes">Notes</a>…</p>
   </body>
 </html>
